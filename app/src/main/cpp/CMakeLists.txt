@@ -52,6 +52,15 @@ set(ENABLE_LTO_RELEASE  OFF CACHE BOOL "" FORCE)
 set(ENABLE_LTO          OFF CACHE BOOL "" FORCE)
 set(ENABLE_JIT          ON  CACHE BOOL "" FORCE)
 
+# Assert/exception macros embed __FILE__, and teakra's asserts pass absolute paths through it, so
+# the built .so carries the build machine's paths (with the user name in them). Map them away: every
+# source under the repo root compiles as if it lived at /pokedaisy. The repo root is four levels up
+# from this file (app/src/main/cpp).
+get_filename_component(PD_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+add_compile_options(
+    "-ffile-prefix-map=${PD_REPO_ROOT}=/pokedaisy"
+    "-fmacro-prefix-map=${PD_REPO_ROOT}=/pokedaisy")
+
 include("${MELONDS_DIR}/../patches/apply_melonds_patch.cmake")
 add_subdirectory("${MELONDS_DIR}" "${CMAKE_CURRENT_BINARY_DIR}/melonds" EXCLUDE_FROM_ALL)
 target_sources(core PRIVATE

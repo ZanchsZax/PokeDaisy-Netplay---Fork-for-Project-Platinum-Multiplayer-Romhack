@@ -4,9 +4,11 @@
 (upstream, GPL-3.0) that adds **online co-op for ComicartOlie's Pokemon Platinum Multiplayer romhack (v0.4.8)**
 and the companion adaptations the hack needs, on top of upstream's dual-screen DS/GBA emulator app.
 
-The branch is upstream's tree with everything here added on top. Every finding below was established
-against live evidence: MainRAM captures exported from PokeDaisy save states, the clean retail Platinum
-ROM for ARM9 diffing, and on-device logs.
+The branch is upstream's tree with everything here added on top. **Android only, for now** (Android
+8.0+, arm64) — upstream's 3DS and Linux ports are not built in this fork. The PM patch itself comes
+from Project PM's community: [the PM Discord](https://discord.com/invite/bTZfjHqbVd). Every finding
+below was established against live evidence: MainRAM captures exported from PokeDaisy save states,
+the clean retail Platinum ROM for ARM9 diffing, and on-device logs.
 
 ---
 
@@ -240,6 +242,8 @@ Device debugging: USB debugging on, `adb devices`, the app logs under the `poked
 - Upstream PokeDaisy: GPL-3.0 — this fork keeps it (LICENSE).
 - The netplay bridge is GPL (melonDS / the pm-online fork's terms) — kept in its files' headers.
 - Project PM — the "PM" stands for **Platinum Multiplayer** — is ComicartOlie's Platinum fork (the
-  patch, the setup tool); the melonDS-Project-PM emulator fork is the online-play reference. Neither
-  the PM patch nor any ROM is in this repo; the fork adapts to the hack at runtime.
+  patch, the setup tool; its community and releases live on [the PM
+  Discord](https://discord.com/invite/bTZfjHqbVd)); the melonDS-Project-PM emulator fork is the
+  online-play reference. Neither the PM patch nor any ROM is in this repo; the fork adapts to the
+  hack at runtime.
 - The clean Platinum ROM is only ever touched locally for diffs (never in the repo, never in a build).

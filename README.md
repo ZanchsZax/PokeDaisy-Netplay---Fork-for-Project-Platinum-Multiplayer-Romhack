@@ -31,10 +31,14 @@ battle and field maps, the target-strip battle HUD for co-op doubles), and a few
 It installs **next to** the official app (a different package id) and works with retail games of
 its own.
 
+**Android only, for now** (Android 8.0+, arm64). You need the PM patch itself — it comes from
+Project PM's own community: [the PM Discord](https://discord.com/invite/bTZfjHqbVd) has the patch,
+its versions and its setup tool. No ROMs and no patches are in this repo — the hack is detected
+and adapted at runtime, and you bring your own games.
+
 The technical record — the bridge, the PM memory map, the version history, the roadmap and the
 research tooling — lives in [docs/PROJECT_PM.md](docs/PROJECT_PM.md). Upstream:
-<https://gitlab.com/pokedaisy/pokedaisy>. GPL-3.0 like upstream; no ROMs and no patches in this
-repo — the hack is detected and adapted at runtime, and you bring your own games.
+<https://gitlab.com/pokedaisy/pokedaisy>. GPL-3.0 like upstream.
 
 ---
 

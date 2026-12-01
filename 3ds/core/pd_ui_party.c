@@ -5,6 +5,7 @@
 #include <string.h>
 
 #include "pd_dex.h"
+#include "pd_tr.h"
 #include "pd_games.h"
 #include "pd_icon.h"
 #include "pd_party_art.h"
@@ -13,6 +14,7 @@
 #include "pd_tables.h"
 #include "pd_experience.h"
 #include "pd_ui_internal.h"
+#include "pd_card_scale.h"
 
 static bool party_egg(const struct pd_ui* ui, const struct pd_mon* m) {
     return ui && ui->partySource && ui->partySource->egg ? ui->partySource->egg(ui->partySource->ctx, m) : m->egg || m->species == PD_SPECIES_EGG;
@@ -89,7 +91,7 @@ static void held_mark(struct pd_canvas* c, int x, int y) {
 }
 
 static const char* mon_display_name(const struct pd_ui* ui, const struct pd_game* g, const struct pd_mon* m, char* buf, size_t len) {
-    if (party_egg(ui, m)) return "EGG";
+    if (party_egg(ui, m)) return pd_tr("EGG");
     if (m->nickname[0]) return m->nickname;
     return party_species(ui, g, m->species, buf, len);
 }
@@ -632,7 +634,6 @@ static void art_slot(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game
 #define CARD_TEXT_DY (-4) // from where the game's capitals start to Pixel Operator's line
 
 struct window_at { short x, y; };
-struct card_scale { int num, den, extraW; };
 static const struct card_scale CARD_SCALES[] = { { 4, 3, 0 }, { 5, 4, 0 }, { 1, 1, 0 } };
 
 // The cards' windows at the size they're drawn at; false: the stretched grid.
@@ -670,48 +671,6 @@ static bool card_grid(const struct pd_party_style* st, const struct pd_canvas* c
     return true;
 }
 
-// a * wa + b * wb over wa + wb, each channel of 0xRRGGBB.
-static uint32_t mix(uint32_t a, uint32_t b, int wa, int wb) {
-    uint32_t out = 0;
-    for (int s = 0; s <= 16; s += 8) out |= (((a >> s & 0xFF) * (uint32_t) wa + (b >> s & 0xFF) * (uint32_t) wb) / (uint32_t) (wa + wb)) << s;
-    return out;
-}
-
-// Output pixel o of a num / den enlargement covers [o * den, o * den + den) in num-ths of a source pixel: one source pixel,
-// or the end of one and the start of the next.
-static int source_of(int o, const struct card_scale* k, int* near) {
-    int at = o * k->den, i = at / k->num, end = (i + 1) * k->num;
-    *near = end - at >= k->den ? k->den : end - at;
-    return i;
-}
-
-static void widen_row(const uint32_t* src, int srcW, uint32_t* dst, int w, const struct card_scale* k) {
-    for (int x = 0; x < w; x++) {
-        int near, i = source_of(x, k, &near);
-        dst[x] = near == k->den || i + 1 >= srcW ? src[i] : mix(src[i], src[i + 1], near, k->den - near);
-    }
-}
-
-static void screen_up(struct pd_canvas* c, const uint32_t* px, int srcW, int srcH, const struct card_scale* k) {
-    static uint32_t r[2][CARDS_CANVAS_W];
-    int have[2] = { -1, -1 };
-    for (int y = 0; y < c->h; y++) {
-        int near, s = source_of(y, k, &near);
-        if (s >= srcH) break;
-        for (int i = 0; i < 2; i++) {
-            int want = s + i < srcH ? s + i : s;
-            if (have[want & 1] != want) {
-                widen_row(px + want * srcW, srcW, r[want & 1], c->w, k);
-                have[want & 1] = want;
-            }
-        }
-        const uint32_t* a = r[s & 1];
-        const uint32_t* b = r[(s + 1 < srcH ? s + 1 : s) & 1];
-        uint32_t* d = c->px + y * c->w;
-        for (int x = 0; x < c->w; x++) d[x] = near == k->den ? a[x] : mix(a[x], b[x], near, k->den - near);
-    }
-}
-
 // A card's geometry: as art_geometry grows a slot, in width only.
 static struct art_geometry card_geometry(const struct pd_party_style* st, int extraW) {
     struct art_geometry a = { .st = st, .scale = 1, .left = extraW / 3, .mid = extraW - extraW / 3, .w = st->slotW + extraW, .h = st->slotH };
@@ -728,6 +687,7 @@ static uint32_t hash_bytes(uint32_t h, const void* p, size_t n) {
 // What the scaled cards are drawn from: the party, the cursor, the layout, the look and the art. The same key = the same
 // pixels, so a redraw for something else (a tab press, the clock) copies them instead of scaling the screen again - on a
 // 3DS the scale took most of a frame.
+
 static uint32_t cards_key(const struct pd_canvas* c, const struct pd_game* g, const struct pd_party_art* art, const struct window_at* at,
                           const struct card_scale* k, const struct pd_snapshot* s, int selected) {
     uint32_t h = 2166136261u;
@@ -738,8 +698,17 @@ static uint32_t cards_key(const struct pd_canvas* c, const struct pd_game* g, co
     h = hash_bytes(h, k, sizeof(*k));
     h = hash_bytes(h, at, sizeof(*at) * PD_PARTY_SIZE);
     h = hash_bytes(h, pd_backdrop_colors, sizeof(pd_backdrop_colors));
+    // Only what a card shows: experience, friendship, PP and the rest of the struct change on the field every few
+    // seconds, and each change rebuilt the whole scaled screen (80 ms on an Old 3DS).
     int n = s->partyCount < PD_PARTY_SIZE ? s->partyCount : PD_PARTY_SIZE;
-    return hash_bytes(h, s->party, sizeof(s->party[0]) * (size_t) (n > 0 ? n : 0));
+    for (int i = 0; i < n; i++) {
+        const struct pd_mon* m = &s->party[i];
+        const int shown[] = { m->species, m->egg, m->gender, m->level, m->hp, m->maxHp, (int) m->status, m->heldItem, m->shiny };
+        h = hash_bytes(h, shown, sizeof(shown));
+        const char* end = memchr(m->nickname, 0, sizeof(m->nickname));
+        h = hash_bytes(h, m->nickname, end ? (size_t) (end - m->nickname) : sizeof(m->nickname));
+    }
+    return h;
 }
 
 // The cards on the canvas, over its backdrop, or only the backdrop if `cards` is false. selected: which card, -1 none.
@@ -770,7 +739,7 @@ static bool draw_cards(struct pd_canvas* c, const struct pd_game* g, const struc
         art_slot_at(up ? &screen : c, g, art, &a, at[i].x, at[i].y, m, m && i == selected);
     }
     cardTextsOn = false;
-    if (up) screen_up(c, px, w, h, k);
+    if (up) pd_card_screen_up(c->px, c->w, c->h, px, w, h, k);
     // Its words in the companion's font (TEXT SIZE SMALL's capitals start a row lower in the cell than Pixel Operator's).
     const int capShift = pd_font_text_small() ? 1 : 0;
     for (int i = 0; i < cardTextCount; i++) {
@@ -927,6 +896,7 @@ static int chips_of(struct pd_canvas* c, const char* heading, int t1, int t2, in
         any = t != 9 && pct >= lo && pct <= hi;
     }
     if (!any || y + 14 > bottom) return y;
+    heading = pd_tr(heading);
     pd_text(c, x, y - 1, heading, PD_MUTED, PD_MUTED_SHADOW);
     int cx = x + pd_text_width(heading) + 4;
     for (int t = 0; t < 18; t++) {
@@ -935,14 +905,13 @@ static int chips_of(struct pd_canvas* c, const char* heading, int t1, int t2, in
         char label[12];
         snprintf(label, sizeof(label), "%.3s", pd_type_name(ui_game, t));
         for (char* q = label; *q; q++) if (*q >= 'a' && *q <= 'z') *q = (char) (*q - 32);
-        int cw = pd_text_width(label) + 6;
+        int cw = ui_game_tag(NULL, 0, 0, label, 0, 0, 0);
         if (cx + cw > x + w) {
             cx = x;
             y += 14;
             if (y + 13 > bottom) return y;
         }
-        pd_round_rect(c, cx, y + 1, cw, 12, 1, ui_type_color(t));
-        pd_text(c, cx + 3, y - 1, label, 0xFFFFFF, PD_NO_SHADOW);
+        ui_game_tag(c, cx, y + 1, label, ui_type_color(t), 0xFFFFFF, 0);
         cx += cw + 2;
     }
     return y + 14;
@@ -955,21 +924,21 @@ static void summary_stats(struct pd_canvas* c, const struct pd_mon* m, int x, in
     // beside a number left it a sliver here).
     int labelW = 0;
     for (int i = 0; i < 6; i++) {
-        int lw = pd_text_width(STAT_LABELS[i]);
+        int lw = pd_text_width(pd_tr(STAT_LABELS[i]));
         if (lw > labelW) labelW = lw;
     }
     labelW += 10; // the nature's arrow
     int statW = pd_text_width("999") + 2, evW = st->hasEvs ? pd_text_width("252") + 6 : 0;
-    pd_text_right(c, x + labelW + statW, y, "STAT", PD_MUTED, PD_MUTED_SHADOW);
-    if (st->hasIvs) pd_text(c, x + labelW + statW + 6, y, "IV", PD_MUTED, PD_MUTED_SHADOW);
-    if (st->hasEvs) pd_text_right(c, x + w, y, "EV", PD_MUTED, PD_MUTED_SHADOW);
+    pd_text_right(c, x + labelW + statW, y, pd_tr("STAT"), PD_MUTED, PD_MUTED_SHADOW);
+    if (st->hasIvs) pd_text(c, x + labelW + statW + 6, y, pd_tr("IV"), PD_MUTED, PD_MUTED_SHADOW);
+    if (st->hasEvs) pd_text_right(c, x + w, y, pd_tr("EV"), PD_MUTED, PD_MUTED_SHADOW);
     y += 15;
     bool ownNature = st->nature >= PD_MONOMYTH_NATURE_BASE;
     int up = st->hasNature ? pd_nature_raises(st->nature) : -1, down = st->hasNature ? pd_nature_lowers(st->nature) : -1;
     int totalIv = 0, totalEv = 0;
     for (int i = 0; i < 6; i++) {
         int k = STAT_ORDER[i];
-        pd_text(c, x, y, STAT_LABELS[i], PD_LABEL, PD_LABEL_SHADOW);
+        pd_text(c, x, y, pd_tr(STAT_LABELS[i]), PD_LABEL, PD_LABEL_SHADOW);
         if (k == up) pd_triangle(c, x + labelW - 8, y + 5, 5, PD_UP, 0xE04040);
         if (k == down) pd_triangle(c, x + labelW - 8, y + 6, 5, PD_DOWN, 0x3984F7);
         snprintf(buf, sizeof(buf), "%d", st->values[k]);
@@ -992,7 +961,7 @@ static void summary_stats(struct pd_canvas* c, const struct pd_mon* m, int x, in
         totalEv += st->evs[k];
         y += 15;
     }
-    pd_text(c, x, y, "TOTAL", PD_LABEL, PD_LABEL_SHADOW);
+    pd_text(c, x, y, pd_tr("TOTAL"), PD_LABEL, PD_LABEL_SHADOW);
     snprintf(buf, sizeof(buf), "%d", totalIv);
     if (st->hasIvs) {
         int bx = x + labelW + statW + 6, bw = w - labelW - statW - 6 - evW - 4;
@@ -1003,15 +972,15 @@ static void summary_stats(struct pd_canvas* c, const struct pd_mon* m, int x, in
     if (st->hasEvs) pd_text_right(c, x + w, y, buf, PD_VALUE, PD_VALUE_SHADOW);
     y += 17;
     if (st->hasNature) {
-        pd_text(c, x, y, "NATURE", PD_LABEL, PD_LABEL_SHADOW);
+        pd_text(c, x, y, pd_tr("NATURE"), PD_LABEL, PD_LABEL_SHADOW);
         const char* nature = ownNature ? pd_monomyth_natures[st->nature - PD_MONOMYTH_NATURE_BASE]
             : st->nature >= 0 && st->nature < 25 ? NATURES[st->nature] : "?";
         pd_text(c, x + w * 46 / 100, y, nature, PD_VALUE, PD_VALUE_SHADOW);
         y += 15;
     }
     if (st->hasHiddenPower) {
-        int lw = pd_text(c, x, y, "HIDDEN POWER", PD_MUTED, PD_MUTED_SHADOW);
-        if (st->hiddenPowerPower > 0) snprintf(buf, sizeof(buf), "%s  PWR %d", pd_type_name(NULL, st->hiddenPowerType), st->hiddenPowerPower);
+        int lw = pd_text(c, x, y, pd_tr("HIDDEN POWER"), PD_MUTED, PD_MUTED_SHADOW);
+        if (st->hiddenPowerPower > 0) snprintf(buf, sizeof(buf), pd_tr("%s  PWR %d"), pd_type_name(NULL, st->hiddenPowerType), st->hiddenPowerPower);
         else snprintf(buf, sizeof(buf), "%s", pd_type_name(NULL, st->hiddenPowerType));
         int vw = pd_text_width(buf);
         if (vw > w - lw - 8) vw = w - lw - 8;
@@ -1028,7 +997,7 @@ static void summary_info(struct pd_canvas* c, const struct pd_game* g, const str
     bool narrow = w < 220;
     struct pd_exp xp;
     if (m->hasExperience && pd_retail_exp_progress(m->species, m->level, m->experience, w - 2, &xp)) {
-        pd_text(c, x, row, "EXP", PD_MUTED, PD_MUTED_SHADOW);
+        pd_text(c, x, row, pd_tr("EXP"), PD_MUTED, PD_MUTED_SHADOW);
         snprintf(buf, sizeof(buf), "%lu", (unsigned long) m->experience);
         pd_text_right(c, x + w, row, buf, PD_VALUE, PD_VALUE_SHADOW);
         row += 17;
@@ -1036,15 +1005,15 @@ static void summary_info(struct pd_canvas* c, const struct pd_game* g, const str
         pd_fill(c, x + 1, row + 1, w - 2, 7, 0x506858);
         pd_fill(c, x + 1, row + 1, xp.filled, 7, 0x40B8F8);
         row += 10;
-        if (m->level == 100) snprintf(buf, sizeof(buf), "MAX");
-        else snprintf(buf, sizeof(buf), "NEXT %lu", (unsigned long) xp.toNext);
+        if (m->level == 100) snprintf(buf, sizeof(buf), "%s", pd_tr("MAX"));
+        else snprintf(buf, sizeof(buf), pd_tr("NEXT %lu"), (unsigned long) xp.toNext);
         pd_text_right(c, x + w, row, buf, PD_VALUE, PD_VALUE_SHADOW);
         row += 17;
     }
     if (m->hasHeldItem && row + 17 <= bottom) {
-        pd_text(c, x, row, "HELD ITEM", PD_MUTED, PD_MUTED_SHADOW);
-        const char* item = m->heldItem ? pd_item_name(g, m->heldItem) : "NONE";
-        if (!item[0]) item = "UNKNOWN ITEM";
+        pd_text(c, x, row, pd_tr("HELD ITEM"), PD_MUTED, PD_MUTED_SHADOW);
+        const char* item = m->heldItem ? pd_item_name(g, m->heldItem) : pd_tr("NONE");
+        if (!item[0]) item = pd_tr("UNKNOWN ITEM");
         if (narrow) row += 15; // a half-width pane: the name under its label
         pd_text_fit(c, narrow ? x : x + 84, row, narrow ? w : w - 84, item, PD_LABEL, PD_LABEL_SHADOW);
         row += 17;
@@ -1069,7 +1038,7 @@ static void summary_info(struct pd_canvas* c, const struct pd_game* g, const str
             snprintf(buf + n, sizeof(buf) - n, "%s%s", n ? ", " : "", pd_type_name(g, t));
         }
         if (!buf[0] || row + 13 > bottom) continue;
-        pd_text(c, x, row, heads[group], PD_MUTED, PD_MUTED_SHADOW);
+        pd_text(c, x, row, pd_tr(heads[group]), PD_MUTED, PD_MUTED_SHADOW);
         if (narrow) {
             // The words under their heading, wrapped to the lines left.
             row += 14;
@@ -1084,61 +1053,52 @@ static void summary_info(struct pd_canvas* c, const struct pd_game* g, const str
     }
 }
 
-static void summary_chip(struct pd_canvas* c, int x, int y, int width, int type, const char* label) {
-    static const uint32_t colors[] = {0xa8a878,0xc03028,0xa890f0,0xa040a0,0xe0c068,0xb8a038,
-        0xa8b820,0x705898,0xb8b8d0,0x68a090,0xf08030,0x6890f0,0x78c850,0xf8d030,0xf85888,0x98d8d8,0x7038f8,0x705848};
-    if (width < 15) return;
-    uint32_t color = type >= 0 && type < (int)(sizeof colors / sizeof *colors) ? colors[type] : 0x8a8a8a;
-    const unsigned light = 3 * (color >> 16) + 6 * ((color >> 8) & 255) + (color & 255);
-    pd_round_rect(c, x, y, width, 13, 2, color);
-    pd_text_fit(c, x + 3, y - 1, width - 6, label, light >= 1220 ? 0x141820 : 0xffffff, PD_NO_SHADOW);
-}
-
-static void summary_stats_left(struct pd_canvas* c, const struct pd_summary_view* v, int w, int y, int bottom) {
+static void summary_stats_left(struct pd_canvas* c, const struct pd_summary_view* v, int x, int w, int y, int bottom) {
     const struct pd_mon_stats* st = v->stats;
     if (v->speciesName && strcmp(v->speciesName, v->name) && y + 15 <= bottom) {
-        pd_text_fit(c, 13, y, w, v->speciesName, PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_fit(c, x, y, w, v->speciesName, PD_LABEL, PD_LABEL_SHADOW);
         y += 15;
     }
     if (st && st->hasNature && st->nature >= 0 && st->nature < pd_nature_names_count && y + 15 <= bottom) {
-        pd_text_fit(c, 13, y, w, pd_nature_names[st->nature], PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_fit(c, x, y, w, pd_nature_names[st->nature], PD_LABEL, PD_LABEL_SHADOW);
         y += 15;
     }
     if (v->friendship >= 0 && y + 15 <= bottom) {
         char line[24];
-        snprintf(line, sizeof line, "FRIENDSHIP %d", v->friendship);
-        pd_text_fit(c, 13, y, w, line, PD_LABEL, PD_LABEL_SHADOW);
+        snprintf(line, sizeof line, pd_tr("FRIENDSHIP %d"), v->friendship);
+        pd_text_fit(c, x, y, w, line, PD_LABEL, PD_LABEL_SHADOW);
         y += 15;
     }
     if (v->heldItem && y + 30 <= bottom) {
-        pd_text(c, 13, y, "HELD ITEM", PD_MUTED, PD_MUTED_SHADOW);
-        pd_text_fit(c, 13, y + 15, w, v->heldItem, PD_LABEL, PD_LABEL_SHADOW);
+        pd_text(c, x, y, pd_tr("HELD ITEM"), PD_MUTED, PD_MUTED_SHADOW);
+        pd_text_fit(c, x, y + 15, w, v->heldItem, PD_LABEL, PD_LABEL_SHADOW);
     }
 }
 
-static void summary_stats_right(struct pd_canvas* c, const struct pd_summary_view* v, int x, int w, int bottom) {
+// STATS in the right block, from [top]: a row per stat (the nature's in red / blue), its IV and EV.
+static void summary_stats_right(struct pd_canvas* c, const struct pd_summary_view* v, int x, int w, int top, int bottom) {
     const struct pd_mon_stats* s = v->stats;
-    pd_text(c, x, 12, "STATS", PD_MUTED, PD_MUTED_SHADOW);
     if (!s || !s->valid) {
-        pd_text_wrap(c, x, 37, w, pd_lh(15), 3, "Stats unavailable for this cartridge.", PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_wrap(c, x, top + 2, w, pd_lh(15), 3, pd_tr("Stats unavailable for this cartridge."), PD_LABEL, PD_LABEL_SHADOW);
         return;
     }
     static const int order[] = {0,1,2,4,5,3}, gen1Order[] = {0,1,2,4,3};
     static const char* const labels[] = {"HP","ATK","DEF","SP. ATK","SP. DEF","SPEED"};
     static const char* const gen1Labels[] = {"HP","ATK","DEF","SPECIAL","SPEED"};
-    const int ev = x + w - 3, iv = ev - (s->hasEvs ? 30 : 0), stat = iv - (s->hasIvs ? 29 : 0);
-    const int top = 33, row = 16;
-    pd_text_right(c, stat, top, "STAT", PD_MUTED, PD_MUTED_SHADOW);
-    if (s->hasIvs) pd_text_right(c, iv, top, v->dvs ? "DV" : "IV", PD_MUTED, PD_MUTED_SHADOW);
-    if (s->hasEvs) pd_text_right(c, ev, top, "EV", PD_MUTED, PD_MUTED_SHADOW);
+    const int ev = x + w, iv = ev - (s->hasEvs ? 30 : 0), stat = iv - (s->hasIvs ? 29 : 0);
+    const int row = 16;
+    pd_text_right(c, stat, top, pd_tr("STAT"), PD_MUTED, PD_MUTED_SHADOW);
+    if (s->hasIvs) pd_text_right(c, iv, top, v->dvs ? pd_tr("DV") : pd_tr("IV"), PD_MUTED, PD_MUTED_SHADOW);
+    if (s->hasEvs) pd_text_right(c, ev, top, pd_tr("EV"), PD_MUTED, PD_MUTED_SHADOW);
     const int raised = s->hasNature ? pd_nature_raises(s->nature) : -1;
     const int lowered = s->hasNature ? pd_nature_lowers(s->nature) : -1;
     const int n = v->gen1 ? 5 : 6;
     int total = 0;
     for (int j = 0; j < n; j++) {
         const int i = v->gen1 ? gen1Order[j] : order[j], y = top + (j + 1) * row;
+        if (j & 1) pd_fill(c, x - 4, y - 1, w + 8, row, pd_mix(PD_TITLE_FILL, PD_LABEL, 20)); // banded rows (the app's cells)
         char text[36];
-        snprintf(text, sizeof text, "%s%s", v->gen1 ? gen1Labels[j] : labels[j],
+        snprintf(text, sizeof text, "%s%s", pd_tr(v->gen1 ? gen1Labels[j] : labels[j]),
                  i == raised ? " +" : i == lowered ? " -" : "");
         pd_text_fit(c, x, y, stat - x - 25, text, i == raised ? 0xC03535 : i == lowered ? 0x2664BF : PD_LABEL, PD_LABEL_SHADOW);
         snprintf(text, sizeof text, "%d", s->values[i]);
@@ -1153,23 +1113,38 @@ static void summary_stats_right(struct pd_canvas* c, const struct pd_summary_vie
             total += s->evs[i];
         }
     }
-    int y = top + (n + 1) * row;
+    int y = top + (n + 1) * row + 2;
     char text[52];
-    if (s->hasEvs) {
-        snprintf(text, sizeof text, "EV TOTAL  %d", total);
+    if (s->hasEvs && y + 15 <= bottom) {
+        snprintf(text, sizeof text, pd_tr("EV TOTAL  %d"), total);
         pd_text_right(c, ev, y, text, PD_MUTED, PD_MUTED_SHADOW);
         y += row;
     }
     if (s->hasHiddenPower && y + 15 <= bottom) {
         const char* type = pd_type_name(NULL, s->hiddenPowerType);
-        if (s->hiddenPowerPower > 0) snprintf(text, sizeof text, "HIDDEN POWER  %s %d", type, s->hiddenPowerPower);
-        else snprintf(text, sizeof text, "HIDDEN POWER  %s", type);
+        if (s->hiddenPowerPower > 0) snprintf(text, sizeof text, pd_tr("HIDDEN POWER  %s %d"), type, s->hiddenPowerPower);
+        else snprintf(text, sizeof text, pd_tr("HIDDEN POWER  %s"), type);
         pd_text_fit(c, x, y, w, text, PD_MUTED, PD_MUTED_SHADOW);
     }
 }
 
+// The summary's blocks (MonDetailScreen's cells): its window, a header band with the block's name in white, the body under
+// it. Where the page's blocks start and how tall their header is.
+#define SUMMARY_TOP 4
+#define SUMMARY_HEAD 15
+#define LEARN_ROW 17
+static int summary_block(struct pd_canvas* c, int x, int y, int w, int h, const char* title) {
+    const int f = pd_title_box(c, x, y, w, h, PD_TITLE_FILL);
+    const uint32_t head = pd_cur->title[0].color;
+    pd_fill(c, x + f, y + f, w - 2 * f, SUMMARY_HEAD, head);
+    pd_text_fit(c, x + f + 4, pd_text_y(y + f, SUMMARY_HEAD), w - 2 * f - 8, pd_tr(title), 0xFFFFFF, pd_mix(head, 0, 45));
+    return f;
+}
+
+// Where the learn list's rows start, and how many fit: the right block's body on a canvas [height] tall (above the tab bar).
+static int learn_top(void) { return SUMMARY_TOP + 3 + SUMMARY_HEAD + 4; }
 static int learn_rows(int height) {
-    const int rows = (height - 32 - 32) / 17;
+    const int rows = (height - 28 - 4 - learn_top()) / LEARN_ROW;
     return rows > 0 ? rows : 1;
 }
 
@@ -1180,124 +1155,154 @@ int pd_ui_summary_learn_last(int height, int count) {
 
 static void summary_learn(struct pd_canvas* c, const struct pd_summary_view* v, int x, int w, int bottom) {
     const struct pd_summary_learn* list = v->learn;
-    pd_text_fit(c, x, 12, w, "LEVEL-UP MOVES", PD_MUTED, PD_MUTED_SHADOW);
+    const int top = learn_top();
     if (!list || list->count <= 0) {
-        pd_text_fit(c, x, 37, w, list && list->count == 0 ? "No level-up moves." : "No learnset data.", PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_fit(c, x, top, w, list && list->count == 0 ? pd_tr("No level-up moves.") : pd_tr("No learnset data."), PD_LABEL, PD_LABEL_SHADOW);
         return;
     }
     const int visible = learn_rows(c->h), last = pd_ui_summary_learn_last(c->h, list->count);
     const int first = list->first < 0 ? 0 : list->first > last ? last : list->first;
     for (int i = first; i < list->count && i < first + visible; i++) {
-        const int y = 32 + (i - first) * 17;
+        const int y = top + (i - first) * LEARN_ROW;
+        if ((i - first) & 1) pd_fill(c, x - 4, y - 1, w + 8, LEARN_ROW, pd_mix(PD_TITLE_FILL, PD_LABEL, 20));
         char scratch[48], level[12];
         const struct pd_summary_learn_row move = list->row(list->ctx, i, scratch, sizeof scratch);
         if (move.level) snprintf(level, sizeof level, "Lv%d", move.level);
-        else snprintf(level, sizeof level, "EVO.");
+        else snprintf(level, sizeof level, "%s", pd_tr("EVO."));
         pd_text(c, x, y, level, move.level > v->level ? PD_VALUE : PD_MUTED, PD_MUTED_SHADOW);
         pd_text_fit(c, x + 42, y, w - 47, move.name, PD_LABEL, PD_LABEL_SHADOW);
     }
-    ui_scroll_bar(c, x + w - 2, 32, bottom - 32, first * 17, list->count * 17, PD_MUTED);
+    ui_scroll_bar(c, x + w - 2, top, bottom - top, first * LEARN_ROW, list->count * LEARN_ROW, PD_MUTED);
 }
 
+// The summary (MonDetailScreen): two blocks side by side, INFO (the Pokémon: its picture, level, types, HP and EXP bars,
+// what it's weak to / resists) and MOVES (a cell per move: its type tag and name, PWR and PP) - or STATS / LEVEL-UP MOVES.
 void pd_ui_summary_page(struct pd_canvas* c, const struct pd_summary_view* v, enum pd_summary_page page) {
-    const int w = c->w - 8, h = c->h - 32, side = w * 46 / 100, rx = side + 16, rw = c->w - rx - 12;
-    pd_title_box(c, 4, 4, w, h, PD_TITLE_FILL);
-    pd_list_box(c, 11, 13, 34, 34);
-    v->icon(v->ctx, c, v->selected, 12, 14, false);
-    pd_text_fit(c, 49, 12, side - 40, v->name, PD_LABEL, PD_LABEL_SHADOW);
+    const int W = c->w - 8, H = c->h - 32, lw = W * 48 / 100, gap = 3;
+    const int f = summary_block(c, 4, SUMMARY_TOP, lw, H, "INFO");
+    const int bx = 4 + f + 4, bw = lw - 2 * f - 8, bottom = SUMMARY_TOP + H - f - 2;
+    int y = SUMMARY_TOP + f + SUMMARY_HEAD + 3;
+    const int rx0 = 4 + lw + gap, rw0 = W - lw - gap;
+    summary_block(c, rx0, SUMMARY_TOP, rw0, H, page == PD_SUMMARY_STATS ? "STATS" : page == PD_SUMMARY_LEARN ? "LEVEL-UP MOVES" : "MOVES");
+    const int rx = rx0 + f + 4, rw = rw0 - 2 * f - 8, rtop = SUMMARY_TOP + f + SUMMARY_HEAD;
+    // The name, then the picture in its well with the level and types beside it.
+    pd_text_fit(c, bx, y, bw, v->name, PD_LABEL, PD_LABEL_SHADOW);
+    y += 15;
+    pd_list_box(c, bx, y, 34, 34);
+    v->icon(v->ctx, c, v->selected, bx + 1, y + 1, false);
     if (v->egg) {
-        pd_text(c, 14, 58, "It will hatch in time.", PD_MUTED, PD_MUTED_SHADOW);
+        pd_text_wrap(c, bx, y + 40, bw, pd_lh(15), 3, pd_tr("It will hatch in time."), PD_MUTED, PD_MUTED_SHADOW);
         return;
     }
     char line[48];
-    snprintf(line, sizeof line, "Lv%d", v->level);
-    pd_text(c, 49, 28, line, PD_VALUE, PD_VALUE_SHADOW);
-    pd_text_right(c, side + 7, 28, v->hp ? pd_status_label(v->status) : "FNT", PD_VALUE, PD_VALUE_SHADOW);
-    const int types[] = {v->type1, v->type2};
-    int x = 49;
-    for (int i = 0; i < 2; i++) {
-        if (types[i] < 0 || (i && types[i] == types[0])) continue;
-        const char* label = pd_type_name(v->game, types[i]);
-        if (!*label) continue;
-        int width = pd_text_width(label) + 6;
-        if (width > side + 8 - x) width = side + 8 - x;
-        summary_chip(c, x, 45, width, types[i], label);
-        x += width + 3;
+    const int tx = bx + 38;
+    const int lvW = pd_text(c, tx, y + 1, "Lv", PD_LABEL, PD_LABEL_SHADOW);
+    snprintf(line, sizeof line, "%d", v->level);
+    pd_text(c, tx + lvW, y + 1, line, PD_VALUE, PD_VALUE_SHADOW);
+    const char* status = v->hp ? pd_status_label(v->status) : pd_tr("FNT");
+    if (*status) pd_text_right(c, bx + bw, y + 1, status, PD_VALUE, PD_VALUE_SHADOW);
+    // The types under the level, the game's own tags where its ROM has them; two that don't fit there side by side (the DS
+    // games' long names) put the first one beside the level instead.
+    int shown[2], n = 0;
+    if (v->type1 >= 0 && *pd_type_name(v->game, v->type1)) shown[n++] = v->type1;
+    if (v->type2 >= 0 && v->type2 != v->type1 && *pd_type_name(v->game, v->type2)) shown[n++] = v->type2;
+    int need = 0;
+    for (int i = 0; i < n; i++) need += ui_type_badge_for(NULL, 0, 0, v->game, shown[i]) + 3;
+    int x = tx;
+    const bool split = n == 2 && tx + need - 3 > bx + bw && !*status;
+    for (int i = 0; i < n; i++) {
+        if (split && i == 0) {
+            ui_type_badge_for(c, tx + lvW + pd_text_width(line) + 5, y + 2, v->game, shown[i]);
+            continue;
+        }
+        x += ui_type_badge_for(c, x, y + 19, v->game, shown[i]) + 3;
     }
-    pd_fill(c, side + 11, 12, 1, h - 16, PD_DIVIDER);
-    const int bar = side - 4;
-    pd_text(c, 13, 60, "HP", PD_MUTED, PD_MUTED_SHADOW);
+    y += 38;
+    // HP and EXP: the label in red, the bar, the numbers at the end (the app's summary).
     snprintf(line, sizeof line, "%d/%d", v->hp, v->maxHp);
-    pd_text_right(c, side + 8, 60, line, PD_LABEL, PD_LABEL_SHADOW);
-    const uint32_t color = v->hp * 5 <= v->maxHp ? 0xDA4A48 : v->hp * 2 <= v->maxHp ? 0xD8A52E : 0x4D9A58;
-    pd_fill(c, 13, 75, bar, 5, PD_DIVIDER);
-    if (v->maxHp > 0) pd_fill(c, 13, 75, bar * (v->hp < v->maxHp ? v->hp : v->maxHp) / v->maxHp, 5, color);
-    int y = 85;
+    summary_bar(c, bx, y, bw, pd_tr("HP"), line, v->hp, v->maxHp,
+                v->hp * 5 <= v->maxHp ? 0xF04838 : v->hp * 2 <= v->maxHp ? 0xF8C838 : 0x60D048);
+    y += 15;
     if (v->hasExperience) {
-        pd_text(c, 13, 82, "EXP", PD_MUTED, PD_MUTED_SHADOW);
         if (v->expPercent >= 0) {
-            if (v->level >= 100) snprintf(line, sizeof line, "MAX");
-            else snprintf(line, sizeof line, "NEXT %lu", (unsigned long)v->toNext);
-            pd_fill(c, 13, 97, bar, 5, PD_DIVIDER);
-            pd_fill(c, 13, 97, v->expPercent * bar / 100, 5, 0x5883BF);
-        } else snprintf(line, sizeof line, "%lu", (unsigned long)v->experience);
-        pd_text_right(c, side + 8, 82, line, PD_VALUE, PD_VALUE_SHADOW);
-        y = 107;
+            if (v->level >= 100) snprintf(line, sizeof line, "%s", pd_tr("MAX"));
+            else snprintf(line, sizeof line, pd_tr("NEXT %lu"), (unsigned long)v->toNext);
+            summary_bar(c, bx, y, bw, pd_tr("EXP"), line, v->expPercent, 100, EXP_BLUE);
+        } else {
+            pd_text(c, bx, y, pd_tr("EXP"), PD_VALUE, PD_VALUE_SHADOW);
+            snprintf(line, sizeof line, "%lu", (unsigned long)v->experience);
+            pd_text_right(c, bx + bw, y, line, PD_LABEL, PD_LABEL_SHADOW);
+        }
+        y += 15;
     }
+    pd_fill(c, bx, y + 1, bw, 1, PD_DIVIDER);
+    y += 4;
     if (page == PD_SUMMARY_STATS) {
-        summary_stats_left(c, v, bar, y, h);
-        summary_stats_right(c, v, rx, rw, h);
+        summary_stats_left(c, v, bx, bw, y, bottom);
+        summary_stats_right(c, v, rx, rw, rtop + 3, bottom);
         return;
     }
+    // Each heading with its tags on the same line, wrapping under it (the header band leaves no room for a line of its own).
     static const char* const headings[] = {"WEAK TO","RESISTS","IMMUNE TO"};
     for (int group = 0; group < 3; group++) {
-        x = 13;
+        bool started = false;
         for (int type = 0; type < 32; type++) {
             const char* label = pd_type_name(v->game, type);
             if (!*label || v->type1 < 0) continue;
             const int pct = pd_type_multiplier_pct(v->game, type, v->type1, v->type2);
             if (!(group == 0 ? pct > 100 : group == 1 ? pct > 0 && pct < 100 : pct == 0)) continue;
-            if (x == 13) {
-                if (y + 27 > h) break;
-                pd_text(c, x, y, headings[group], PD_MUTED, PD_MUTED_SHADOW);
-                y += 14;
+            const int chip = ui_matchup_tag(NULL, 0, 0, v->game, type, pct); // "GROUND 2x", as the app's summary
+            if (!started) {
+                // The heading only with room for its first tag too (beside it, else on the line under it).
+                const int headW = pd_text_width(pd_tr(headings[group])) + 5;
+                if (y + (bx + headW + chip > bx + bw ? 14 : 0) + UI_TAG_H > bottom) break;
+                x = bx + pd_text(c, bx, y, pd_tr(headings[group]), PD_LABEL, PD_LABEL_SHADOW) + 5;
+                started = true;
             }
-            const char* amount = pct == 400 ? " 4x" : pct == 200 ? " 2x" : pct == 50 ? " .5x" : pct == 25 ? " .25x" : "";
-            snprintf(line, sizeof line, "%s%s", label, amount);
-            const int chip = pd_text_width(line) + 6;
-            if (x + chip > side + 9) { x = 14; y += 14; }
-            if (y + 13 > h) break;
-            summary_chip(c, x, y, chip, type, line);
+            if (x + chip > bx + bw) { x = bx + 1; y += 14; }
+            if (y + UI_TAG_H > bottom) break;
+            ui_matchup_tag(c, x, y + 1, v->game, type, pct);
             x += chip + 3;
         }
-        if (x != 13) y += 14;
+        if (started) y += 15;
     }
     if (page == PD_SUMMARY_LEARN) {
-        summary_learn(c, v, rx, rw, h);
+        summary_learn(c, v, rx, rw, bottom);
         return;
     }
-    pd_text(c, rx, 12, "CURRENT MOVES", PD_MUTED, PD_MUTED_SHADOW);
-    const int step = (h - 32) / PD_NUM_MOVES;
+    // A cell per move, banded: its type tag and name, then PWR and PP at the right, the numbers in red.
+    const int cellX = rx0 + f, cellW = rw0 - 2 * f, cellsH = SUMMARY_TOP + H - f - rtop, cell = cellsH / PD_NUM_MOVES;
     for (int i = 0; i < PD_NUM_MOVES; i++) {
+        const int top = rtop + i * cell, h = i == PD_NUM_MOVES - 1 ? cellsH - i * cell : cell;
+        if (pd_style) {
+            pd_cell(c, cellX, top - (i ? 1 : 0), cellW, h + (i ? 1 : 0), pd_style->cells.line, (i & 1) ? pd_style->cells.b : pd_style->cells.a);
+        } else {
+            if (i & 1) pd_fill(c, cellX, top, cellW, h, pd_mix(PD_TITLE_FILL, PD_LABEL, 20));
+            if (i) pd_fill(c, cellX, top, cellW, 1, PD_DIVIDER);
+        }
         const struct pd_summary_move* move = &v->moves[i];
         if (!move->name) continue;
-        const int top = 30 + i * step;
-        pd_text_fit(c, rx, top, rw - 3, move->name, PD_LABEL, PD_LABEL_SHADOW);
-        char power[12] = "-";
+        const int ty = top + (h - 31) / 2;
+        int nx = rx;
+        if (*pd_type_name(v->game, move->type)) nx += ui_type_badge_for(c, rx, ty + 1, v->game, move->type) + 4;
+        pd_text_fit(c, nx, ty, rx + rw - nx, move->name, PD_LABEL, PD_LABEL_SHADOW);
+        char power[12] = "-", pp[12];
         if (move->power == 1) snprintf(power, sizeof power, "VAR");
         else if (move->power > 1) snprintf(power, sizeof power, "%d", move->power);
-        snprintf(line, sizeof line, "PWR %s PP %d", power, move->pp);
-        pd_text_right(c, rx + rw - 3, top + 15, line, PD_VALUE, PD_VALUE_SHADOW);
-        const char* label = pd_type_name(v->game, move->type);
-        int chip = rw - pd_text_width(line) - 8, need = pd_text_width(label) + 6;
-        if (*label) summary_chip(c, rx, top + 15, chip < need ? chip : need, move->type, label);
-        if (i != PD_NUM_MOVES - 1) pd_fill(c, rx, top + step - 4, rw, 1, PD_DIVIDER);
+        snprintf(pp, sizeof pp, "%d", move->pp);
+        int px = rx + rw - pd_text_width(pp);
+        pd_text(c, px, ty + 16, pp, PD_VALUE, PD_VALUE_SHADOW);
+        px -= pd_text_width(pd_tr("PP")) + 3;
+        pd_text(c, px, ty + 16, pd_tr("PP"), PD_LABEL, PD_LABEL_SHADOW);
+        px -= pd_text_width(power) + 8;
+        pd_text(c, px, ty + 16, power, PD_VALUE, PD_VALUE_SHADOW);
+        pd_text_right(c, px - 3, ty + 16, pd_tr("PWR"), PD_LABEL, PD_LABEL_SHADOW);
     }
 }
 
 static void summary_control(struct pd_ui* ui, struct pd_canvas* c, int x, int y, int w, const char* label, int hit) {
     pd_title_box(c, x, y, w, 23, PD_TITLE_FILL);
-    pd_text_fit(c, x + 5, y + 3, w - 10, label, PD_TITLE_TEXT, PD_TITLE_SHADOW);
+    pd_text_fit(c, x + 5, y + 3, w - 10, pd_tr(label), PD_TITLE_TEXT, PD_TITLE_SHADOW);
     if (ui) ui_add_hit(ui, x, y, w, 23, hit);
 }
 
@@ -1309,7 +1314,7 @@ void pd_ui_summary_footer(struct pd_ui* ui, struct pd_canvas* c, const struct pd
     if (v->handheldControls) {
         primary = v->primary ? pd_text_width(v->primary) + 10 : 0;
         secondary = v->secondary ? pd_text_width(v->secondary) + 10 : 0;
-        back = pd_text_width("B BACK") + 10;
+        back = pd_text_width(pd_tr("B BACK")) + 10;
         sx = 4 + primary + (primary ? 3 : 0);
         start = sx + secondary + 3;
         const int room = c->w - back - 8 - start;
@@ -1422,15 +1427,15 @@ static void native_summary_view(struct pd_ui* ui, struct pd_canvas* c, const str
     struct pd_summary_view view = {
         .game = g, .ctx = &ctx, .icon = native_summary_icon,
         .name = mon_display_name(ui, g, m, name, sizeof name),
-        .primary = ui->shoulderTabs
+        .primary = pd_tr(ui->shoulderTabs
             ? (ui->summaryStats || ui->summaryLearn || ui->summaryInfo ? "A MOVES" : m->stats.valid ? "A STATS" : NULL)
-            : m->stats.valid ? (ui->summaryStats ? "MOVES" : "STATS") : NULL,
-        .secondary = ui->shoulderTabs
+            : m->stats.valid ? (ui->summaryStats ? "MOVES" : "STATS") : NULL),
+        .secondary = pd_tr(ui->shoulderTabs
             ? (ui->summaryInfo || ui->summaryLearn ? "SEL MOVES" : secondaryLearn ? "SEL LEARN" : "SEL INFO")
-            : ui->summaryInfo || ui->summaryLearn ? "MOVES" : secondaryLearn ? "LEARN" : "INFO",
+            : ui->summaryInfo || ui->summaryLearn ? "MOVES" : secondaryLearn ? "LEARN" : "INFO"),
         .secondaryLearn = secondaryLearn, .handheldControls = ui->shoulderTabs, .learnPage = ui->summaryLearn,
         .speciesName = party_species(ui, g, m->species, species, sizeof species),
-        .heldItem = m->hasHeldItem ? (m->heldItem ? pd_item_name(g, m->heldItem) : "NONE") : NULL,
+        .heldItem = m->hasHeldItem ? (m->heldItem ? pd_item_name(g, m->heldItem) : pd_tr("NONE")) : NULL,
         .friendship = m->hasFriendship ? m->friendship : -1, .stats = &m->stats,
         .dvs = gb, .gen1 = gb && g->cfg->gb->gen == 1, .learn = &learn,
         .selected = ui->summarySlot, .count = s->partyCount,
@@ -1468,7 +1473,9 @@ static void summary_moves(const struct pd_ui* ui, struct pd_canvas* c, const str
     int rowH = h / 4;
     for (int i = 0; i < PD_NUM_MOVES; i++) {
         int ry = y + i * rowH, move = m->moves[i];
-        if (i) pd_fill(c, x, ry - 1, w, 1, PD_DIVIDER);
+        // The style's moves: a cell each, sharing their edges, rows by turn (the app's MoveCell); else a rule between.
+        if (pd_style) pd_cell(c, x - 3, ry - 2, w + 6, rowH + 1, pd_style->cells.line, (i & 1) ? pd_style->cells.b : pd_style->cells.a);
+        else if (i) pd_fill(c, x, ry - 1, w, 1, PD_DIVIDER);
         if (!move) continue;
         int type = src && src->moveType ? src->moveType(src->ctx, move) : pd_move_type(g, move);
         pd_fill(c, x, ry + 2, 2, rowH - 5, ui_type_color(type));
@@ -1479,13 +1486,13 @@ static void summary_moves(const struct pd_ui* ui, struct pd_canvas* c, const str
         snprintf(line, sizeof(line), "%d", m->pp[i]);
         int px = x + w - pd_text_width(line);
         pd_text(c, px, ry + 18, line, PD_VALUE, PD_VALUE_SHADOW);
-        px -= pd_text_width("PP") + 3;
-        pd_text(c, px, ry + 18, "PP", PD_LABEL, PD_LABEL_SHADOW);
+        px -= pd_text_width(pd_tr("PP")) + 3;
+        pd_text(c, px, ry + 18, pd_tr("PP"), PD_LABEL, PD_LABEL_SHADOW);
         if (power > 0) snprintf(line, sizeof(line), "%d", power);
         else snprintf(line, sizeof(line), "-");
         int vx = px - 6 - pd_text_width(line);
         pd_text(c, vx, ry + 18, line, PD_VALUE, PD_VALUE_SHADOW);
-        pd_text_right(c, vx - 3, ry + 18, "PWR", PD_LABEL, PD_LABEL_SHADOW);
+        pd_text_right(c, vx - 3, ry + 18, pd_tr("PWR"), PD_LABEL, PD_LABEL_SHADOW);
     }
 }
 
@@ -1512,7 +1519,7 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
     pd_round_rect(c, ix, ty, PD_ICON + 2, PD_ICON + 2, 3, PD_LIST_FILL);
     party_icon(ui, c, g, m, ix + 1, ty + 1, 1, !egg && m->hp == 0);
     if (egg) {
-        pd_text_wrap(c, ix + PD_ICON + 6, ty, half - PD_ICON - 6, pd_lh(15), 3, "It will hatch in time.", PD_MUTED, PD_MUTED_SHADOW);
+        pd_text_wrap(c, ix + PD_ICON + 6, ty, half - PD_ICON - 6, pd_lh(15), 3, pd_tr("It will hatch in time."), PD_MUTED, PD_MUTED_SHADOW);
     } else {
         int tx = ix + PD_ICON + 6;
         snprintf(buf, sizeof(buf), "Lv%d", m->level);
@@ -1529,20 +1536,20 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
         ty += PD_ICON + 3;
         char hp[16];
         snprintf(hp, sizeof(hp), "%d/%d", m->hp, m->maxHp);
-        summary_bar(c, ix, ty, half, "HP", hp, m->hp, m->maxHp, m->hp * 2 > m->maxHp ? 0x60D048 : m->hp * 5 > m->maxHp ? 0xF8C838 : 0xF04838);
+        summary_bar(c, ix, ty, half, pd_tr("HP"), hp, m->hp, m->maxHp, m->hp * 2 > m->maxHp ? 0x60D048 : m->hp * 5 > m->maxHp ? 0xF8C838 : 0xF04838);
         ty += 15;
         int rate = pd_growth_rate(g, m->species);
         if (rate >= 0 && m->level < 100 && m->hasExperience) {
             long at = pd_exp_at(rate, m->level), next = pd_exp_at(rate, m->level + 1);
             char left[20];
             snprintf(left, sizeof(left), "%ld", next - (long) m->experience);
-            summary_bar(c, ix, ty, half, "EXP", left, (int) ((long) m->experience - at), (int) (next - at), EXP_BLUE);
+            summary_bar(c, ix, ty, half, pd_tr("EXP"), left, (int) ((long) m->experience - at), (int) (next - at), EXP_BLUE);
             ty += 15;
         }
         if (m->heldItem) {
             int takeW = canTake ? 36 : 0;
             const char* item = pd_item_name(g, m->heldItem);
-            pd_text_fit(c, ix, ty, half - takeW, *item ? item : "UNKNOWN ITEM", PD_LABEL, PD_LABEL_SHADOW);
+            pd_text_fit(c, ix, ty, half - takeW, *item ? item : pd_tr("UNKNOWN ITEM"), PD_LABEL, PD_LABEL_SHADOW);
             if (canTake) ui_button(ui, c, ix + half - takeW, ty + 1, takeW, 15, "TAKE", HIT_SUMMARY_TAKE);
             ty += 16;
             // Its description, where the window has the room (the INFO page's on the Linux host's taller canvas).
@@ -1597,7 +1604,7 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
     }
     if (m->stats.valid && !egg) {
         const char* label = ui->summaryStats ? "MOVES" : "STATS";
-        int bw = pd_text_width("MOVES") + 16;
+        int bw = pd_text_width(pd_tr("MOVES")) + 16;
         ui_platinum(ui, c, bx, by, bw, btnH, STATS_PURPLE, STATS_PURPLE_DARK, HIT_SUMMARY_STATS);
         ui_platinum_label(c, bx, by, bw, btnH, label);
         bx += bw + 3;
@@ -1605,14 +1612,14 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
     if (!egg) {
         // INFO's pane in the right half; its own button goes back to MOVES.
         const char* label = ui->summaryInfo ? "MOVES" : "INFO";
-        int bw = pd_text_width("MOVES") + 16;
+        int bw = pd_text_width(pd_tr("MOVES")) + 16;
         ui_platinum(ui, c, bx, by, bw, btnH, 0x4890D8, 0x2860A0, HIT_SUMMARY_INFO);
         ui_platinum_label(c, bx, by, bw, btnH, label);
         bx += bw + 3;
     }
     // EVOLVE (TRADE EVOS, MonDetailScreen's): a Pokémon that evolves by trading evolves here, through the game's own scene.
     if (ui->summaryEvolve && ui->tab == PD_TAB_PARTY) {
-        int bw = pd_text_width("EVOLVE") + 16;
+        int bw = pd_text_width(pd_tr("EVOLVE")) + 16;
         if (bx + bw <= colX - 3) {
             ui_platinum(ui, c, bx, by, bw, btnH, 0xE07828, 0xA04C10, HIT_SUMMARY_EVOLVE);
             ui_platinum_label(c, bx, by, bw, btnH, "EVOLVE");
@@ -1621,7 +1628,7 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
     }
     // SWITCH (MonDetailScreen's, RunBlue): trade places with another party Pokemon, on the field.
     if (ui->summaryCanSwitch && ui->tab == PD_TAB_PARTY) {
-        int bw = pd_text_width("SWITCH") + 16;
+        int bw = pd_text_width(pd_tr("SWITCH")) + 16;
         if (bx + bw <= colX - 3) {
             ui_platinum(ui, c, bx, by, bw, btnH, 0x3870C8, 0x204890, HIT_SUMMARY_SWITCH);
             ui_platinum_label(c, bx, by, bw, btnH, "SWITCH");
@@ -1631,9 +1638,9 @@ void ui_mon_summary(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game*
 
 // A BEST / OUT tag at the slot's top right (VerdictPill).
 static void slot_tag(struct pd_canvas* c, int x, int y, int w, const char* text, uint32_t fill) {
-    int tw = pd_text_width(text) + 6;
-    pd_round_rect(c, x + w - tw - 4, y + 7, tw, 13, 2, fill);
-    pd_text(c, x + w - tw - 1, y + 5, text, 0xFFFFFF, PD_NO_SHADOW);
+    text = pd_tr(text);
+    int tw = ui_game_tag(NULL, 0, 0, text, 0, 0, 0);
+    ui_game_tag(c, x + w - tw - 4, y + 7, text, fill, 0xFFFFFF, 0);
 }
 
 void ui_party_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g, const struct pd_snapshot* s,
@@ -1650,7 +1657,7 @@ void ui_party_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         if (grid.cy1 > grid.h) grid.cy1 = grid.h;
         ui_party_grid(ui, &grid, g, s, -1, 0);
         int w = c->w - 2 * MARGIN, f = pd_title_box(c, MARGIN, y, w, barH, PD_TITLE_FILL);
-        pd_text(c, MARGIN + f + 6, pd_text_y(y, barH), "Choose a POKéMON.", PD_TITLE_TEXT, PD_TITLE_SHADOW);
+        pd_text(c, MARGIN + f + 6, pd_text_y(y, barH), pd_tr("Choose a POKéMON."), PD_TITLE_TEXT, PD_TITLE_SHADOW);
         ui_button(ui, c, MARGIN + w - f - 64, y + (barH - 20) / 2, 60, 20, "CANCEL", HIT_SWITCH_CANCEL);
         return;
     }
@@ -1662,7 +1669,7 @@ void ui_party_tab(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g
         const struct pd_mon* column[PD_PARTY_SIZE];
         for (int i = 0; i < s->partyCount; i++) column[i] = &s->party[i];
         ui_mon_summary(ui, c, g, s, &s->party[ui->summarySlot], column, s->partyCount, ui->summarySlot, host && host->canTake,
-                       ui->boxMoves ? "DEPOSIT" : NULL);
+                       ui->boxMoves ? pd_tr("DEPOSIT") : NULL);
         if (*ui->boxMessage) ui_box_message(ui, c);
         return;
     }

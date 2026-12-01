@@ -13,6 +13,11 @@
 
 #include <stdbool.h>
 
+// rpcndr.h (Windows) defines small as char; this header uses it as a parameter name.
+#ifdef small
+#undef small
+#endif
+
 #include "pd_canvas.h"
 #include "pd_game.h"
 #include "pd_games.h"
@@ -72,6 +77,7 @@ struct pd_settings {
     int ffSpeed;    // PD_FF_MIN..PD_FF_MAX
     int guideNotice; // a bit per game kind whose GUIDE notice was accepted
     int aspect;      // enum pd_aspect (hosts with hasExpand only)
+    int zoom;        // ZOOM: EXPAND's step, 0 = 1x (hosts with zoomCount > 1)
     bool autoZoom;   // AUTO ZOOM IN: ZOOM OUT steps back in off the plain overworld
     bool wildOff;    // WILD ENCOUNTERS off (hosts that can: the Linux host's quick menu)
     int tabBar;      // TAB BAR: a bit per enum pd_tab on the bar (PARTY .. DEX, CARD); the rest open from MORE
@@ -83,6 +89,7 @@ struct pd_settings {
     int hudSize;     // enum pd_hud_size (FieldHudSize)
     // plorpOS (its in-game menu writes these too):
     int scaling;     // enum pd_scaling, ASPECT ORIGINAL's picture
+    bool ffMusicOff; // FF MUSIC: false = SPED-UP (the default), true = OFF (silent under fast-forward)
     bool ffAudio;    // the game's sound sped up under fast-forward, else silent
     bool rewind;     // REWIND: the last ~20 s kept for the rewind hotkey
     bool runIndoors; // RUN INDOORS: every map lets the player run
@@ -105,6 +112,7 @@ struct pd_settings {
     bool gameMuted;  // MUTE GAME
     bool autoRun;    // AUTO-RUN: B held for the player while walking
     bool darkMode;   // DARK MODE
+    bool fontPixel;  // FONT TYPE PIXEL (Pixel Operator); false = PIXEL SMALL, the app's default (hosts with hasFontType)
     bool ffNormal;   // FF MODE: NORMAL; off = SMART, 1x while the game waits for the player
     bool cheats;     // CHEATS: the game's file's codes on
     int theme;       // THEME: a pd_themes[] id
@@ -113,6 +121,7 @@ struct pd_settings {
     bool reusableTms;    // REUSABLE TMS: a TM stays in the bag after it teaches (ReusableTms.kt's patch)
     bool instantText;    // INSTANT TEXT: a text box's words at once (InstantText.kt's patch)
     bool tradeEvos;      // TRADE EVOS: the summary's EVOLVE for a Pokémon that evolves by trading
+    int language;        // LANGUAGE: PD_LANG_AUTO or an enum pd_lang (pd_tr.h)
     int sceneSpeed[5];   // SCENE SPEEDS (BATTLE, TEXT, MENU, BIKE, SURF) while FF is off: an index into PD_SCENE_SPEEDS, 0 = SAME
 };
 
@@ -125,7 +134,8 @@ struct pd_nuz_run;
 extern const char* const PD_SCENE_SPEEDS[PD_SCENE_SPEED_COUNT];
 enum pd_scene { PD_SCENE_BATTLE, PD_SCENE_TEXT, PD_SCENE_MENU, PD_SCENE_BIKE, PD_SCENE_SURF, PD_SCENES };
 
-enum pd_button { PD_BTN_X, PD_BTN_Y, PD_BTN_L2, PD_BTN_R2, PD_BTN_NONE, PD_BUTTONS };
+// L3 comes after NONE so settings files written before it existed keep their NONE (hudbtn=4).
+enum pd_button { PD_BTN_X, PD_BTN_Y, PD_BTN_L2, PD_BTN_R2, PD_BTN_NONE, PD_BTN_L3, PD_BUTTONS };
 
 // GAME SPEED's steps, as the app's SPEED_STEPS: the old five, then the slow two.
 #define PD_GAME_SPEED_COUNT 7
@@ -170,6 +180,7 @@ enum pd_action {
     PD_ACTION_TRADE_EVOLVE, // the summary's EVOLVE (TRADE EVOS): party slot ui.summarySlot evolves as a trade would
     PD_ACTION_NUZLOCKE_TOGGLE, // SETTINGS' NUZLOCKE / the tab's TURN ON: this game's tracking on or off
     PD_ACTION_NUZLOCKE_EDIT,   // the NUZLOCKE tab changed the run: ui.nuzEdit / nuzEditArg
+    PD_ACTION_FRONT_ROW,       // one of the frontend's own rows (pd_host_info.front*) was pressed: ui.frontRow
 };
 
 // A party slot in USE / GIVE's pick: dimmed, or which of its moves it would help.
@@ -199,6 +210,9 @@ struct pd_host_info {
     bool hideScreenMode; // Optional: host owns display scaling. Zero keeps the 3DS row.
     bool hasExpand;      // Optional: the host can EXPAND (ASPECT / AUTO ZOOM IN rows) ...
     bool expandGame;     // ... and does for this game (else ASPECT reads N/A)
+    // Optional: ZOOM's steps for this game and screen (1 = only 1x, so no ZOOM row); zoomLabels[0] is "1x".
+    int zoomCount;
+    const char* const* zoomLabels;
     bool hasHud;         // Optional: the host draws the HUD over the game (its SETTINGS row)
     bool hasDisplayFilter; // host implements OFF / LCD
     bool hasQuickMenu;   // host implements the selectable RING / GRID quick menu
@@ -211,7 +225,16 @@ struct pd_host_info {
     char stateWhen[24]; // when it was made, shown beside LOAD STATE
     bool fullSettings;  // Optional: SETTINGS' groups and the rows the 3DS has
     bool wildSupported, fieldSupported; // WILD ENCOUNTERS / the field read works on this game
-    bool hasCoreRows;    // the compact list adds AUTO-RUN (with fieldSupported), DARK MODE and RESET SETTINGS (the libretro cores)
+    // Optional: the frontend's own settings (the Linux / Windows host's A/B BUTTONS, FF SPEED, KEYBOARD ...: PD_ENV_FRONT_ROWS),
+    // drawn in SETTINGS under a line of their own so every setting is in one place. A value "" = a row that opens a page.
+    int frontCount;
+    const char* frontLabels[8];
+    const char* frontValues[8];
+    const char* frontGroups[8]; // the app's group each goes in ("FF / SPEED", "SCREEN", "CONTROLS" ...)
+    bool hasFontType;    // FONT TYPE (PIXEL SMALL / PIXEL) by THEME or DARK MODE: the desktop cores (the 3DS is always PIXEL SMALL)
+    bool hasCoreRows;    // the compact list bands its rows with the app's SCREEN / GAMEPLAY / COMPANION headings and adds
+                         // AUTO-RUN / RUN INDOORS (N/A without fieldSupported), the game patches (N/A where tmsSupported /
+                         // textSupported are 0), the battle rows, DARK MODE and RESET SETTINGS (the libretro cores)
     int batteryPct;     // -1 = unknown
     bool charging;      // the battery is charging (a bolt by it)
     bool flyReady;      // MAP's FLY button: someone in the party can
@@ -253,6 +276,7 @@ enum pd_overlay {
     PD_OVERLAY_PLACES,       // the MAP's list of places
     PD_OVERLAY_GUIDE_NOTICE, // the GUIDE's "AI-written, may be wrong" notice
     PD_OVERLAY_PICK_ASPECT,
+    PD_OVERLAY_PICK_ZOOM, // ZOOM: the steps out (hosts with zoomCount > 1)
     PD_OVERLAY_PICK_VIEW,
     PD_OVERLAY_TAB_BAR, // SETTINGS > TAB BAR: each tab ON / OFF
     PD_OVERLAY_HUD,     // SETTINGS > HUD: the HUD and its parts ON / OFF
@@ -270,6 +294,7 @@ enum pd_overlay {
     PD_OVERLAY_PICK_SCENE,    // a SCENE SPEEDS row's speed (scenePick)
     PD_OVERLAY_NUZ_PICK,      // NUZLOCKE: an encounter's outcome by hand
     PD_OVERLAY_NUZ_CONFIRM,   // NUZLOCKE: FAINTED? / BRING BACK? / NEW RUN?
+    PD_OVERLAY_PICK_LANGUAGE, // LANGUAGE: AUTO, then the languages
 };
 
 // Optional presentation data for another emulator; IDs stay native to that backend.
@@ -355,7 +380,10 @@ struct pd_map_source {
     int cursorX, cursorY, cursorW, cursorH;
 };
 // Host-owned option rows use the established Settings frame and row widgets.
-struct pd_option_row { const char* label; const char* value; };
+// heading: a group's title over the rows after it (the app's groupTitle), not a row: no value, no hit, but it keeps its
+// place in the list (a tap's HIT_OPTION + i counts it).
+// A host-owned row: [group], when set, is the heading band drawn above it (the app's GAMEPLAY / SCREEN / COMPANION).
+struct pd_option_row { const char* label; const char* value; const char* group; bool heading; };
 struct pd_option_source { const char* title; const struct pd_option_row* rows; int count, infoCount; };
 struct pd_guide_row {
     const char *title, *detail, *hint, *answer;
@@ -438,6 +466,11 @@ struct pd_ui {
     const struct pd_bag_source* bagSource;
     const struct pd_bag_palette* bagPalette;
     bool keepBackdrop;
+    // A companion window's picture around the canvas (the desktop's padding): the backdrop is drawn across it and its part
+    // at (backdropX, backdropY) taken under the companion, so the padding the host shows round it carries on the same
+    // picture. NULL: the backdrop fills the canvas alone.
+    struct pd_canvas* backdropFrame;
+    int backdropX, backdropY;
     bool bagDetails;
     bool handheldDex, handheldParty;
     bool shoulderTabs; // handheld tab cycle includes More, without D-pad tab focus
@@ -477,6 +510,9 @@ struct pd_ui {
     int switchFrom, switchTo; // PD_ACTION_PARTY_SWAP's slots
     bool summaryEvolve;       // the summary's EVOLVE (TRADE EVOS): its Pokémon evolves by trading now
     bool viewExpand; // VIEW's pick-list offers EXPAND (this game can)
+    // ZOOM's steps for this game (hosts with zoomCount > 1), copied from the host for the pick-list.
+    int zoomCount;
+    const char* const* zoomLabels;
     // BOXES: what the host read (NULL = the tab isn't here), the box asked for, the picked slot and the box summary.
     const struct pd_boxes* boxes;
     bool boxMoves;   // WITHDRAW / DEPOSIT / SWAP work here
@@ -536,16 +572,23 @@ struct pd_ui {
     enum pd_overlay overlay;
     bool moreOpened; // the open tab came from MORE (BACK doesn't send the CARD to SETTINGS then)
     int settingsNavId, settingsNavCount, settingsNavHeight;
-    struct { int id, top; } settingsNav[PD_UI_MAX_HITS];
+    int settingsRail; // SETTINGS' rail cursor: -1 the list's rows, else the group tab it is on
+    struct { int id, top, group; } settingsNav[PD_UI_MAX_HITS];
     int settingsScroll; // SETTINGS' list, in canvas pixels
     struct pd_settings* settings;
     enum pd_action action;
     int actionSlot;
+    int frontRow;           // PD_ACTION_FRONT_ROW's row
+    int settingsToFront;    // SETTINGS draws left that scroll to the frontend's rows (the host menu's SETTINGS opened it)
 
     bool touching, dragging, touchScroll;
     int touchX0, touchY0, touchLastY;
     int pressedId; // what the stylus went down on (-1 = nothing)
     bool barDragging;                 // the stylus is on a list's bar
+    // The last pd_ui_touch changed nothing outside a list's box (a row pressed or let go, a drag, its bar): pd_ui_draw_scrolled
+    // redraws that box alone.
+    bool touchScrollOnly;
+    int scrollAreaX, scrollAreaY, scrollAreaW, scrollAreaH;
     int barY, barH, barThumb, barMax; // that bar, as last drawn
     bool keyFocus; // the game's buttons are on the companion: pd_ui_focus_*, L / R keys at the tab bar's ends
     int focusId;   // the hit a host's D-pad focus is on, drawn as that part's own cursor (-1 = none)
@@ -556,6 +599,8 @@ struct pd_ui {
 
 // Shared modal choice window for backend-owned preferences (selection is host-owned).
 void pd_ui_choices_view(struct pd_canvas*, const char*, const char* const*, int, int);
+// The same window, recording its rows in [ui] for a host's pointer (HIT_OPTION + row).
+void pd_ui_choices_view_ui(struct pd_ui*, struct pd_canvas*, const char*, const char* const*, int, int);
 
 // Shared party body, including its original frames, HP bars, status and summary.
 struct pd_map_viewport { int x, y, w, h; };
@@ -567,6 +612,9 @@ enum pd_map_input {
 enum pd_map_input pd_ui_map_control(int* action, int count, int dx, int dy, bool accept, bool back, bool places);
 int pd_ui_list_step(int selected, int count, int step);
 bool pd_ui_settings_control(struct pd_ui*, int dy, bool accept);
+// SETTINGS' rail: LEFT from the rows takes the cursor onto the group tabs, UP / DOWN move it, A opens the group
+// (like a tap: the list jumps to its first setting), RIGHT goes back to the rows.
+bool pd_ui_settings_rail_control(struct pd_ui*, int dx, int dy, bool accept);
 void pd_ui_format_money(long, char*, size_t);
 void pd_ui_options_view(struct pd_ui*,struct pd_canvas*,const struct pd_game*,const struct pd_snapshot*);
 void pd_ui_guide_view(struct pd_ui*, struct pd_canvas*, const struct pd_guide_source*);
@@ -589,8 +637,18 @@ void pd_ui_update(struct pd_ui* ui, const struct pd_snapshot* s);
 void pd_ui_warm(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g);
 void pd_ui_draw(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
                 const struct pd_snapshot* s, const struct pd_host_info* host);
-// Stylus: down / held / up at (x, y). Returns true if the screen needs a redraw.
+// Stylus: down / held / up at (x, y). Returns true if the screen needs a redraw: with touchScrollOnly set, only the
+// list being dragged moved (pd_ui_draw_scrolled).
+// A mouse wheel's [notches] (+ up) over (x, y): the list under it scrolls, two rows a notch. True when it moved (redraw).
+bool pd_ui_wheel(struct pd_ui* ui, int x, int y, int notches);
 bool pd_ui_touch(struct pd_ui* ui, int x, int y, bool down);
+// Mouse wheel: notches (+ away from the player / up) scroll the list under (x, y); its draw clamps the far end.
+bool pd_ui_wheel(struct pd_ui* ui, int x, int y, int notches);
+// When nothing but pd_ui_touch's scroll-only changes (touchScrollOnly) came since the last draw, over the picture it left:
+// the list's box alone (the same pixels a whole redraw gives there; the rest of the canvas is left as it was). The host
+// keeps track of that; with no list box known it's a whole pd_ui_draw.
+void pd_ui_draw_scrolled(struct pd_ui* ui, struct pd_canvas* c, const struct pd_game* g,
+                         const struct pd_snapshot* s, const struct pd_host_info* host);
 // Buttons the GBA doesn't have (the 3DS's X / Y): next / previous tab, BACK.
 // Controller access to the same TAB BAR / MORE overlays used by touch hosts.
 int pd_ui_tab_menu_count(const struct pd_ui*);
@@ -601,6 +659,7 @@ void pd_ui_party_summary_control(struct pd_ui*, const struct pd_snapshot*, int d
 // The buttons on the companion (keyFocus): a direction (0 up, 1 down, 2 left, 3 right), A on what the cursor's on.
 void pd_ui_focus_move(struct pd_ui* ui, int direction);
 void pd_ui_focus_press(struct pd_ui* ui);
+bool pd_ui_tap(struct pd_ui* ui, int x, int y);
 bool pd_ui_back(struct pd_ui* ui);
 // The last thing the player asked the host for (once), or PD_ACTION_NONE.
 enum pd_action pd_ui_take_action(struct pd_ui* ui);

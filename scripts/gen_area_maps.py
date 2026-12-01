@@ -16,8 +16,8 @@ import argparse, collections, json, os, re, struct, sys, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOML = os.path.join(ROOT, 'gamedata/gen3/area_maps.toml')
-KOTLIN = os.path.join(ROOT, 'app/src/main/kotlin/com/pokedaisy/app/companion/data/AreaMapTablesGen.kt')
-WIDE = os.path.join(ROOT, 'app/src/main/cpp/pk_wide_games.h')
+KOTLIN = os.path.join(ROOT, 'shared/src/commonMain/kotlin/com/pokedaisy/app/companion/data/AreaMapTablesGen.kt')
+WIDE = os.path.join(ROOT, 'shared/src/commonMain/cpp/pk_wide_games.h')
 
 # pk_wide.h's families: (primary metatiles, primary palettes, floor byte or -1).
 FAMILIES = {
@@ -41,6 +41,7 @@ MAPSEC_WIDE = ('SoulGold',)
 LATER = {
     'Team Rocket Edition 2026': 'its maps come out scrambled (expansion 1.14 with tilesets of its own), not worked out yet',
     'Ghost Grey': 'blocked at its developer\'s request (BlockedGames.kt)',
+    'Unbound (v2.1.1.1) (Spanish v1.25).gba': 'the Z-A build: its maps don\'t draw (its data tables moved), and the app doesn\'t support it yet',
     'Mario Kart': 'not a Pokemon game',
     '(Pirate)': 'a pirate build, not supported',
     '(Debug Version)': 'a debug build, not supported',
@@ -178,6 +179,7 @@ def tileset(r, a):
     comp = r.u8(a)
     t = r.u32(a + 4)
     if comp:
+        if not r.ok(t): return 0     # a pointer past the ROM's end (no tileset there)
         size = r.lz77_size(t)
         if size is None and r.u8(t) & 0xF in range(1, 7):
             size = (r.u32(t) >> 4 & 0x3FFF) * 4

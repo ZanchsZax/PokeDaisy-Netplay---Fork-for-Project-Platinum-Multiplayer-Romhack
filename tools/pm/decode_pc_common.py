@@ -54,8 +54,8 @@ def disasm(m, start, end):
         out.append(f'  {sc:#06x}: {name} ' + ', '.join(args))
     return out
 
-rn = Nds(os.environ['PM_CLEAN_ROM'])   # the clean retail Platinum (USA rev 1)
-rom = Nds(os.environ['PM_ROM'])          # the Project PM ROM
+rn = Nds(r'the clean retail Platinum (USA rev 1) ROM')
+rom = Nds(r'the Project PM 0.4.8 ROM')
 r = Narc(rn.file(337)); n = Narc(rom.file(344))
 which = sys.argv[1] if len(sys.argv) > 1 else 'PM'
 ids = [int(x) for x in sys.argv[2:]] or list(range(67))

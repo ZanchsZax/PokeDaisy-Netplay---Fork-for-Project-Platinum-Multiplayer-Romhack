@@ -417,7 +417,7 @@ Next test, on ONE device first, after explicitly announcing a test APK build/ins
 
 ## §11. The preselect off-by-one: the bag's list has a phantom empty first row (2026-11-17)
 
-Found in the decompiled bag app (bag_main.c (from the decomp), pret/pokeplatinum's
+Found in the decompiled bag app (pret/pokeplatinum's bag_main.c, pret/pokeplatinum's
 ov84 `RestoreCursorPosition` + `LoadCurrentPocketItemNames`), by the bag research chat right before
 its Theos ran out (the fork 3581ef72 died on `theos_insufficient`, refreshes 2026-11-17T16:38 UTC):
 

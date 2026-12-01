@@ -22,3 +22,5 @@ itemDescs = { preset = 'vanilla', base = 0x083DB028 }
 # FireRed's battle menu cursors (CFRU), checked headless like Unbound's (odyssey_battle's README).
 actionCursor = 0x02023FF8
 moveCursor = 0x02023FFC
+# MISSIONS: its QUESTS log (gamedata/gen3/records/missions_flag_quests.toml, scripts/gen_flag_quest_missions.py).
+missions = 'MISSIONS_ODYSSEY'

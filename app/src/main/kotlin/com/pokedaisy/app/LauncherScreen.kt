@@ -1,5 +1,6 @@
 package com.pokedaisy.app
 
+import com.pokedaisy.app.companion.data.LibraryView
 import com.pokedaisy.app.companion.ui.produceKeyedState
 import android.graphics.BitmapFactory
 import androidx.compose.animation.Crossfade
@@ -303,7 +304,11 @@ class LoadedMedia(
 }
 
 /** The local facts the media screen adds to ScreenScraper's (or shows alone without them). */
-class LauncherFacts(val label: String, val lastPlayed: String?, val hasSave: Boolean, val signedIn: Boolean)
+/** [platform]: the console's short name for the box art's place when there's no art ("3DS", "GBC"; null = GBA's). */
+class LauncherFacts(
+    val label: String, val lastPlayed: String?, val hasSave: Boolean, val signedIn: Boolean,
+    val platform: String? = null,
+)
 
 /**
  * The swap's motion on one screen: out toward the other screen (down on the main one - the top
@@ -391,7 +396,7 @@ private fun MediaPage(
             if (wide) {
                 // A wide screen (the top one): box art down the left, the rest beside it.
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(m.u * 6)) {
-                    BoxArt(media, m, Modifier.fillMaxHeight().weight(0.4f))
+                    BoxArt(media, facts, m, Modifier.fillMaxHeight().weight(0.4f))
                     Column(Modifier.weight(0.6f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(gap)) {
                         Logo(media, facts, m, Modifier.fillMaxWidth().height(logoHeight))
                         Row(Modifier.fillMaxWidth().weight(0.55f), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -406,7 +411,7 @@ private fun MediaPage(
                 Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap)) {
                     Logo(media, facts, m, Modifier.fillMaxWidth().height(logoHeight))
                     Row(Modifier.fillMaxWidth().weight(0.56f), horizontalArrangement = Arrangement.spacedBy(gap)) {
-                        BoxArt(media, m, Modifier.fillMaxHeight().weight(0.42f))
+                        BoxArt(media, facts, m, Modifier.fillMaxHeight().weight(0.42f))
                         FactsWindow(media?.info, facts, m, small, Modifier.weight(0.58f).fillMaxHeight())
                     }
                     Row(Modifier.fillMaxWidth().weight(0.44f), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -432,9 +437,9 @@ private fun Logo(media: LoadedMedia?, facts: LauncherFacts, m: GbaTextMetrics, m
     }
 }
 
-/** Box art (or the library cover), whole, in a frame; a drawn cartridge without either. */
+/** Box art (or the library cover), whole, in a frame; the console's name in a well without either. */
 @Composable
-private fun BoxArt(media: LoadedMedia?, m: GbaTextMetrics, modifier: Modifier) {
+private fun BoxArt(media: LoadedMedia?, facts: LauncherFacts, m: GbaTextMetrics, modifier: Modifier) {
     val art = media?.box ?: media?.cover ?: media?.cart
     Box(modifier, contentAlignment = Alignment.Center) {
         if (art != null) {
@@ -450,7 +455,7 @@ private fun BoxArt(media: LoadedMedia?, m: GbaTextMetrics, modifier: Modifier) {
                 Modifier.fillMaxWidth(0.7f).aspectRatio(1f).framed(m).background(OptionColors.imageWell),
                 contentAlignment = Alignment.Center,
             ) {
-                GbaText("GBA", OptionColors.muted, OptionColors.mutedShadow, m)
+                GbaText(facts.platform ?: "GBA", OptionColors.muted, OptionColors.mutedShadow, m)
             }
         }
     }
@@ -611,8 +616,9 @@ fun LauncherMenuOverlay(menu: LauncherMenu, m: GbaTextMetrics, onDismiss: () -> 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Two columns (down the first, then the second) when one runs past the screen's height.
         val chrome = m.rowHeight * 2 + m.u * 20 + 32.dp
-        // A little room in each entry: taller rows.
-        val rowHeight = m.rowHeight * 1.2f
+        // A little room in each entry: taller rows, the words a step smaller (the user's call).
+        val rowHeight = m.rowHeight * 1.25f
+        val om = com.pokedaisy.app.companion.ui.rememberGbaTextMetrics(1f)
         val rows = if (rowHeight * menu.items.size + chrome <= maxHeight) menu.items.size else (menu.items.size + 1) / 2
         LaunchedEffect(rows) { menu.rows = rows }
         val noRipple = remember { MutableInteractionSource() }
@@ -624,7 +630,7 @@ fun LauncherMenuOverlay(menu: LauncherMenu, m: GbaTextMetrics, onDismiss: () -> 
                 .padding(16.dp),
         ) {
             Column(
-                Modifier.width(IntrinsicSize.Max).clickable(interactionSource = noRipple, indication = null, onClick = {}),
+                Modifier.width(IntrinsicSize.Max).widthIn(min = 360.dp).clickable(interactionSource = noRipple, indication = null, onClick = {}),
             ) {
                 OptionTitleWindow(menu.title, m, Modifier.fillMaxWidth())
                 Spacer(Modifier.height(m.u * 4))
@@ -635,10 +641,10 @@ fun LauncherMenuOverlay(menu: LauncherMenu, m: GbaTextMetrics, onDismiss: () -> 
                                 column.forEachIndexed { r, item ->
                                     val i = c * rows + r
                                     OptionLine(
-                                        item.label, null, selected = i == menu.cursor, m,
+                                        item.label, null, selected = i == menu.cursor, om,
                                         height = rowHeight,
                                         labelWeight = 1f,
-                                        divider = r < column.lastIndex,
+                                        divider = r < column.lastIndex, stripe = r % 2 == 1,
                                         labelIcon = if (item.pixel != null || item.icon != null) {
                                             {
                                                 val tint = if (item.danger) OptionColors.value else OptionColors.label

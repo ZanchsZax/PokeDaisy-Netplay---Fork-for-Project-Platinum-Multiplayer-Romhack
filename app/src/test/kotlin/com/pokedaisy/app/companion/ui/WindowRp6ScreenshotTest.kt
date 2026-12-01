@@ -27,6 +27,7 @@ import org.junit.Test
  *     ./gradlew :app:recordPaparazziDebug --tests '*WindowRp6ScreenshotTest'
  */
 class WindowRp6ScreenshotTest {
+    @Before fun hosts() = installTestHosts(paparazzi.context)
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(
@@ -64,6 +65,8 @@ class WindowRp6ScreenshotTest {
     @Test fun partyCompact() = paparazzi.snapshot { Window(compact = true) { Tab("PARTY") } }
 
     @Test fun partyNormal() = paparazzi.snapshot { Window { Tab("PARTY") } }
+
+    @Test fun homeCompact() = paparazzi.snapshot { Window(compact = true) { Tab("HOME") } }
 
     @Test fun settingsCompact() = paparazzi.snapshot { Window(compact = true) { Tab("SETTINGS") } }
 

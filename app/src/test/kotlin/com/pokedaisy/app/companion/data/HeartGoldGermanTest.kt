@@ -28,7 +28,7 @@ class HeartGoldGermanTest {
         assertTrue(WideScreen.ndsKnows("IPKD", 0))
         assertTrue(supported("IPGD", 0))
         assertTrue(WideScreen.ndsKnows("IPGD", 0))
-        for ((code, rev) in listOf("IPKD" to 1, "IPKD" to 255, "IPKI" to 1, "CPUD" to 0, "CPUI" to 0, "IPGD" to 1, "IPGD" to 255)) {
+        for ((code, rev) in listOf("IPKD" to 1, "IPKD" to 255, "IPKI" to 1, "CPUD" to 1, "CPUI" to 0, "IPGD" to 1, "IPGD" to 255)) {
             assertFalse("$code rev $rev", supported(code, rev))
             assertFalse("$code rev $rev", WideScreen.ndsKnows(code, rev))
         }
@@ -159,7 +159,7 @@ class HeartGoldGermanTest {
     fun `Repels write only the German save and refuse a busy field or an active Repel`() {
         for ((fixture, cfg) in listOf("heartgold" to GEN4_HEARTGOLD_DE, "soulsilver" to GEN4_SOULSILVER_DE)) {
             for ((item, duration) in GEN4_REPEL_KINDS) {
-                val main = javaClass.classLoader!!.getResourceAsStream("fixtures/$fixture/mainram.bin")!!.readBytes()
+                val main = FixtureMemoryReader.bytes("$fixture/mainram.bin")
                 fun offset(addr: Long) = (addr - 0x02000000L).toInt()
                 val usCfg = if (fixture == "heartgold") GEN4_HEARTGOLD_US else GEN4_SOULSILVER_US
                 val ptrBytes = main.copyOfRange(offset(usCfg.saveDataPtr), offset(usCfg.saveDataPtr) + 4)

@@ -146,7 +146,7 @@ class NdsTargetPad(private val input: GbaInput) {
                                 // controller).
                                 phase = Phase.PRESS
                                 frames = 0
-                                bits = MgbaCore.Key.A
+                                bits = com.pokedaisy.app.companion.data.CoreKey.A
                                 cardAtPress = card
                                 bits to true
                             }
@@ -159,7 +159,7 @@ class NdsTargetPad(private val input: GbaInput) {
                                 frames = 0
                                 0 to true
                             }
-                            bits != MgbaCore.Key.A && ++stall > MAX_STALLS -> {
+                            bits != com.pokedaisy.app.companion.data.CoreKey.A && ++stall > MAX_STALLS -> {
                                 phase = Phase.IDLE
                                 bits = 0
                                 input.setScript(0, false)
@@ -183,7 +183,7 @@ class NdsTargetPad(private val input: GbaInput) {
      * opens places, not moves); then the BFS's first step over the skip-walk graph. 0 = nothing to press
      * (the stall guard ends the drive). */
     private fun nextBitsLocked(): Int {
-        val k = MgbaCore.Key
+        val k = com.pokedaisy.app.companion.data.CoreKey
         if (lastCard < 0 || lastCard > 4) return k.DOWN   // place the cursor: any one direction
         if (lastCard == want) return 0                     // tick() presses A on the next PRESS phase
         val path = routeLocked(lastCard, want, lastValid)
@@ -263,7 +263,7 @@ class NdsTargetPad(private val input: GbaInput) {
     companion object {
         /** UP/DOWN/LEFT/RIGHT, indexed as [routeLocked]'s directions. */
         private val KEY_OF = intArrayOf(
-            MgbaCore.Key.UP, MgbaCore.Key.DOWN, MgbaCore.Key.LEFT, MgbaCore.Key.RIGHT,
+            com.pokedaisy.app.companion.data.CoreKey.UP, com.pokedaisy.app.companion.data.CoreKey.DOWN, com.pokedaisy.app.companion.data.CoreKey.LEFT, com.pokedaisy.app.companion.data.CoreKey.RIGHT,
         )
         /** Frames a press is held: the walk consumes the just-pressed transition; the hold is harmless. */
         private const val PRESS_FRAMES = 2

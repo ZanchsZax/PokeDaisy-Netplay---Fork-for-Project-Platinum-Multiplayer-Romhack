@@ -1,15 +1,16 @@
-/* FLIGHT AREA (pd_flight_area.h): app/.../companion/data/FlightArea.kt's Keeper, readMaps, seed, saveKey and SeenMaps, with
+/* FLIGHT AREA (pd_flight_area.h): shared/.../companion/data/FlightArea.kt's Keeper, readMaps, seed, saveKey and SeenMaps, with
  * ScenicFly.destination / here and Fly.kt's flyTownSections / flyVisitedTowns - keep the two in step. GPL-3.0. */
 #include "pd_flight_area.h"
 
-#include "../app/src/main/cpp/pk_call.h"
-#include "../app/src/main/cpp/pk_flight.h"
+#include "../shared/src/commonMain/cpp/pk_call.h"
+#include "../shared/src/commonMain/cpp/pk_flight.h"
 
 #include <errno.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include "pd_fs.h"
 
 bool pd_lr_read_memory(void *ctx, uint32_t a, void *out, size_t n);
 
@@ -307,7 +308,7 @@ static void write_file(void) {
     return;
   char folder[1100], tmp[1210];
   snprintf(folder, sizeof folder, "%s/flight-area", dirPath);
-  if (mkdir(folder, 0755) != 0 && errno != EEXIST)
+  if (pd_mkdir(folder) != 0 && errno != EEXIST)
     return;
   snprintf(tmp, sizeof tmp, "%s.tmp", filePath);
   FILE *f = fopen(tmp, "w");

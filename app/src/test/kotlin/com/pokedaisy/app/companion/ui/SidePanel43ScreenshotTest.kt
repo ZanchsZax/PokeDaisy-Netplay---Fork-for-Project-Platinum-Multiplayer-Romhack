@@ -32,6 +32,7 @@ import okio.Path.Companion.toOkioPath
  *     ./gradlew :app:recordPaparazziDebug --tests '*SidePanel43ScreenshotTest'
  */
 class SidePanel43ScreenshotTest {
+    @Before fun hosts() = installTestHosts(paparazzi.context)
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(
@@ -58,6 +59,7 @@ class SidePanel43ScreenshotTest {
 
     @Test fun party() = paparazzi.snapshot { Window("PARTY") }
 
+    @Test fun home() = paparazzi.snapshot { Window("HOME") }
     @Test fun settings() = paparazzi.snapshot { Window("SETTINGS") }
 
     /** The game at its largest whole scale under the window (5x is 1200x800), dimmed, with the window over it. */

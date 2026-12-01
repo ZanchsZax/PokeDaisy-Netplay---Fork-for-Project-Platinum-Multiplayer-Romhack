@@ -1,5 +1,5 @@
 // pd_preview - renders the 3DS companion from a RAM fixture (the ewram.bin /
-// iwram.bin dumps under app/src/test/resources/fixtures/) into PNGs laid out
+// iwram.bin dumps under test-fixtures/resources/fixtures/) into PNGs laid out
 // like the 3DS: the 400x240 top screen over the 320x240 bottom one. No ROM, no
 // emulator: the 3DS port's ui-preview, for looking at every UI change.
 //
@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+#include "../core/pd_tr.h"
 #include "../core/pd_canvas.h"
 #include "../core/pd_card.h"
 #include "../core/pd_romart.h"
@@ -20,7 +21,9 @@
 #include "../core/pd_ui.h"
 #include "../core/pd_ui_internal.h"
 #include "../core/pd_map.h"
+#include "../core/pd_party_art.h"
 #include "pd_png.h"
+#include "../../linux/pd_env.h"
 
 #define TOP_W 400
 #define TOP_H 240
@@ -105,10 +108,11 @@ static const struct pd_ui* shotUi;
 // PD_PREVIEW_SIZE=WxH: the companion alone at another canvas size (the Linux
 // host's, which follows its screen: 426x240, 360x360 ...), no 3DS around it.
 static int uiW = PD_UI_WIDTH, uiH = PD_UI_HEIGHT;
+static bool bareShot; // PD_PREVIEW_WINDOW: the companion alone even at 320x240
 
 static void shot(const char* dir, const char* name, const char* what, const uint32_t* bottom) {
     static uint32_t img[TOP_W * TOP_H * 2];
-    if (uiW != PD_UI_WIDTH || uiH != PD_UI_HEIGHT) {
+    if (bareShot || uiW != PD_UI_WIDTH || uiH != PD_UI_HEIGHT) {
         char path[1024];
         snprintf(path, sizeof(path), "%s/%s-%s.png", dir, name, what);
         if (!pd_png_write(path, uiW, uiH, bottom)) {
@@ -182,12 +186,19 @@ static void centre_of(struct preview* p, int id, int* x, int* y) {
         }
     }
     fprintf(stderr, "pd_preview (%s): nothing to tap with id %d\n", p->name, id);
+    // PD_PREVIEW_WINDOW: a size whose layout scrolled the target out of view goes on without that tap (its shot then
+    // repeats the last one) rather than failing the whole size.
+    if (bareShot) {
+        *x = *y = -1;
+        return;
+    }
     exit(1);
 }
 
 static void press(struct preview* p, int id, int dy) {
     int x, y;
     centre_of(p, id, &x, &y);
+    if (x < 0) return;
     pd_ui_touch(p->ui, x, y + dy, true);
     draw(p);
 }
@@ -206,12 +217,14 @@ static void tap(struct preview* p, int id, int dy) {
 static void drag(struct preview* p, int id, int dy) {
     int x, y;
     centre_of(p, id, &x, &y);
+    if (x < 0) return;
     pd_ui_touch(p->ui, x, y, true);
     for (int i = 1; i <= 4; i++) pd_ui_touch(p->ui, x, y + dy * i / 4, true);
     release(p);
 }
 
 int main(int argc, char** argv) {
+    if (getenv("PD_PREVIEW_LANG")) pd_tr_force(pd_lang_of_code(getenv("PD_PREVIEW_LANG"))); // DE, FR, IT, ES, BR, PT
     if (argc != 5 && argc != 6) {
         fprintf(stderr, "usage: pd_preview <fixture dir> <BPRE|BPGE|BPEE> <out dir> <name> [rom]\n");
         return 2;
@@ -260,20 +273,75 @@ int main(int argc, char** argv) {
         fprintf(stderr, "pd_preview: PD_PREVIEW_SIZE is WxH, 320x240 to 1024x768\n");
         return 1;
     }
+    // PD_PREVIEW_WINDOW=WxH: the companion at the size the desktop host (Linux, Windows, Steam Deck) gives it in a W x H
+    // window - the window over the dimmed game (pd_companion_size, its inner picture), else filling the core's menu
+    // canvas (the largest whole scale keeping 320x240, at most 640x480: pd_libretro.c's canvas_for). Prints
+    // "window W H mode scale" for desktop_preview.py.
+    const char* window = getenv("PD_PREVIEW_WINDOW");
+    if (window) {
+        bareShot = true;
+        int ww = 0, wh = 0;
+        if (sscanf(window, "%dx%d", &ww, &wh) != 2 || ww < 320 || wh < 240) {
+            fprintf(stderr, "pd_preview: PD_PREVIEW_WINDOW is WxH, at least 320x240\n");
+            return 1;
+        }
+        int sw = 0, sh = 0;
+        const int k = pd_companion_size(ww, wh, 640, 480, &sw, &sh);
+        if (k) {
+            uiW = sw - 2 * PD_COMPANION_PAD;
+            uiH = sh - 2 * PD_COMPANION_PAD;
+            printf("window %d %d window %d\n", ww, wh, k);
+        } else {
+            const int s = ww / 320 < wh / 240 ? (ww / 320 < 1 ? 1 : ww / 320) : (wh / 240 < 1 ? 1 : wh / 240);
+            uiW = ww / s > 640 ? 640 : ww / s;
+            uiH = wh / s > 480 ? 480 : wh / s;
+            printf("window %d %d fill %d\n", ww, wh, s);
+        }
+    }
+    // PD_PREVIEW_FONT=small|normal: the companion's font for every shot (FONT TYPE PIXEL SMALL / PIXEL).
+    const char* font = getenv("PD_PREVIEW_FONT");
+    if (font) pd_font_size_set(!strcmp(font, "small"));
     struct pd_canvas c;
     pd_canvas_init(&c, uiW, uiH, px);
     struct pd_settings settings = { .screenMode = PD_SCREEN_SHARP, .ffSpeed = 2 };
     struct pd_ui ui;
     pd_ui_init(&ui, &settings);
+    // PD_PREVIEW_WINDOW: the desktop cores' look (pd_style_enable), DARK MODE with PD_PREVIEW_DARK=1, a THEME by id with
+    // PD_PREVIEW_THEME (20 CHERRY, 23 MINT ...).
+    if (bareShot) {
+        pd_style_enable(true);
+        pd_whole_scale_art = true;
+        settings.darkMode = getenv("PD_PREVIEW_DARK") != NULL;
+        if (getenv("PD_PREVIEW_THEME")) settings.theme = atoi(getenv("PD_PREVIEW_THEME"));
+        pd_look_apply(&game, &settings);
+    }
     shotUi = &ui;
     pd_ui_update(&ui, &snap);
 
     struct pd_host_info host = { .count = 2, .hasState = true };
     host.labels[0] = "SOURCE";
     snprintf(host.values[0], sizeof(host.values[0]), "%s", name);
-    host.labels[1] = "SPEED";
+    host.labels[1] = "SPEED|emulation";
     snprintf(host.values[1], sizeof(host.values[1]), "100%% (60 FPS)");
     snprintf(host.stateWhen, sizeof(host.stateWhen), "10-09 12:30");
+    // PD_PREVIEW_WINDOW: SETTINGS as the desktop cores list it (their AUTO-RUN, DARK MODE, FONT TYPE, RESET SETTINGS).
+    if (bareShot) host.hasCoreRows = host.hasFontType = true;
+
+    // PD_PREVIEW_DESKTOP=1: the SDL hosts' full SETTINGS page (the app's groups, REWIND where they pace the loop
+    // themselves, CONTROLS and APP), for looking at that layout without a ROM.
+    if (getenv("PD_PREVIEW_DESKTOP")) {
+        host.fullSettings = true;
+        host.frontendOwnsPlayback = true;
+        host.hasQuickMenu = true;
+        host.hasButtonRows = true;
+        host.hasHud = true;
+        host.hasCoreRows = true;
+        host.hasExpand = true;
+        host.expandGame = true;
+        host.fieldSupported = true;
+        host.hasPerf = true;
+        ui.shoulderTabs = true; // the D-pad's own cursor over the list, as in the core
+    }
 
     struct preview p = { &ui, &c, &game, &snap, &host, out, name };
     draw(&p);
@@ -295,6 +363,13 @@ int main(int argc, char** argv) {
     ui.tab = PD_TAB_BATTLE;
     draw(&p);
     shot(out, name, "battle", px);
+    if (bareShot && snap.inBattle) { // FOE DETAILS (the expand button's page)
+        ui.foeDetails = true;
+        draw(&p);
+        shot(out, name, "battle-foe", px);
+        ui.foeDetails = false;
+        draw(&p);
+    }
     if (has_hit(&p, HIT_BATTLE_SUGGEST)) {
         tap(&p, HIT_BATTLE_SUGGEST, 0);
         shot(out, name, "battle-suggest", px);
@@ -318,14 +393,60 @@ int main(int argc, char** argv) {
     host.ffOn = true;
     tap(&p, HIT_TAB + PD_TAB_SETTINGS, 0);
     shot(out, name, "settings", px);
-    tap(&p, HIT_SETTING + SETTING_SCREEN, 0);
+    if (bareShot) { // the desktop's own rows at the list's end (FONT TYPE, DARK MODE, TAB BAR ...)
+        ui.settingsScroll = 100000;
+        draw(&p);
+        shot(out, name, "settings-end", px);
+        ui.settingsScroll = 0;
+        if (has_hit(&p, HIT_SETTINGS_GROUP + 2)) { // the rail's third group, tapped: the list goes to it
+            tap(&p, HIT_SETTINGS_GROUP + 2, 0);
+            shot(out, name, "settings-rail", px);
+            ui.settingsScroll = 0;
+            draw(&p);
+        }
+        if (has_hit(&p, HIT_MORE)) { // MORE's grid of the tabs off the bar
+            tap(&p, HIT_MORE, 0);
+            shot(out, name, "more", px);
+            pd_ui_back(&ui);
+        }
+        draw(&p);
+    }
+    if (host.fullSettings) { // the full page scrolls: VIEW sits further down
+        ui_settings_group(&ui, 4);
+        draw(&p);
+    }
+    tap(&p, HIT_SETTING + (host.fullSettings ? SETTING_VIEW : SETTING_SCREEN), 0);
     shot(out, name, "pick-screen", px);
     tap(&p, HIT_OPTION + PD_SCREEN_STRETCH, 0);
     printf("action %d, screen mode %d\n", pd_ui_take_action(&ui), settings.screenMode);
-    tap(&p, HIT_SETTING + SETTING_SAVE_STATE, 0);
-    shot(out, name, "confirm-save", px);
-    tap(&p, HIT_YES, 0);
-    printf("action %d\n", pd_ui_take_action(&ui));
+    // SAVE STATE sits at the list's end (the regrouped SETTINGS): scrolled to, as a player would.
+    if (!host.fullSettings) { // states have their own tab in the full page
+        ui.settingsScroll = 100000;
+        draw(&p);
+        tap(&p, HIT_SETTING + SETTING_SAVE_STATE, 0);
+        shot(out, name, "confirm-save", px);
+        tap(&p, HIT_YES, 0);
+        printf("action %d\n", pd_ui_take_action(&ui));
+    }
+    if (host.fullSettings) {
+        ui.overlay = PD_OVERLAY_NONE;
+        ui_settings_group(&ui, 6);
+        draw(&p);
+        shot(out, name, "settings-controls", px);
+        ui_settings_group(&ui, 7);
+        draw(&p);
+        shot(out, name, "settings-app", px);
+        // The rail's cursor: LEFT from the rows, UP to the group above, A opens it.
+        pd_ui_settings_rail_control(&ui, -1, 0, false);
+        draw(&p);
+        shot(out, name, "settings-rail", px);
+        pd_ui_settings_rail_control(&ui, 0, -1, false);
+        draw(&p);
+        shot(out, name, "settings-rail-moved", px);
+        pd_ui_settings_rail_control(&ui, 0, 0, true);
+        draw(&p);
+        shot(out, name, "settings-rail-open", px);
+    }
     host.ffOn = false;
 
     // PD_PREVIEW_DEX_ONLY=1: just the POKéDEX shots (a hack's ROM has no MAP / GUIDE tables here yet).
@@ -334,7 +455,8 @@ int main(int argc, char** argv) {
     // MAP: where the player is, a tapped place, the cursor's other size, PLACES.
     tap(&p, HIT_TAB + PD_TAB_MAP, 0);
     shot(out, name, "map", px);
-    if (game.rom) {
+    // The map's taps are the 3DS's checks (its 320x240 layout): PD_PREVIEW_WINDOW shows the map alone.
+    if (game.rom && !bareShot) {
         tap(&p, HIT_MAP, 0);
         shot(out, name, "map-tapped", px);
         ui.mapBlink = true;
@@ -371,6 +493,60 @@ int main(int argc, char** argv) {
     }
 
 dex_only:
+    if (getenv("PD_PREVIEW_SCROLL_CHECK")) {
+        // A list dragged and redrawn the scroll-only way (pd_ui_draw_scrolled) must match a whole redraw pixel for pixel.
+        pd_font_size_set(getenv("PD_PREVIEW_NORMAL_FONT") ? 0 : 1);
+        static uint32_t ref[1024 * 768];
+        struct pd_canvas rc;
+        pd_canvas_init(&rc, uiW, uiH, ref);
+        // GUIDE past its first-open notice (else no list), and MAP's PLACES: a list over the dimmed map.
+        settings.guideNotice = ~0;
+        const enum pd_tab tabs[] = { PD_TAB_DEX, PD_TAB_BAG, PD_TAB_GUIDE, PD_TAB_SETTINGS, PD_TAB_MAP };
+        const char* names[] = { "dex", "bag", "guide", "settings", "map-places" };
+        int failures = 0;
+        for (int t = 0; t < (int) (sizeof tabs / sizeof tabs[0]); t++) {
+            ui.tab = tabs[t];
+            ui.overlay = tabs[t] == PD_TAB_MAP ? PD_OVERLAY_PLACES : PD_OVERLAY_NONE;
+            draw(&p);
+            const struct pd_hit* box = NULL;
+            for (int i = 0; i < ui.hitCount; i++)
+                if (ui.hits[i].scroll && (!box || ui.hits[i].w * ui.hits[i].h > box->w * box->h)) box = &ui.hits[i];
+            if (!box) {
+                printf("scroll check %s: no list\n", names[t]);
+                continue;
+            }
+            int x = box->x + box->w / 3, y = box->y + box->h / 2, partial = 0, steps = 0, bad = 0;
+            // The press, the drag and the release: 99 marks the release.
+            const int moves[] = { 0, -3, -9, -9, 0, -12, -20, -20, 0, 0, -30, 15, 25, 40, -5, 60, 80, -100, -150, 99 };
+            for (int m = 0; m < (int) (sizeof moves / sizeof moves[0]); m++) {
+                const bool release = moves[m] == 99;
+                if (!release) y += moves[m];
+                if (!pd_ui_touch(&ui, x, y, !release)) continue;
+                steps++;
+                if (ui.touchScrollOnly) {
+                    pd_ui_draw_scrolled(&ui, &c, &game, &snap, &host);
+                    partial++;
+                } else {
+                    draw(&p);
+                }
+                pd_ui_draw(&ui, &rc, &game, &snap, &host);
+                int diff = 0;
+                for (int i = 0; i < uiW * uiH; i++) diff += px[i] != ref[i];
+                if (diff) {
+                    bad++;
+                    char what[64];
+                    snprintf(what, sizeof what, "scroll-%s-%d-partial", names[t], m);
+                    shot(out, name, what, px);
+                    snprintf(what, sizeof what, "scroll-%s-%d-whole", names[t], m);
+                    shot(out, name, what, ref);
+                }
+            }
+            draw(&p);
+            printf("scroll check %s: %d redraws, %d scroll-only, %d differ\n", names[t], steps, partial, bad);
+            failures += bad;
+        }
+        return failures ? 1 : 0;
+    }
     // POKéDEX: the list, scrolled, an entry, the next one, the other dex.
     // (In a battle DEX's chip is BATTLE's.)
     ui.tab = PD_TAB_DEX;

@@ -6,25 +6,43 @@
 #include "pd_font.h"
 #include "pd_style.h"
 
+bool pd_whole_scale_art;
+
 void pd_canvas_init(struct pd_canvas* c, int w, int h, uint32_t* px) {
     c->w = w;
     c->h = h;
     c->px = px;
+    c->lx0 = c->ly0 = c->lx1 = c->ly1 = 0;
     pd_unclip(c);
 }
 
 void pd_clip(struct pd_canvas* c, int x, int y, int w, int h) {
-    c->cx0 = x < 0 ? 0 : x;
-    c->cy0 = y < 0 ? 0 : y;
-    c->cx1 = x + w > c->w ? c->w : x + w;
-    c->cy1 = y + h > c->h ? c->h : y + h;
+    const bool limited = c->lx1 > c->lx0;
+    const int x0 = limited ? c->lx0 : 0, y0 = limited ? c->ly0 : 0;
+    const int x1 = limited && c->lx1 < c->w ? c->lx1 : c->w, y1 = limited && c->ly1 < c->h ? c->ly1 : c->h;
+    c->cx0 = x < x0 ? x0 : x;
+    c->cy0 = y < y0 ? y0 : y;
+    c->cx1 = x + w > x1 ? x1 : x + w;
+    c->cy1 = y + h > y1 ? y1 : y + h;
 }
 
 void pd_unclip(struct pd_canvas* c) {
-    c->cx0 = 0;
-    c->cy0 = 0;
-    c->cx1 = c->w;
-    c->cy1 = c->h;
+    pd_clip(c, 0, 0, c->w, c->h);
+}
+
+void pd_canvas_limit(struct pd_canvas* c, int x, int y, int w, int h) {
+    c->lx0 = 0;
+    c->lx1 = 0;
+    pd_clip(c, x, y, w, h);
+    c->lx0 = c->cx0;
+    c->ly0 = c->cy0;
+    c->lx1 = c->cx1;
+    c->ly1 = c->cy1;
+}
+
+void pd_canvas_unlimit(struct pd_canvas* c) {
+    c->lx0 = c->ly0 = c->lx1 = c->ly1 = 0;
+    pd_unclip(c);
 }
 
 static inline void plot(struct pd_canvas* c, int x, int y, uint32_t color) {
@@ -102,6 +120,22 @@ static int layer_rings(struct pd_canvas* c, int x, int y, int w, int h, int r, c
     }
     *rIn = r > 0 ? r : 0;
     return inset;
+}
+
+void pd_canvas_copy(struct pd_canvas* dst, int dx, int dy, const struct pd_canvas* src, int sx, int sy, int w, int h) {
+    for (int j = 0; j < h; j++)
+        memcpy(&dst->px[(dy + j) * dst->w + dx], &src->px[(sy + j) * src->w + sx], (size_t) w * sizeof(uint32_t));
+}
+
+void pd_window_edge(struct pd_canvas* c, const struct pd_layer* layers, int n, int r) {
+    int rIn;
+    layer_rings(c, 0, 0, c->w, c->h, r, layers, n, &rIn);
+    // Opaque inside the rounded outline, see-through past its corners (the host blends it over the dimmed game).
+    for (int j = 0; j < c->h; j++) {
+        int in = corner_inset(r * 2 > c->w ? c->w / 2 : r, j < c->h - 1 - j ? j : c->h - 1 - j);
+        uint32_t* row = &c->px[j * c->w];
+        for (int i = 0; i < c->w; i++) row[i] = i < in || i >= c->w - in ? 0 : row[i] | 0xFF000000u;
+    }
 }
 
 int pd_layered_box(struct pd_canvas* c, int x, int y, int w, int h, int r,
@@ -515,13 +549,17 @@ void pd_dim(struct pd_canvas* c, int alpha) {
     uint32_t keep = (uint32_t) (255 - alpha);
     // Each channel times keep, divided by 255 exactly as (x + 1 + (x >> 8)) >> 8 (true for every x up to 255 * 255).
     // Red and blue go together in one multiply: each product fits its own 16 bits, so nothing carries between them.
-    for (int i = 0; i < c->w * c->h; i++) {
-        uint32_t p = c->px[i];
-        uint32_t rb = (p & 0x00FF00FFu) * keep;
-        rb = ((rb + 0x00010001u + ((rb >> 8) & 0x00FF00FFu)) >> 8) & 0x00FF00FFu;
-        uint32_t g = ((p >> 8) & 0xFF) * keep;
-        g = (g + 1 + (g >> 8)) >> 8;
-        c->px[i] = rb | (g << 8);
+    // Inside the clip only, like every other draw: under pd_canvas_limit (a list's redraw) a whole-canvas dim darkened
+    // what lay outside the list again on every step, until the screen around MAP's PLACES / FLY lists was black.
+    for (int y = c->cy0; y < c->cy1; y++) {
+        for (int i = y * c->w + c->cx0, end = y * c->w + c->cx1; i < end; i++) {
+            uint32_t p = c->px[i];
+            uint32_t rb = (p & 0x00FF00FFu) * keep;
+            rb = ((rb + 0x00010001u + ((rb >> 8) & 0x00FF00FFu)) >> 8) & 0x00FF00FFu;
+            uint32_t g = ((p >> 8) & 0xFF) * keep;
+            g = (g + 1 + (g >> 8)) >> 8;
+            c->px[i] = rb | (g << 8);
+        }
     }
 }
 

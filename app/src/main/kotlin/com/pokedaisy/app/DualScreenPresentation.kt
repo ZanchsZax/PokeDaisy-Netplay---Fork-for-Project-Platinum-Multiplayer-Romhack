@@ -1,5 +1,6 @@
 package com.pokedaisy.app
 
+import androidx.compose.foundation.layout.fillMaxSize
 import android.app.Activity
 import android.app.Presentation
 import android.content.Context
@@ -145,7 +146,7 @@ class DualScreenPresentation(
             back: com.pokedaisy.app.companion.ui.CompanionBack?,
             clickSound: () -> Unit,
             achievements: com.pokedaisy.app.companion.CompanionAchievements?,
-            initialTab: String = "PARTY",
+            initialTab: String = "",
             /** SETTINGS' row to open on ([CompanionScreen]'s initialSettingsRow). */
             initialSettingsRow: String? = null,
             statusBar: (@androidx.compose.runtime.Composable () -> Unit)? = null,
@@ -153,25 +154,45 @@ class DualScreenPresentation(
             fly: com.pokedaisy.app.companion.FlyAction? = null,
             askForSupport: (() -> Unit)? = null,
             gamePick: com.pokedaisy.app.companion.GamePickActions? = null,
-            shareBestEffort: ((com.pokedaisy.app.companion.data.BestEffortReport) -> Unit)? = null,
+            shareBestEffort: com.pokedaisy.app.companion.data.BestEffortSharing? = null,
             topStrip: (@androidx.compose.runtime.Composable () -> Unit)? = null,
             /** The game's buttons, while they steer this companion (X on the field: [focus]). */
             keys: com.pokedaisy.app.companion.ui.CompanionKeys? = null,
             /** True while the game's buttons are this companion's ([CompanionFocusHost]). */
             focus: (() -> Boolean)? = null,
+            /** The game's live target-pick state (the fast poll): the DS target grid's per-battler validity mask,
+             * the square cursor and the move being aimed (the same feed the side panel's companion gets). */
+            battleTargetMask: Int = 0,
+            battleTargetCursor: Int = -1,
+            battlePendingMove: com.pokedaisy.app.companion.data.MoveView? = null,
+            onMovePicked: (com.pokedaisy.app.companion.data.MoveView?) -> Unit = {},
         ): View = CompanionColors.track(ComposeView(context)).apply {
             setContent {
                 val snap by store.snapshot.collectAsState()
+                // CUSTOMIZE over the game on the other screen: this companion is its preview while it runs, then comes back
+                // on SETTINGS' CUSTOMIZE row, where the run started.
+                val wizard = com.pokedaisy.app.companion.ui.CustomizeLive.wizard
+                val ended = com.pokedaisy.app.companion.ui.CustomizeLive.ended
+                if (wizard != null) {
+                    com.pokedaisy.app.companion.ui.CustomizePreview(wizard, snap, androidx.compose.ui.Modifier.fillMaxSize())
+                } else {
                 val screen = @androidx.compose.runtime.Composable {
-                    CompanionScreen(
-                        snap, slots, settings, battleInput, initialTab = initialTab, initialSettingsRow = initialSettingsRow,
-                        back = back, keys = keys, clickSound = clickSound, achievements = achievements, statusBar = statusBar,
-                        itemUse = itemUse, fly = fly, askForSupport = askForSupport, gamePick = gamePick,
-                        shareBestEffort = shareBestEffort, topStrip = topStrip,
-                    )
+                    androidx.compose.runtime.key(ended) {
+                        CompanionScreen(
+                            snap, slots, settings, battleInput,
+                            initialTab = if (ended > 0) "SETTINGS" else initialTab,
+                            initialSettingsRow = if (ended > 0) "CUSTOMIZE" else initialSettingsRow,
+                            back = back, keys = keys, clickSound = clickSound, achievements = achievements, statusBar = statusBar,
+                            itemUse = itemUse, fly = fly, askForSupport = askForSupport, gamePick = gamePick,
+                            shareBestEffort = shareBestEffort, topStrip = topStrip,
+                            battleTargetMask = battleTargetMask, battleTargetCursor = battleTargetCursor,
+                            battlePendingMove = battlePendingMove, onMovePicked = onMovePicked,
+                        )
+                    }
                 }
                 if (keys != null && focus != null) CompanionFocusHost(focus(), keys, screen)
                 else screen()
+                }
             }
         }
     }

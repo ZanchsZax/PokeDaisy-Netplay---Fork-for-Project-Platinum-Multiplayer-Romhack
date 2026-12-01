@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -20,10 +21,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.unit.dp
-import com.pokedaisy.app.companion.data.save.Gen3SaveData
+import com.pokedaisy.app.companion.data.save.Gen3SaveReader
 import com.pokedaisy.app.companion.data.save.Gen3SaveEditor
 import com.pokedaisy.app.companion.data.save.Gen3SaveFile
+import com.pokedaisy.app.companion.data.save.MissingDex
+import com.pokedaisy.app.companion.data.save.MissingTradeRoute
 import com.pokedaisy.app.companion.data.save.RomMonIcons
+import com.pokedaisy.app.companion.data.save.RomMonSprites
+import com.pokedaisy.app.companion.data.save.SaveLibrary
 import com.pokedaisy.app.companion.data.save.TradeSide
 import com.pokedaisy.app.companion.i18n.tk
 import com.pokedaisy.app.companion.i18n.tr
@@ -31,6 +36,7 @@ import com.pokedaisy.app.companion.ui.AppBackdrop
 import com.pokedaisy.app.companion.ui.GbaText
 import com.pokedaisy.app.companion.ui.OptionColors
 import com.pokedaisy.app.companion.ui.MonIconLoader
+import com.pokedaisy.app.companion.ui.MonSpriteLoader
 import com.pokedaisy.app.companion.ui.OptionListWindow
 import com.pokedaisy.app.companion.ui.OptionSelector
 import com.pokedaisy.app.companion.ui.OptionTitleWindow
@@ -38,7 +44,7 @@ import com.pokedaisy.app.companion.ui.PcBoxesScreen
 import com.pokedaisy.app.companion.ui.PcBoxesState
 import com.pokedaisy.app.companion.ui.TradeScreen
 import com.pokedaisy.app.companion.ui.TradeState
-import com.pokedaisy.app.companion.ui.bitmap
+import com.pokedaisy.app.companion.ui.imageBitmap
 import com.pokedaisy.app.companion.ui.rememberGbaTextMetrics
 import com.pokedaisy.app.companion.ui.theme.AppTheme
 import java.io.File
@@ -61,6 +67,8 @@ class SaveEditorActivity : ComponentActivity() {
         val ds: Pair<com.pokedaisy.app.companion.data.save.Gen4SaveFile, com.pokedaisy.app.companion.data.save.Gen4GameData>? = null,
         val gen5: Pair<com.pokedaisy.app.companion.data.save.Gen5SaveFile, com.pokedaisy.app.companion.data.save.Gen5GameData>? = null,
     ) {
+        fun tradeSide() = TradeSide(name, editor(), gameCode)
+
         fun editor(): com.pokedaisy.app.companion.data.save.MonSaveEditor = file?.let { Gen3SaveEditor(it) }
             ?: ds?.let { (f, g) -> com.pokedaisy.app.companion.data.save.Gen4SaveEditor(f, g) }
             ?: gen5!!.let { (f, g) -> com.pokedaisy.app.companion.data.save.Gen5SaveEditor(f, g) }
@@ -92,7 +100,7 @@ class SaveEditorActivity : ComponentActivity() {
     private var page by mutableStateOf<Page>(Page.Loading)
     private var saving by mutableStateOf(false)
     /** TRADE's pick-list: the other games with a save it can read. */
-    private var partners by mutableStateOf<List<Pair<File, String>>?>(null)
+    private var partners by mutableStateOf<List<Triple<File, String, String?>>?>(null)
     /** TRADE SAVES: the first game's pick-list, before any game is open. */
     private var firstPick by mutableStateOf<List<Pair<File, String>>?>(null)
     /** TRADE SAVES (TOOLS): the trade alone - its first game is read for it, not opened in the editor. */
@@ -122,6 +130,10 @@ class SaveEditorActivity : ComponentActivity() {
     private var missingRoms: List<File> = emptyList()
     /** Icons per ROM path, once loaded (absent = none for that ROM). */
     private val icons = mutableStateMapOf<String, MonIconLoader>()
+    /** Front pictures per ROM path, once loaded (absent = no known dex tables for that ROM). */
+    private val sprites = mutableStateMapOf<String, MonSpriteLoader>()
+    /** ROMs whose front pictures were looked for (found or not): a ROM with none isn't hashed again on every load. */
+    private val spritesTried = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
     /** The pop-ups open over the editor (pick-lists, amounts, names, confirms): B / BACK closes the newest. */
     private val overlays = com.pokedaisy.app.companion.ui.OverlayStack()
@@ -139,6 +151,7 @@ class SaveEditorActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
         com.pokedaisy.app.companion.i18n.L10n.apply(prefs.appLanguage, null)
+        FeatureFlags.applySaveEditorHacks(this)
         val path = intent?.getStringExtra(EXTRA_ROM)
         tradeOnly = path == null && intent?.getBooleanExtra(EXTRA_TRADE, false) == true
         palParkOnly = path == null && intent?.getBooleanExtra(EXTRA_PAL_PARK, false) == true
@@ -198,6 +211,7 @@ class SaveEditorActivity : ComponentActivity() {
 
     /** A Black / White save as an [OpenedGen5] (the cart's names and personal records read for it), or why there's none. Blocking. */
     private fun openGen5(rom: File): Any {
+        if (!SaveFileEdits.recover(this)) return ClosedSaveEdits.recoveryError()
         val save = SavesLocation.saveFor(this, prefs, rom)
         if (!save.isFile) return tr("No save yet - save once in the game first.")
         val bytes = runCatching { save.readBytes() }.getOrNull() ?: return tr("Can't read the save {0}", save.path)
@@ -222,6 +236,7 @@ class SaveEditorActivity : ComponentActivity() {
         Thread {
             val a = open(gen4Rom)
             val b = openGen5(gen5Rom)
+            loadIcons(gen4Rom); loadIcons(gen5Rom)
             runOnUiThread {
                 page = if (a is Opened && b is OpenedGen5) {
                     transferFromEditor = back
@@ -266,10 +281,16 @@ class SaveEditorActivity : ComponentActivity() {
         palFrom = null
         palPick = null
         Thread {
-            val opened = readableGames(gen5 = true).mapNotNull { (f, _) -> open(f) as? Opened }
-            val sides = opened.map { TradeSide(it.name, it.editor(), it.gameCode) }
-            runOnUiThread { collectionOpened = opened; st.load(sides) }
-            opened.forEach { loadIcons(it.rom) }
+            val collection = SaveLibrary.collection(
+                readableGames(gen5 = true), { (file, _) -> open(file) as? Opened }, Opened::tradeSide,
+            )
+            runOnUiThread {
+                if ((page as? Page.Collection)?.state === st) {
+                    collectionOpened = collection.sources
+                    st.load(collection.sides, collection.items)
+                }
+            }
+            collection.sources.forEach { loadIcons(it.rom) }
         }.start()
     }
 
@@ -312,7 +333,7 @@ class SaveEditorActivity : ComponentActivity() {
         Thread {
             val list = readableGames(gen5 = true)
             runOnUiThread {
-                if (list.isEmpty()) page = Page.Message(tr("SAVE EDITOR needs a game with a save it can read: FireRed, LeafGreen, Emerald, Ruby, Sapphire, HeartGold, SoulSilver, Platinum, Black, White, Black 2 or White 2, saved once in the game."))
+                if (list.isEmpty()) page = Page.Message(tr("SAVE EDITOR needs a game with a save it can read: FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver, Platinum, Black, White, Black 2 or White 2, saved once in the game."))
                 else editPick = list
             }
         }.start()
@@ -341,7 +362,7 @@ class SaveEditorActivity : ComponentActivity() {
             runOnUiThread {
                 page = if (a is Opened && b is Opened) {
                     tradeFrom = a
-                    Page.Trade(TradeState(TradeSide(a.name, a.editor(), a.gameCode), TradeSide(b.name, b.editor(), b.gameCode)), a, b)
+                    Page.Trade(TradeState(a.tradeSide(), b.tradeSide()), a, b)
                 } else Page.Message((a as? String) ?: (b as String))
             }
         }.start()
@@ -475,45 +496,37 @@ class SaveEditorActivity : ComponentActivity() {
      */
     private fun loadMissing(ready: Page.Ready) {
         val s = ready.state
-        s.missing = com.pokedaisy.app.companion.ui.MissingView(null, emptyList())
+        val loading = com.pokedaisy.app.companion.ui.MissingView(null, emptyList())
+        s.missing = loading
         val target = TradeSide(ready.opened.name, s.editor, ready.opened.gameCode)
         val ds = ready.opened.ds != null
         val gen5 = ready.opened.gen5 != null
         Thread {
             // A Black / White save: the HeartGold / SoulSilver / Platinum saves (Poké Transfer) and the other Gen 5 ones (trades).
-            val others = readableGames(except = rom, gen5 = gen5).map { it.first }
+            val candidates = readableGames(except = ready.opened.rom, gen5 = gen5).map { it.first }
                 .filter { if (gen5) SaveFileEdits.isDsEditable(it) || SaveFileEdits.isGen5(it) else if (ds) true else !SaveFileEdits.isDsEditable(it) }
-                .mapNotNull { f -> (open(f) as? Opened)?.let { f to it } }
-            val sides = others.map { (_, o) -> TradeSide(o.name, o.editor(), o.gameCode) }
-            val entries = runCatching { com.pokedaisy.app.companion.data.save.MissingDex.find(target, sides) }.getOrElse { emptyList() }
+            val missing = SaveLibrary.missing(target, candidates, { open(it) as? Opened }, Opened::tradeSide)
             runOnUiThread {
-                missingRoms = others.map { it.first }
-                if (s.missing != null) s.missing = com.pokedaisy.app.companion.ui.MissingView(entries, sides)
+                if (page === ready && s.missing === loading) {
+                    missingRoms = missing.sources.map { it.rom }
+                    s.missing = com.pokedaisy.app.companion.ui.MissingView(missing.entries, missing.sides)
+                }
             }
-            others.forEach { loadIcons(it.first) }
+            missing.sources.forEach { loadIcons(it.rom) }
         }.start()
     }
 
-    /** A MISSING row: the trade (or Pal Park) that brings it, with it picked on the other side. */
-    private fun getMissing(ready: Page.Ready, o: com.pokedaisy.app.companion.data.save.MissingDex.Owned) {
-        if (ready.state.changed) {
-            ready.state.missing = null
-            ready.state.notice = tr("Save your changes first, then bring it over")
-            return
-        }
-        val src = missingRoms.getOrNull(o.source) ?: return
-        when (o.way) {
-            com.pokedaisy.app.companion.data.save.MissingDex.Way.PAL_PARK -> {
-                val at = (o.at as? com.pokedaisy.app.companion.data.save.MonRef.Pc)?.at ?: return
-                openPalPark(src, rom, at)
+    private fun getMissing(ready: Page.Ready, selected: MissingDex.Owned) {
+        val state = ready.state
+        when (val route = MissingTradeRoute.resolve(selected, missingRoms, state.changed, supportsTransfers = true)) {
+            MissingTradeRoute.SaveChangesFirst -> {
+                state.missing = null
+                state.notice = tr("Save your changes first, then bring it over")
             }
-            // This save's own Pokémon, picked on this side: TRADE AND BACK is then one press.
-            com.pokedaisy.app.companion.data.save.MissingDex.Way.TRADE_BACK -> startTrade(src, pickA = o.at)
-            com.pokedaisy.app.companion.data.save.MissingDex.Way.POKE_TRANSFER -> {
-                val at = (o.at as? com.pokedaisy.app.companion.data.save.MonRef.Pc)?.at ?: return
-                openTransfer(src, rom, pick = at, back = true)
-            }
-            else -> startTrade(src, pick = o.at)
+            is MissingTradeRoute.Trade -> startTrade(route.partner, pick = route.secondPick, pickA = route.firstPick)
+            is MissingTradeRoute.PalPark -> openPalPark(route.source, rom, route.pick)
+            is MissingTradeRoute.PokeTransfer -> openTransfer(route.source, rom, pick = route.pick, back = true)
+            null -> Unit
         }
     }
 
@@ -528,7 +541,7 @@ class SaveEditorActivity : ComponentActivity() {
             val next = when (val o = open(rom)) {
                 is Opened -> Page.Ready(PcBoxesState(o.editor()).also { st ->
                     // From COLLECTION: on the Pokémon picked there.
-                    focus?.let { at -> st.selected = at; (at as? com.pokedaisy.app.companion.data.save.MonRef.Pc)?.let { st.box = it.at.box } }
+                    focus?.let(st::focus)
                 }, o)
                 else -> Page.Message(o as String)
             }
@@ -539,20 +552,16 @@ class SaveEditorActivity : ComponentActivity() {
 
     /** [rom]'s save as an [Opened], or why there's none (a String). Blocking. */
     private fun open(rom: File): Any {
+        if (!SaveFileEdits.recover(this)) return ClosedSaveEdits.recoveryError()
         if (SaveFileEdits.isDsEditable(rom)) return openDs(rom)
         if (SaveFileEdits.isGen5(rom)) return openGen5Editor(rom)
         val format = SaveFileEdits.formatFor(rom)
             ?: return tr("The save editor reads FireRed, LeafGreen, Emerald, Ruby, Sapphire, Diamond, Pearl, HeartGold, SoulSilver and Platinum saves (and builds that keep their save layout). This game's isn't one yet.")
         val save = SavesLocation.saveFor(this, prefs, rom)
-        if (!save.isFile) return tr("No save yet - save once in the game first.")
-        val bytes = runCatching { save.readBytes() }.getOrNull() ?: return tr("Can't read the save {0}", save.path)
-        return when (val parsed = Gen3SaveFile.parse(bytes, format)) {
-            is Gen3SaveFile.Parsed.Failed -> parsed.reason
-            is Gen3SaveFile.Parsed.Ok -> {
-                val why = Gen3SaveData(parsed.save).mismatch()
-                if (why != null) tr("This save doesn't look like a {0} save ({1}), so it's left alone.", format.label, why)
-                else Opened(rom, GameTitles.label(this, prefs, rom), RomIdentity.gameCode(rom).orEmpty(), bytes, parsed.save)
-            }
+        return when (val result = Gen3SaveReader.open(save.toOkioPath(), format, SaveFileEdits.rulesFor(rom, format))) {
+            is Gen3SaveReader.Result.Failed -> result.message
+            is Gen3SaveReader.Result.Ready ->
+                Opened(rom, GameTitles.label(this, prefs, rom), RomIdentity.gameCode(rom).orEmpty(), result.bytes, result.save)
         }
     }
 
@@ -585,13 +594,35 @@ class SaveEditorActivity : ComponentActivity() {
         else -> o
     }
 
-    /** [rom]'s party icons from the ROM file, when it's one whose icon tables are known. Blocking; once per ROM. */
+    /** [rom]'s party icons from the ROM file: a DS cart's own archive (NdsArt.monIcons), a GBA ROM's tables when they're
+     * known and check out (RomMonIcons); and a GBA ROM's 64x64 front pictures (RomMonSprites). Blocking; once per ROM. */
     private fun loadIcons(rom: File) {
+        // A GBA ROM's front pictures, when its dex tables are known and check out. Looked for once per ROM: hashing a
+        // ROM reads the whole file (an archive unpacked), and COLLECTION / MISSING call this for every save.
+        val gba = !RomIdentity.isNds(rom)
+        val sha1 by lazy { RomIdentity.sha1(rom) }
+        if (gba && spritesTried.add(rom.absolutePath)) {
+            val tables = RomMonSprites.tablesFor(sha1, RomIdentity.gameCode(rom), RomIdentity.revision(rom))
+            if (tables != null) {
+                val file = RomArchive.playable(rom, cacheDir) ?: rom
+                val source = RomMonSprites.open(file.toOkioPath(), tables)
+                if (source != null) runOnUiThread { sprites[rom.absolutePath] = MonSpriteLoader { source.get(it)?.imageBitmap() } }
+            }
+        }
         if (rom.absolutePath in icons) return
-        val tables = RomMonIcons.tablesFor(RomIdentity.sha1(rom), RomIdentity.gameCode(rom), RomIdentity.revision(rom)) ?: return
-        val file = RomArchive.playable(rom, cacheDir) ?: rom
-        val source = RomMonIcons.open(file.toOkioPath(), tables) ?: return
-        runOnUiThread { icons[rom.absolutePath] = MonIconLoader { source.get(it)?.bitmap() } }
+        val loader = if (!gba) {
+            val cart = RomArchive.playable(rom, cacheDir) ?: rom
+            val source = runCatching { com.pokedaisy.app.companion.data.NdsArt.monIcons(cart.toOkioPath()) }.getOrNull() ?: return
+            MonIconLoader { species, egg -> source.get(species, egg)?.imageBitmap() }
+        } else {
+            val file = RomArchive.playable(rom, cacheDir) ?: rom
+            val source = RomMonIcons.forRom(file.toOkioPath(), sha1, RomIdentity.gameCode(rom), RomIdentity.revision(rom))
+                ?: return
+            MonIconLoader { species, egg ->
+                source.get(if (egg) com.pokedaisy.app.companion.data.save.SPECIES_EGG else species)?.imageBitmap()
+            }
+        }
+        runOnUiThread { icons[rom.absolutePath] = loader }
     }
 
     private fun save(ready: Page.Ready) {
@@ -642,13 +673,35 @@ class SaveEditorActivity : ComponentActivity() {
 
     /** TRADE: the library's other games whose saves the editor can read. */
     private fun pickPartner() {
+        val from = tradeFrom?.rom ?: rom
         Thread {
-            val list = readableGames(except = rom, with = rom)
+            // Every game with a save it reads, the ones of another generation too (greyed out, saying why), after the
+            // ones that can trade (the user's call: show why a game isn't there rather than leave it out).
+            val list = readableGames(except = from, gen5 = true)
+                .map { (file, name) -> Triple(file, name, cantTradeReason(from, file)) }
+                .sortedBy { it.third != null }
             runOnUiThread {
                 if (list.isEmpty()) Toast.makeText(this, tr("No other game here has a save the save editor can read"), Toast.LENGTH_LONG).show()
                 else partners = list
             }
         }.start()
+    }
+
+    /** Why [b] can't trade with [a] (null: it can): trades stay inside a generation, as in the games. */
+    private fun cantTradeReason(a: File?, b: File): String? {
+        fun gen(f: File) = when {
+            SaveFileEdits.isGen5(f) -> 5
+            SaveFileEdits.isDsEditable(f) -> 4
+            else -> 3
+        }
+        val ga = a?.let(::gen) ?: return null
+        val gb = gen(b)
+        if (ga == gb) return null
+        return when (setOf(ga, gb)) {
+            setOf(3, 4) -> tr("Another generation: PAL PARK moves Pokémon from GBA to DS")
+            setOf(4, 5) -> tr("Another generation: POKé TRANSFER moves Pokémon on")
+            else -> tr("Another generation: these games can't trade")
+        }
     }
 
     private fun startTrade(
@@ -660,10 +713,10 @@ class SaveEditorActivity : ComponentActivity() {
         Thread {
             val next = when (val o = open(partner)) {
                 is Opened -> {
-                    val st = TradeState(TradeSide(a.name, a.editor(), a.gameCode), TradeSide(o.name, o.editor(), o.gameCode))
+                    val st = TradeState(a.tradeSide(), o.tradeSide())
                     // From MISSING: the Pokémon to bring already picked on the other side.
-                    pick?.let { st.selB = it; (it as? com.pokedaisy.app.companion.data.save.MonRef.Pc)?.let { pc -> st.boxB = pc.at.box } }
-                    pickA?.let { st.selA = it; (it as? com.pokedaisy.app.companion.data.save.MonRef.Pc)?.let { pc -> st.boxA = pc.at.box } }
+                    pick?.let { st.focus(it, firstSide = false) }
+                    pickA?.let { st.focus(it, firstSide = true) }
                     Page.Trade(st, a, o)
                 }
                 else -> null.also { runOnUiThread { Toast.makeText(this, o as String, Toast.LENGTH_LONG).show() } }
@@ -682,36 +735,16 @@ class SaveEditorActivity : ComponentActivity() {
         when (val p = page) {
             is Page.Ready -> {
                 val s = p.state
-                // BACK closes what's open first: a pick-list or amount, a confirm, then a pending MOVE, then asks before dropping edits.
-                BackHandler {
-                    when {
-                        s.editing != null -> s.editing = null
-                        s.missing != null -> s.missing = null
-                        s.confirmSave -> s.confirmSave = false
-                        s.confirmDiscard -> s.confirmDiscard = false
-                        s.detail != null -> s.detail = null
-                        s.moving != null -> s.moving = null
-                        s.changed -> s.confirmDiscard = true
-                        else -> if (!backToCollection()) finish()
-                    }
-                }
+                BackHandler { if (!saving) s.back { if (!backToCollection()) finish() } }
                 PcBoxesScreen(
                     s, gameName, m, onBack = { if (!backToCollection()) finish() }, onSave = { save(p) }, saving = saving,
-                    icons = icons[rom.absolutePath], onTrade = { pickPartner() },
+                    icons = icons[rom.absolutePath], sprites = sprites[rom.absolutePath], onTrade = { pickPartner() },
                     onMissing = { loadMissing(p) }, onGet = { getMissing(p, it) },
                 )
             }
             is Page.Trade -> {
                 val s = p.state
-                BackHandler {
-                    when {
-                        s.evolving != null -> s.evolving = null
-                        s.confirmSave -> s.confirmSave = false
-                        s.confirmDiscard -> s.confirmDiscard = false
-                        s.changed -> s.confirmDiscard = true
-                        else -> leaveTrade()
-                    }
-                }
+                BackHandler { if (!saving) s.back(::leaveTrade) }
                 TradeScreen(
                     s, m, onBack = { leaveTrade() }, onSave = { saveTrade(p) }, saving = saving,
                     iconsA = icons[p.a.rom.absolutePath], iconsB = icons[p.b.rom.absolutePath],
@@ -750,10 +783,16 @@ class SaveEditorActivity : ComponentActivity() {
                         else -> leaveTransfer()
                     }
                 }
-                com.pokedaisy.app.companion.ui.PokeTransferScreen(s, m, onBack = { leaveTransfer() }, onSave = { saveTransfer(p) }, saving = saving)
+                com.pokedaisy.app.companion.ui.PokeTransferScreen(s, m, onBack = { leaveTransfer() }, onSave = { saveTransfer(p) }, saving = saving,
+                    iconsGen4 = icons[p.gen4.rom.absolutePath], iconsGen5 = icons[p.gen5.rom.absolutePath],
+                )
             }
-            Page.Loading -> MessagePage(tr("Reading the save…"), m)
-            Page.Picking -> MessagePage("", m)
+            Page.Loading -> MessagePage(tr("Reading the save…"), m, loading = true)
+            // Picking: a pick-list over the title, or (while the library's saves are still being read, which takes a while
+            // with many games) the rocking ball and a line saying so.
+            Page.Picking -> if (listOf(partners, firstPick, editPick, palFromPick, palToPick, transferFromPick, transferToPick).all { it == null })
+                MessagePage(tr("Looking at your games' saves…"), m, loading = true)
+                else MessagePage("", m)
             is Page.Message -> MessagePage(p.text, m)
         }
         firstPick?.let { list ->
@@ -802,7 +841,8 @@ class SaveEditorActivity : ComponentActivity() {
         partners?.let { list ->
             OptionSelector(
                 tk("TRADE WITH"), list.indices.toList(), -1, { list[it].second }, m,
-                onPick = { partners = null; startTrade(list[it].first, pickA = collectionTradePick); collectionTradePick = null },
+                onPick = { if (list[it].third == null) { partners = null; startTrade(list[it].first, pickA = collectionTradePick); collectionTradePick = null } },
+                enabled = { list[it].third == null }, subtitle = { list[it].third },
                 onDismiss = {
                     partners = null
                     if (collectionOnly) { tradeFrom = null; collectionTradePick = null } else if (tradeOnly) { tradeFrom = null; pickFirst() }
@@ -812,16 +852,22 @@ class SaveEditorActivity : ComponentActivity() {
     }
 
     @Composable
-    private fun MessagePage(text: String, m: com.pokedaisy.app.companion.ui.GbaTextMetrics) {
+    private fun MessagePage(text: String, m: com.pokedaisy.app.companion.ui.GbaTextMetrics, loading: Boolean = false) {
         BackHandler { finish() }
         Box(Modifier.fillMaxSize()) {
             AppBackdrop()
             Column(Modifier.fillMaxSize().padding(16.dp)) {
-                OptionTitleWindow(when { tradeOnly -> tk("TRADE SAVES"); palParkOnly -> tk("PAL PARK"); collectionOnly -> tk("COLLECTION"); transferOnly -> tk("POKé TRANSFER"); else -> tk("SAVE EDITOR") }, m, trailing = gameName, onBack = { finish() })
+                com.pokedaisy.app.companion.ui.ToolHeader(when { tradeOnly -> tk("TRADE SAVES"); palParkOnly -> tk("PAL PARK"); collectionOnly -> tk("COLLECTION"); transferOnly -> tk("POKé TRANSFER"); else -> tk("SAVE EDITOR") }, when { tradeOnly -> "TRADE"; palParkOnly -> "PALPARK"; collectionOnly -> "COLLECTION"; transferOnly -> "TRANSFER"; else -> "EDIT" }, m, trailing = gameName, onBack = { finish() })
                 Spacer(Modifier.height(m.u * 4))
                 // A pick-list over it (Picking): the title alone.
                 if (text.isNotEmpty()) OptionListWindow(m, Modifier.fillMaxWidth()) {
-                    GbaText(text, OptionColors.label, OptionColors.labelShadow, m, maxLines = Int.MAX_VALUE, modifier = Modifier.padding(m.u * 4))
+                    androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        // The app's "working on it": the rocking ball, while saves are read.
+                        if (loading) com.pokedaisy.app.companion.ui.RockingPokeBall(
+                            Modifier.padding(start = m.u * 4).size(m.lineHeight * 1.4f),
+                        )
+                        GbaText(text, OptionColors.label, OptionColors.labelShadow, m, maxLines = Int.MAX_VALUE, modifier = Modifier.padding(m.u * 4))
+                    }
                 }
             }
         }

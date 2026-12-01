@@ -41,6 +41,8 @@ Open Settings > `FOLDERS` > `GAME SAVES`. You'll see the current folder and the 
 
 Changing the folder doesn't move any saves. Copy them over yourself if you want them in the new place.
 
+On a few devices Android never makes PokeDaisy's own folder. PokeDaisy then keeps its saves, states and covers inside the app itself, where a file manager can't reach them. To have your saves where you can see them, pick a folder of your own with `CHANGE FOLDER`.
+
 ![The FOLDERS page: a row each for ROMS FOLDERS, GAME SAVES, ALSO LOOK IN, SAVE BACKUPS and SAVE STATES](shots/settings-folders.png "FOLDERS: a page for each kind of folder")
 
 ### Share saves with RetroArch
@@ -90,11 +92,15 @@ Backups you already have stay where they are when you change the folder, and `RE
 
 To use a save from somewhere else (an old save from another emulator, a friend's file), long-press the game in the library and tap `LOAD SAVE`. Pick the file, and PokeDaisy tells you what it's about to do before you confirm with `LOAD`:
 
-- Your current save is renamed to `<game>.backup-<date and time>` next to it, so nothing is lost.
+- Your current save is renamed to `<game>.backup-<date and time>` next to it, so nothing is lost. If that name is already taken, a number is added so both copies are kept.
 - The new file is written under the name the game reads.
 - The next time you start the game, it starts from this save rather than picking up where you left off.
 
 If the file doesn't look like a GBA save, the confirmation says so.
+
+An unreadable or oversized file is rejected before confirmation. Wait for the import result before starting a game or loading another save.
+
+If replacing the save fails, PokeDaisy tries to put the old one back. If your storage prevents that, the error gives you the backup's name.
 
 ## Resuming where you left off
 
@@ -123,6 +129,12 @@ The companion's `STATES` tab shows 10 slots (`SLOT 0` to `SLOT 9`), each with a 
 
 The title shows the current slot, the one the hotkeys save to and load from.
 
+Saving or loading a slot makes it your current slot. If a state cannot be saved, your previous copy stays available.
+If PokeDaisy cannot keep the moment needed for `UNDO LOAD`, it leaves your game running instead of loading the slot.
+
+After you import a save or restart a game, PokeDaisy keeps starting from that save until it has captured a new
+resume point. An interrupted first launch cannot bring back an older slot automatically.
+
 ![The companion's STATES tab: UNDO SAVE and UNDO LOAD buttons above slot cards, each with a screenshot and SAVE and LOAD buttons](shots/companion-states.png "The STATES tab")
 
 > [!NOTE]
@@ -143,7 +155,17 @@ You can save and load without opening the tab:
 
 Change them under `HOTKEYS` in Settings. See [Controls](controls.md).
 
-Save states are kept per game in `Android/data/com.pokedaisy.app/files/states/`, listed in Settings > `FOLDERS` > `SAVE STATES`. The library's `INFO` for a game shows how many slots it uses.
+The library's `INFO` for a game shows how many slots it uses.
+
+### Every game's states in Settings
+
+Settings > `FOLDERS` > `SAVE STATES` lists the games you have states for, each with the picture of its newest state, how many states it has and how much room they take. Tap a game to see all its states as pictures: the resume state (`RESUME`), each slot and `BOSS RETRY`'s. Tap a picture to see it large, with `DELETE` to remove that state. `DELETE ALL` removes every state of that game. Its save file is never touched.
+
+### Move your save states
+
+Save states are kept in the app's own folder (`Android/data/com.pokedaisy.app/files/states/`), which Android removes with the app. To keep them somewhere of your own, such as an SD card or a synced folder, tap `CHANGE FOLDER` on the `SAVE STATES` page and pick a folder. The states you already have move there, and new ones go there too. `USE DEFAULT` moves them back.
+
+Each game gets a folder of its own inside it, with a `game.txt` naming the game. Close any game you're playing before you change the folder.
 
 ## Rewind
 
@@ -153,5 +175,7 @@ Walked into the wrong trainer, or picked the wrong move? With rewind on, you can
 2. Hold the `REWIND HOLD` hotkey to go back. Let go to play on from there.
 
 On a keyboard, `REWIND HOLD` is R. It has no controller button until you pick one under `HOTKEYS` (see [Controls](controls.md)). The sound is muted while you rewind, and when you reach the oldest moment it keeps, the picture stops there.
+
+Loading a save state starts a new rewind history. You cannot rewind from the loaded state into the timeline you left behind.
 
 Rewinding never touches your save file: it only moves the game back in time, and whatever you saved in the game stays saved until the game saves again.

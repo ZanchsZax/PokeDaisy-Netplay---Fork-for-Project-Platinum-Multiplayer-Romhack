@@ -1571,3 +1571,194 @@ index add3130a..a6b68760 100644
  namespace melonDS::OpenGL
  {
  
+diff --git a/src/ARM.cpp b/src/ARM.cpp
+index 827fcb01..4fc3a1d4 100644
+--- a/src/ARM.cpp
++++ b/src/ARM.cpp
+@@ -31,6 +31,12 @@
+ 
+ namespace melonDS
+ {
++// fault diagnostics: the last executed instructions' ring (see ARM.h); the undefined-instruction
++// handler in ARMInterpreter.cpp prints it
++u32 ARM_PcTrace[16];
++u32 ARM_PcTraceMode[16];
++int ARM_PcTracePos;
++
+ using Platform::Log;
+ using Platform::LogLevel;
+ 
+@@ -118,6 +124,33 @@ ARM::ARM(u32 num, bool jit, std::optional<GDBArgs> gdb, melonDS::NDS& nds) :
+     SetGdbArgs(jit ? std::nullopt : gdb);
+ }
+ 
++// fault diagnostics shared by the abort/undefined handlers: the register file, the stack top and
++// the last-16-instructions ring (ARM_PcTrace, filled in ARMv5::Execute). Registers must be read
++// before the handler switches into abort mode, which is why the handlers call this first.
++void ARM_FaultDump(ARM* cpu)
++{
++    u32 cpsr = cpu->CPSR;
++    Log(LogLevel::Warn, "  r0=%08X r1=%08X r2=%08X r3=%08X r4=%08X r5=%08X r6=%08X r7=%08X\n",
++        cpu->R[0], cpu->R[1], cpu->R[2], cpu->R[3], cpu->R[4], cpu->R[5], cpu->R[6], cpu->R[7]);
++    Log(LogLevel::Warn, "  r8=%08X r9=%08X r10=%08X r11=%08X r12=%08X sp=%08X cpsr=%08X (T=%d mode=%02X)\n",
++        cpu->R[8], cpu->R[9], cpu->R[10], cpu->R[11], cpu->R[12], cpu->R[13], cpsr,
++        (cpsr >> 5) & 1, cpsr & 0x1F);
++    if (cpu->R[13] >= 0x02000000u && cpu->R[13] < 0x02400000u)
++    {
++        for (int i = 0; i < 8; i++)
++        {
++            u32 v = 0;
++            cpu->DataRead32(cpu->R[13] + i * 4, &v);
++            Log(LogLevel::Warn, "  [sp+%02X]=%08X\n", i * 4, v);
++        }
++    }
++    for (int i = 0; i < 16; i++)
++    {
++        int k = (ARM_PcTracePos - 16 + i) & 15;
++        Log(LogLevel::Warn, "  pc[%d]=%08X cpsr=%06X\n", i, ARM_PcTrace[k], ARM_PcTraceMode[k]);
++    }
++}
++
+ ARM::~ARM()
+ {
+     // dorp
+@@ -550,6 +583,7 @@ void ARM::TriggerIRQ()
+ void ARMv5::PrefetchAbort()
+ {
+     Log(LogLevel::Warn, "ARM9: prefetch abort (%08X)\n", R[15]);
++    ARM_FaultDump(this);
+ 
+     u32 oldcpsr = CPSR;
+     CPSR &= ~0xBF;
+@@ -573,6 +607,7 @@ void ARMv5::PrefetchAbort()
+ void ARMv5::DataAbort()
+ {
+     Log(LogLevel::Warn, "ARM9: data abort (%08X)\n", R[15]);
++    ARM_FaultDump(this);
+ 
+     u32 oldcpsr = CPSR;
+     CPSR &= ~0xBF;
+@@ -621,6 +656,14 @@ void ARMv5::Execute()
+         {
+             u32 instrAddr = R[15] - ((CPSR&0x20)?2:4);
+ 
++            // fault diagnostics: block-granularity PC ring (ARM9 only; see ARM.h)
++            if (Num == 0)
++            {
++                ARM_PcTrace[ARM_PcTracePos & 15] = instrAddr;
++                ARM_PcTraceMode[ARM_PcTracePos & 15] = CPSR & 0x3F;
++                ARM_PcTracePos++;
++            }
++
+             if ((instrAddr < FastBlockLookupStart || instrAddr >= (FastBlockLookupStart + FastBlockLookupSize))
+                 && !NDS.JIT.SetupExecutableRegion(0, instrAddr, FastBlockLookup, FastBlockLookupStart, FastBlockLookupSize))
+             {
+@@ -669,6 +712,10 @@ void ARMv5::Execute()
+                 if (R[15] & 0x2) { NextInstr[1] >>= 16; CodeCycles = 0; }
+                 else             NextInstr[1] = CodeRead32(R[15], false);
+ 
++                ARM_PcTrace[ARM_PcTracePos & 15] = R[15] - 2;
++                ARM_PcTraceMode[ARM_PcTracePos & 15] = CPSR & 0x3F;
++                ARM_PcTracePos++;
++
+                 // actually execute
+                 u32 icode = (CurInstr >> 6) & 0x3FF;
+                 ARMInterpreter::THUMBInstrTable[icode](this);
+@@ -684,6 +731,10 @@ void ARMv5::Execute()
+                 NextInstr[0] = NextInstr[1];
+                 NextInstr[1] = CodeRead32(R[15], false);
+ 
++                ARM_PcTrace[ARM_PcTracePos & 15] = R[15] - 4;
++                ARM_PcTraceMode[ARM_PcTracePos & 15] = CPSR & 0x3F;
++                ARM_PcTracePos++;
++
+                 // actually execute
+                 if (CheckCondition(CurInstr >> 28))
+                 {
+diff --git a/src/ARM.h b/src/ARM.h
+index 96ed66f0..8f152f3d 100644
+--- a/src/ARM.h
++++ b/src/ARM.h
+@@ -59,6 +59,15 @@ class ARMJIT_Memory;
+ class NDS;
+ class Savestate;
+ 
++// fault diagnostics (the undefined-instruction handler prints these): a ring of the last 16
++// executed instruction addresses and the CPSR mode/T bits at each — shows where an ARM/Thumb
++// mode confusion entered. Globals, not ARM members: the JIT pins the class's field offsets.
++extern u32 ARM_PcTrace[16];
++extern u32 ARM_PcTraceMode[16];
++extern int ARM_PcTracePos;
++class ARM;
++void ARM_FaultDump(ARM* cpu);
++
+ class ARM
+ #ifdef GDBSTUB_ENABLED
+     : public Gdb::StubCallbacks
+diff --git a/src/ARMInterpreter.cpp b/src/ARMInterpreter.cpp
+index 80b64dea..fab9cf7d 100644
+--- a/src/ARMInterpreter.cpp
++++ b/src/ARMInterpreter.cpp
+@@ -36,7 +36,31 @@ namespace melonDS::ARMInterpreter
+ 
+ void A_UNK(ARM* cpu)
+ {
+-    Log(LogLevel::Warn, "undefined ARM%d instruction %08X @ %08X\n", cpu->Num?7:9, cpu->CurInstr, cpu->R[15]-8);
++    Log(LogLevel::Warn, "undefined ARM%d instruction %08X @ %08X lr=%08X\n", cpu->Num?7:9, cpu->CurInstr, cpu->R[15]-8, cpu->R[14]);
++    // fault diagnostics: the full register file + the stack top. An even PC here means the code
++    // branched ARM-mode onto Thumb bytes (a bit-0-less function pointer) — the registers name the
++    // branch register and the caller's live arguments.
++    u32 oldcpsr_ = cpu->CPSR;
++    Log(LogLevel::Warn, "  r0=%08X r1=%08X r2=%08X r3=%08X r4=%08X r5=%08X r6=%08X r7=%08X\n",
++        cpu->R[0], cpu->R[1], cpu->R[2], cpu->R[3], cpu->R[4], cpu->R[5], cpu->R[6], cpu->R[7]);
++    Log(LogLevel::Warn, "  r8=%08X r9=%08X r10=%08X r11=%08X r12=%08X sp=%08X cpsr=%08X (T=%d mode=%02X)\n",
++        cpu->R[8], cpu->R[9], cpu->R[10], cpu->R[11], cpu->R[12], cpu->R[13], oldcpsr_,
++        (oldcpsr_ >> 5) & 1, oldcpsr_ & 0x1F);
++    if (cpu->R[13] >= 0x02000000u && cpu->R[13] < 0x02400000u)
++    {
++        for (int i = 0; i < 8; i++)
++        {
++            u32 v = 0;
++            cpu->DataRead32(cpu->R[13] + i * 4, &v);
++            Log(LogLevel::Warn, "  [sp+%02X]=%08X\n", i * 4, v);
++        }
++    }
++    // the last 16 executed instructions (mode/t-bit in the low byte): where the confusion entered
++    for (int i = 0; i < 16; i++)
++    {
++        int k = (ARM_PcTracePos - 16 + i) & 15;
++        Log(LogLevel::Warn, "  pc[%d]=%08X cpsr=%06X\n", i, ARM_PcTrace[k], ARM_PcTraceMode[k]);
++    }
+ #ifdef GDBSTUB_ENABLED
+     cpu->GdbStub.Enter(cpu->GdbStub.IsConnected(), Gdb::TgtStatus::FaultInsn, cpu->R[15]-8);
+ #endif
+@@ -54,7 +78,10 @@ void A_UNK(ARM* cpu)
+ 
+ void T_UNK(ARM* cpu)
+ {
+-    Log(LogLevel::Warn, "undefined THUMB%d instruction %04X @ %08X\n", cpu->Num?7:9, cpu->CurInstr, cpu->R[15]-4);
++    Log(LogLevel::Warn, "undefined THUMB%d instruction %04X @ %08X lr=%08X\n", cpu->Num?7:9, cpu->CurInstr, cpu->R[15]-4, cpu->R[14]);
++    Log(LogLevel::Warn, "  r0=%08X r1=%08X r2=%08X r3=%08X r4=%08X r5=%08X r6=%08X r7=%08X r8=%08X r9=%08X r10=%08X r11=%08X r12=%08X sp=%08X cpsr=%08X\n",
++        cpu->R[0], cpu->R[1], cpu->R[2], cpu->R[3], cpu->R[4], cpu->R[5], cpu->R[6], cpu->R[7],
++        cpu->R[8], cpu->R[9], cpu->R[10], cpu->R[11], cpu->R[12], cpu->R[13], cpu->CPSR);
+ #ifdef GDBSTUB_ENABLED
+     cpu->GdbStub.Enter(cpu->GdbStub.IsConnected(), Gdb::TgtStatus::FaultInsn, cpu->R[15]-4);
+ #endif
+diff --git a/src/SPU.h b/src/SPU.h
+index ef7f895b..42625504 100644
+--- a/src/SPU.h
++++ b/src/SPU.h
+@@ -245,6 +245,13 @@ public:
+     void SetApplyBias(bool enable);
+ 
+     void Mix(u32 spucycles);
++
++    /** The mixer's master switch (SNDCNT's bit 15): off = Mix skips every channel, the SPU's work leaves the
++     * emulated frame (pokedaisy's FF with the music OFF: with the SPU still mixing, the frame-fit read ~17 ms
++     * groups against the 8.3 ms 120 Hz tick and sat shrunken for ~3 s; with the work out, the group fits at
++     * once). The channels keep their state; the game's next write to 0x04000501 restores its own value. */
++    void SetMasterEnabled(bool on) { if (on) Cnt |= (1 << 15); else Cnt &= ~(1 << 15); }
++
+     void EndFrame();
+ 
+     void TrimOutput();

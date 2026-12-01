@@ -3,7 +3,7 @@
 DEEP RESEARCH ONLY — no code was changed. Everything below is from the two ROMs'
 battle overlay (ov16, extracted with tools/pm/calls.py's `Rom` — decompresses overlays,
 see `work/ov60_*.bin` / the same for ov16) plus one live state check (ss0 in
-`the capture folder`, a single battle at the move select).
+`<your home folder>\Desktop\Pokedaisy-PM\59ac4412`, a single battle at the move select).
 
 ## TL;DR — the panel cursor is 2-D, not a 1-D ring
 

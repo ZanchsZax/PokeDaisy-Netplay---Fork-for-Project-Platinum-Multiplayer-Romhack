@@ -3,12 +3,12 @@ title: Guide
 summary: The GUIDE tab's hints, what's in the area you're in, the next gym leader's team, evolutions and the hand-written help pages.
 section: companion
 order: 8
-keywords: [randomizer, randomized, walkthrough, hints, spoilers, help, stuck, where, encounters, wild, gym, leader, boss, items, hidden, gifts, trades, evolve, trees, clock, time of day, rematch, season, spring, summer, autumn, winter]
+keywords: [pin, pinned, unpin, pick, target, hunt, rare, randomizer, randomized, walkthrough, hints, spoilers, help, stuck, where, encounters, wild, gym, leader, boss, items, hidden, gifts, trades, evolve, trees, clock, time of day, rematch, season, spring, summer, autumn, winter]
 ---
 
 The GUIDE tab is there for the moments you'd normally open a walkthrough: you're stuck, you want to know what lives on this route, or you'd like to see the next gym leader's team before walking in. It reads your game as you play, so it knows where you are, what you've already picked up and which bosses you've beaten.
 
-It's built to spoil as little as possible. Every entry starts as a title only. You decide how much you want to know.
+It's built to spoil as little as possible. Every entry starts as a title only. You decide how much you want to know. To keep the whole companion to what your game has shown you, see [Playing without spoilers](spoilers.md).
 
 ![The GUIDE tab on a TIPS page: the page list on the left, entries on the right, one of them opened to show its hint](shots/companion-guide.png "A TIPS page with one entry opened")
 
@@ -43,6 +43,25 @@ Anything your save already has (an item you picked up, a gift you got, a Pokémo
 
 > [!TIP]
 > Before leaving a town for good, open HERE and look for rows without a ball in ITEMS and PEOPLE.
+
+## Pin your next wild encounter
+
+Hunting for the rare one on a route? Pin it, and the next Pokémon you meet that way there is that one.
+
+- Every row under `GRASS / CAVE`, `SURFING`, `ROCK SMASH` and the three rods has a `PIN` button. Tap it on the Pokémon you want.
+- Meet it the way its list says: walk into the grass (or the cave), surf, smash a rock or fish. Your next encounter that way is the pinned Pokémon, at a level between the lowest and the highest it has that way on this map.
+- A fishing pin works with any rod. If the Pokémon only bites on one rod, a different rod still catches it. Its level is between the lowest and the highest it has on any rod here. Everything else about it is up to the game: its nature, its stats, whether it's shiny.
+- A pin is good for one battle, and you can have one pin at a time. It comes off as your next wild battle starts, whichever way you met it, and the next encounter is the area's usual mix again. Pin again for another one.
+- Leaving the map takes the pin off too. So does its button, which reads `UNPIN` in red on the pinned row.
+- A trainer battle doesn't use the pin up: it waits for your next wild one.
+
+While a pin is on, the HUD's `WILD` button shows the pinned Pokémon with a small red pin on it, and the HUD's wild list has the same `PIN` buttons. See [HUD](hud.md).
+
+A pin never changes your game file or your save. While you play, it changes which Pokémon the game picks from this map's list, and it puts the list back when it's done.
+
+`PIN` is greyed out during a battle, and while the [Nuzlocke](nuzlocke.md) tracker is on (a picked first encounter isn't a fair one), and turning the tracker on takes a pin off; a line under the first list with `PIN` buttons says why. Achievements pause while a pin is on and until the battle with the pinned Pokémon is over, the same way they do for cheats. To hide every `PIN`, turn `WILD PIN` off in the companion's SETTINGS, under GAMEPLAY.
+
+It works in the English FireRed (Rev 1), LeafGreen and Emerald, randomized ones too, and in Monomyth 1.0 and 1.1.
 
 ## NEXT BOSS: the next gym leader
 
@@ -80,7 +99,7 @@ The pages a game gets depend on how much of it has been mapped. The [supported g
 | Games | What the GUIDE has |
 | --- | --- |
 | FireRed, LeafGreen, Emerald, Ruby, Sapphire | Everything: HERE with all its sections, NEXT BOSS, EVOLUTIONS, TIPS, WHERE IS and STUCK? |
-| Unbound, Radical Red, Heart and Soul, Odyssey, Gaia, Amethyst, Celia's hack, Orange Islands, Ultra Violet, FireRed Rocket Edition, Ash Gray, Let's Go, Sword and Shield Ultimate Plus, GS Chronicles, Recharged Yellow, Emerald Legacy, Red, Blue, Yellow, Yellow Legacy, Crystal, Crystal Legacy, Polished Crystal | NEXT BOSS, HERE with people and items, a WHERE IS built from the maps and, for most of them, a few TIPS |
+| Unbound, Radical Red, Heart and Soul, Odyssey, Gaia, Amethyst, Celia's hack, Orange Islands, Ultra Violet, FireRed Rocket Edition, Ash Gray, Let's Go, Sword and Shield Ultimate Plus, GS Chronicles, Recharged Yellow, Emerald Legacy, Red, Blue, Yellow, Yellow Legacy, Green (Translated), Crystal, Crystal Legacy, Polished Crystal | NEXT BOSS, HERE with people and items, a WHERE IS built from the maps and, for most of them, a few TIPS |
 | Lazarus, Seaglass, Too Many Types 2, SoulGold, Glazed, Emerald Imperium, Quetzal (both releases, and Moemon Quetzal), Super Mariomon, Recharged Emerald, Dreamstone Mysteries, Monomyth | NEXT BOSS and the wild Pokémon in HERE |
 | Elite Redux | The wild Pokémon in HERE. Its gym leaders pick one of several teams when the battle starts, so there's no NEXT BOSS |
 | Epsilon Emerald | The wild Pokémon in HERE. Its gym leaders pick their team from a bigger group when the battle starts, so there's no NEXT BOSS |
@@ -106,4 +125,4 @@ The first time you open the GUIDE in a game, a `BEFORE YOU READ` window comes up
 HERE, NEXT BOSS and EVOLUTIONS are read straight from your game, so they match what's in your ROM. Tap `I UNDERSTAND` to carry on (it's only asked once per game) or `GO BACK` to return to the tab you came from.
 
 > [!NOTE]
-> Spotted a mistake in a guide? Report it on the [feedback page](https://pokedaisy.com/feedback/) (no GitHub account needed), and say which game and which entry.
+> Spotted a mistake in a guide? Report it on the [feedback page](https://pokedaisy.com/feedback/) (no account needed), and say which game and which entry.

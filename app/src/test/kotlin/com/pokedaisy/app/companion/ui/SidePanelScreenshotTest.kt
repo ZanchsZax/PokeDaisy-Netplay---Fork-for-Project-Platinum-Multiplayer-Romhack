@@ -56,6 +56,7 @@ import okio.Path.Companion.toOkioPath
  *     ./gradlew :app:recordPaparazziDebug --tests '*SidePanelScreenshotTest'
  */
 class SidePanelScreenshotTest {
+    @Before fun hosts() = installTestHosts(paparazzi.context)
     @get:Rule
     val paparazzi = Paparazzi(
         deviceConfig = DeviceConfig.PIXEL_5.copy(
@@ -95,6 +96,9 @@ class SidePanelScreenshotTest {
     @Test fun windowBattle() = paparazzi.snapshot {
         Window(SCREEN_W, "BATTLE", BattleButtonsScreenshotTest.battle, BattleButtonsScreenshotTest.input)
     }
+
+    /** HOME in the window. */
+    @Test fun windowHome() = paparazzi.snapshot { Window(SCREEN_W, tab = "HOME") }
 
     /** The window on a 4:3 screen (1440x1080 of the canvas): its X on its corner, no room beside it for the legend. */
     @Test fun windowNarrow() = paparazzi.snapshot {

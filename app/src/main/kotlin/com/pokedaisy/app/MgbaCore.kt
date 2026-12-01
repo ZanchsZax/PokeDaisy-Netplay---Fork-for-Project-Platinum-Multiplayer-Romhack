@@ -15,23 +15,6 @@ object MgbaCore {
         System.loadLibrary("pokedaisy")
     }
 
-    /** GBA key bit positions, matching the native bridge. */
-    object Key {
-        const val A = 1 shl 0
-        const val B = 1 shl 1
-        const val SELECT = 1 shl 2
-        const val START = 1 shl 3
-        const val RIGHT = 1 shl 4
-        const val LEFT = 1 shl 5
-        const val UP = 1 shl 6
-        const val DOWN = 1 shl 7
-        const val R = 1 shl 8
-        const val L = 1 shl 9
-        /** The DS's X / Y (melonDS's key mask bits 10 and 11); a GBA core ignores them. */
-        const val X = 1 shl 10
-        const val Y = 1 shl 11
-    }
-
     /** Loads [romPath], attaches [savePath] as persistent SRAM, resets. */
     external fun pkInit(romPath: String, savePath: String?): Boolean
     external fun pkDeinit()
@@ -47,6 +30,9 @@ object MgbaCore {
     /** Runs the game's Thumb function [fn] (r0-r3 = [a0]-[a3]) to its return on the player's
      * core and gives back its r0, or -1 if it never returned. Emu thread, between frames. */
     external fun pkCall(fn: Long, a0: Int, a1: Int, a2: Int, a3: Int): Long
+
+    /** Same as [pkCall], passing two additional 32-bit stack arguments [a4] (`[sp+0]`) and [a5] (`[sp+4]`). */
+    external fun pkCall6(fn: Long, a0: Int, a1: Int, a2: Int, a3: Int, a4: Int, a5: Int): Long
 
     /** FREE FLIGHT (pk_flight.h, companion.data.Flight.kt): the game's addresses ([com.pokedaisy.app.companion.data.FlightFns.words]),
      * or null to switch it off. Emu thread. */
@@ -87,6 +73,8 @@ object MgbaCore {
     /** Runs frames (no keys, no sound) until a save the game is writing has reached the file, at most [maxFrames];
      * returns how many ran. Emu thread. */
     external fun pkFinishSave(maxFrames: Int): Int
+    /** The game is writing its save now (a DS game: always true). Emulator thread, between frames. */
+    external fun pkSaveDirty(): Boolean
 
     /** WIDE ([WideScreen]): draw the game whose ROM has this CRC32 ([WideScreen.gameFor]; 0 = off). Emu thread. */
     external fun pkWideConfigure(crc: Int)
@@ -95,6 +83,8 @@ object MgbaCore {
     /** WIDE and the field reads: know the ROM with CRC32 [crc] by [row] (a hack [com.pokedaisy.app.companion.data.RetailEngine]
      * proved to keep the retail build [baseCrc]'s engine). One at a time. Any thread, before the game is configured. */
     external fun pkWideAddDerived(crc: Int, baseCrc: Int, row: IntArray): Boolean
+    /** A built-in EXPAND row's addresses for the ROM with CRC32 [crc] (a game kit's EXPAND starts from one); null = none. */
+    external fun pkWideRow(crc: Int): IntArray?
     /** SCENE SPEEDS / AUTO-RUN / RUN INDOORS / WILD ENCOUNTERS: read the field with WIDE's tables for the ROM with
      * this CRC32, WIDE on or off (0 = none), and its wild-encounter switch at [wildFlag] ([WildEncounters.find]; 0 =
      * none). Emu thread. */
@@ -121,6 +111,16 @@ object MgbaCore {
     external fun pkRideSet(frames: ByteArray?, pal: ByteArray?, width: Int)
     /** RIDE ON's vehicle drawn this frame (behind the player, only while they're on a bike). Emu thread. */
     external fun pkRideShow(on: Boolean)
+
+    /** FOLLOWER on Crystal (pk_gb_follow.c): whether the running cart is one it knows (Crystal rev 0 / 1, Australia, the
+     * German cart). */
+    external fun pkGbFollowRuns(): Boolean
+    /** FOLLOWER on Crystal: the lead's two 16 x 16 party-icon frames, one after the other (512 ARGB), or null. Emu thread. */
+    external fun pkGbFollowSet(argb: IntArray?)
+    /** FOLLOWER on Crystal: wanted from the next frame on (it still hides itself in battles, menus, on water). Emu thread. */
+    external fun pkGbFollowShow(on: Boolean)
+    /** FOLLOWER on Crystal: where it is and why it's hidden, one line (debug logs). */
+    external fun pkGbFollowInfo(): String
 
     /** FOLLOWER: drawn from the next frame on, or not (off, it reappears only once the player steps). Emu thread. */
     external fun pkFollowerShow(on: Boolean)
@@ -153,43 +153,39 @@ object MgbaCore {
     external fun pkPartnerPlace(visible: Boolean, fineX: Int, fineY: Int, frame: Int, hflip: Boolean, blobFrame: Int, bob: Int)
 
     // pkFieldState's bits (pk_wide.h's PK_FIELD_*).
-    const val FIELD_KNOWN = 1
-    const val FIELD_LOCKED = 2
-    const val FIELD_BATTLE = 4
-    const val FIELD_TEXT = 8
-    const val FIELD_BIKE = 16
+    const val FIELD_KNOWN = com.pokedaisy.app.companion.data.GameField.KNOWN
+    const val FIELD_LOCKED = com.pokedaisy.app.companion.data.GameField.LOCKED
+    const val FIELD_BATTLE = com.pokedaisy.app.companion.data.GameField.BATTLE
+    const val FIELD_TEXT = com.pokedaisy.app.companion.data.GameField.TEXT
+    const val FIELD_BIKE = com.pokedaisy.app.companion.data.GameField.BIKE
     /** WILD ENCOUNTERS set the game's switch: keep calling (with 100) until it's been put back. */
-    const val FIELD_WILD_HELD = 32
-    const val FIELD_SURF = 64
+    const val FIELD_WILD_HELD = com.pokedaisy.app.companion.data.GameField.WILD_HELD
+    const val FIELD_SURF = com.pokedaisy.app.companion.data.GameField.SURF
     /** [FIELD_BIKE] / [FIELD_SURF] come from the game's own player state (FIELD SPEED's BIKE / SURF rows work). */
-    const val FIELD_AVATAR = 128
+    const val FIELD_AVATAR = com.pokedaisy.app.companion.data.GameField.AVATAR
     /** A DS game's own: the overworld is on screen (its field map runs, nothing over it) - what FfMenuWatch.onField
      * tells for a GBA game. */
-    const val FIELD_SCREEN = 256
+    const val FIELD_SCREEN = com.pokedaisy.app.companion.data.GameField.SCREEN
     /** A DS game's own: a menu screen (party, bag, Pokédex, ...) runs over the field. */
-    const val FIELD_MENU = 512
+    const val FIELD_MENU = com.pokedaisy.app.companion.data.GameField.MENU
     /** A DS game's own: a battle waits for the player's command (FIGHT / BAG / POKéMON / RUN, a move, a target). */
-    const val FIELD_BATTLE_INPUT = 1024
+    const val FIELD_BATTLE_INPUT = com.pokedaisy.app.companion.data.GameField.BATTLE_INPUT
     /** A DS game's own: the game wants its touch screen now (DS LAYOUT floats it in; nds/pk_nds_field.cpp's touch rules). */
-    const val FIELD_TOUCH = 2048
+    const val FIELD_TOUCH = com.pokedaisy.app.companion.data.GameField.TOUCH
     /** A DS game's own: a battle's command or move panel is on the touch screen (BATTLE BUTTONS stand in for it). */
-    const val FIELD_TOUCH_BATTLE_MENU = 4096
+    const val FIELD_TOUCH_BATTLE_MENU = com.pokedaisy.app.companion.data.GameField.TOUCH_BATTLE_MENU
     /** A DS game's own: a menu screen's page is all on the touch screen (it floats in alone, not beside the top one). */
-    const val FIELD_TOUCH_ONLY = 8192
+    const val FIELD_TOUCH_ONLY = com.pokedaisy.app.companion.data.GameField.TOUCH_ONLY
     /** A DS game's own: the touch screen [FIELD_TOUCH] wants is a new one the game fades in first (a battle's bag / party). */
-    const val FIELD_TOUCH_FADES = 16384
+    const val FIELD_TOUCH_FADES = com.pokedaisy.app.companion.data.GameField.TOUCH_FADES
     /** A DS game's own: the top screen / the touch screen is one colour (black between scenes). */
-    const val FIELD_DARK_TOP = 32768
-    const val FIELD_DARK_BOTTOM = 65536
+    const val FIELD_DARK_TOP = com.pokedaisy.app.companion.data.GameField.DARK_TOP
+    const val FIELD_DARK_BOTTOM = com.pokedaisy.app.companion.data.GameField.DARK_BOTTOM
     /** A DS game's own: a menu screen all on the top screen, its touch screen a picture (Platinum's party): the game alone. */
-    const val FIELD_TOP_ONLY = 131072
-    /** A DS game's own: a menu screen whose controls are on the touch screen beside the game (the options, the
-     * trainer card): DS LAYOUT keeps it side by side even on a floating layout. The DS bits run beside upstream's
-     * GBA FIELD_WINDOW at 262144, so this takes the next free bit. */
-    const val FIELD_WIDE_MENU = 524288
+    const val FIELD_TOP_ONLY = com.pokedaisy.app.companion.data.GameField.TOP_ONLY
     /** A GBA game: a window up on the field's text layer while its controls are free (a START menu that doesn't lock them,
      *  Recharged Yellow's): AUTO-RUN keeps its B out of it (GitHub #610). */
-    const val FIELD_WINDOW = 262144
+    const val FIELD_WINDOW = com.pokedaisy.app.companion.data.GameField.WINDOW
     /** WIDE: the window to draw around the frame from the next frame on ([WideCamera]), in the frame's pixels
      * (its top-left 0, 0); [w] 0 = none. Any thread. */
     external fun pkWideSetView(x: Int, y: Int, w: Int, h: Int)
@@ -213,6 +209,9 @@ object MgbaCore {
 
     /** REWIND: keep [entries] states, one every 2 frames (0 = off, its memory freed). Emu thread. */
     external fun pkSetRewind(entries: Int)
+
+    /** REWIND's buffer emptied, its size kept (after a Game Boy box move: rewind states leave the cart's SRAM out). Emu thread. */
+    external fun pkRewindDrop()
 
     /** While on, each [pkRunFrame] steps back through the REWIND buffer (standing still at its start). */
     external fun pkSetRewinding(on: Boolean)
@@ -272,6 +271,16 @@ object MgbaCore {
     /** DS LAYOUT floats the X menu (one screen): it comes back after a menu screen left by touch, as after B (the game
      * closes it then: HeartGold / SoulSilver's menuInputState). Emu thread. */
     external fun pkNdsKeepStartMenu(on: Boolean)
+    /** EXP SHARE on the DS (Gen 4, melonDS: pk_nds.cpp's expShareTick): [mode] 0 off / 1 SPLIT / 2 FULL EXP, [mask] the
+     * party slots that aren't eggs. Emu thread. */
+    external fun pkNdsExpShare(mode: Int, mask: Int)
+
+    /** Code of ours into a DS game ([com.pokedaisy.app.companion.data.DsInstantText]): main RAM or the spare ITCM, the JIT
+     * told. False on DSperate. Emu thread. */
+    external fun pkNdsCodeWrite(addr: Long, bytes: ByteArray): Boolean
+
+    /** NO HMS NEEDED on Platinum / HeartGold / SoulSilver (melonDS): the party move checks' hooks in or out. Emu thread. */
+    external fun pkNdsHmFree(on: Boolean)
 
     /** A DS game's screens fading by master brightness (towards black or white): the factor 0-16, the top screen's in
      * bits 0-7, the touch screen's in 8-15; 0 = no fade. Emu thread, after [pkRunFrame]. */
@@ -280,14 +289,10 @@ object MgbaCore {
     /** DS CPU BOOST: the emulated ARM9 at twice the DS's clock - a game's own slow frames (HeartGold walking) go. Emu thread. */
     external fun pkNdsCpuBoost(on: Boolean)
 
-    /** DS CORE (companion.DsCore): the DS core the next [pkInit] of a DS cart starts, NDS_CORE_*. Emu thread. */
+    /** DS CORE (companion.DsCore): the DS core the next [pkInit] of a DS cart starts, companion.DsCore.CORE_*. Emu thread. */
     external fun pkNdsSetCore(core: Int)
-    /** The DS core that's up (NDS_CORE_*), -1 with no DS game. */
+    /** The DS core that's up (companion.DsCore.CORE_*), -1 with no DS game. */
     external fun pkNdsCore(): Int
-    /** melonDS (nds/pk_nds.cpp): every DS feature. */
-    const val NDS_CORE_MELONDS = 0
-    /** DSperate (nds/pk_nds_dsp.cpp): for weak devices; no EXPAND, DS RESOLUTION, PC / FLY calls, STEADY or DS CPU BOOST. */
-    const val NDS_CORE_DSPERATE = 1
     /** [pkStateMatchesSave]'s answer for a DS state the other core made: it won't load. */
     const val STATE_OTHER_CORE = 2
     /** A DS game's Action Replay codes ([words], [lengths] words per cheat: cheats.DsCheats) into melonDS's AREngine,
@@ -314,6 +319,11 @@ object MgbaCore {
      *  back on restores a map's from here. Emu thread, once the DS core is up. */
     external fun pkNdsWildRates(triples: IntArray)
 
+    /** A game kit's DS cart (docs/plans/game-kits.md): its port row for the native side's field read and calls, before
+     *  the game starts ([base] 0 clears it; com.pokedaisy.app.companion.data.NdsPortBase.native / nativeWords). False =
+     *  refused. */
+    external fun pkNdsKitPort(base: Int, code: String?, revision: Int, words: IntArray?): Boolean
+
     /** STEADY FF music for a DS game (nds/pk_nds_music.h): the song the game plays (its BGM id; 0 = none or fading to the
      * next, -1 = this cart's sound system isn't mapped), a copy of the game that plays on from now at 1x by itself, one
      * frame (1/60 s) of its audio into [out] (interleaved stereo; returns the shorts written), its fade-out over [frames]
@@ -337,16 +347,26 @@ object MgbaCore {
     /** How job [seq] did: 1 ran, 0 still waiting, -1 never will (the field changed under it). Emu thread. */
     external fun pkNdsActionStatus(seq: Int): Int
 
+    /** Gen 5's USE effect for the next NDS_ACTION_ITEM (companion/data/DsBag.kt's Effect: heal, heal divisor, revive,
+     * status bits, PP, all moves). Emu thread. */
+    external fun pkNdsItemEffect(heal: Int, healDiv: Int, revive: Int, statusMask: Int, pp: Int, ppAll: Int)
+
     /** PC anywhere: the Pokémon Storage System's menu, as a Pokémon Center PC opens it. */
     const val NDS_ACTION_PC = 1
     /** FLY's checks: [1] = the game's FLY error (0 = may fly from here), [1 + n] = fly spot n unlocked. */
     const val NDS_ACTION_FLY_CHECK = 2
+    /** The bag on a party Pokémon (Gen 4, companion/data/DsBag.kt): mode | slot << 8 | move << 16, the item, the
+     * Pokémon's personality, the party's count; result DsBag.RESULT = the game's answer, the next the item held before. */
+    const val NDS_ACTION_ITEM = 4
     /** FLY (slot, map header, x, z): the game's own cut-in, flight and landing. */
     const val NDS_ACTION_FLY = 3
-    /** The bag (Platinum-family DS games): the game's own start-menu bag opens at [arg0]'s pocket (icon-bar order:
-     * items 0, medicine 1, balls 2, TMs 3, berries 4, mail 5, battle items 6, key items 7) and the field is back
-     * when it closes. */
-    const val NDS_ACTION_BAG = 4
+    /** TRADE EVOLUTIONS (companion/data/DsTradeEvo.kt): CHECK / START | slot << 8, -, the personality, the party's count;
+     * result DsTradeEvo.RESULT = the helper's answer, the six after it each slot's target (CHECK). */
+    const val NDS_ACTION_TRADE_EVO = 5
+    /** The bag (Platinum-family DS games; the Project PM fork): the game's own start-menu bag opens at [arg0]'s pocket
+     * (icon-bar order: items 0, medicine 1, balls 2, TMs 3, berries 4, mail 5, battle items 6, key items 7) and the
+     * field is back when it closes. The native PK_NDS_ACTION_BAG (= upstream's ITEM and TRADE_EVO + 2). */
+    const val NDS_ACTION_BAG = 6
 
     // --- cheats (pk_cheats.c, see cheats/Cheats.kt) ---
 

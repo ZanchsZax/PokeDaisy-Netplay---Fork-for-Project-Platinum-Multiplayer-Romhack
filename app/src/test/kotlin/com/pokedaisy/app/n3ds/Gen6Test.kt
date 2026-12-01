@@ -242,4 +242,36 @@ class Gen6Test {
         assertNull(scene("DllTitle\nDllBackGround\nDllSequence", null))
         assertNull(scene("DllStartMenu", null))
     }
+
+    /** X Legacy / Y Legacy: their own addresses, and the battle controller's bytes as n3ds_dump read them at 0x08515B00
+     * in a wild battle on Route 2 (the command menu, the moves after FIGHT, the bag) with the player's record. */
+    @Test fun legacyConfigAndItsBattleBytes() {
+        val c = Gen6Reader.configFor(N3dsCart.POKEMON_X_LEGACY)!!
+        assertTrue(c === Gen6Reader.configFor(N3dsCart.POKEMON_Y_LEGACY))
+        val x = Gen6Reader.POKEMON_X_USA
+        assertEquals(x.party + 0x10, c.party)
+        assertEquals(x.bag + 0x10, c.bag)
+        assertEquals(0x012BA000, c.staticModule)
+        assertEquals(0x08515B00, c.battleUi)
+        assertEquals(Gen6Reader.Scene.BATTLE, Gen6Reader.sceneOf("DllBattle\nDllBackGround", null, c))
+        fun bytes(hex: String) = hex.split(' ').map { it.toInt(16).toByte() }.toByteArray()
+        val command = bytes("bc c1 56 08 18 c3 56 08 00 00 00 00 bc c1 56 08 00 00 00 00 00 00 00 01")
+        val moves = bytes("bc c1 56 08 18 c3 56 08 00 00 00 00 18 c3 56 08 00 00 00 00 00 00 00 02")
+        val bag = ByteArray(0x18).also { it[0x10] = 1 }
+        assertEquals(com.pokedaisy.app.companion.data.BATTLE_INPUT_ACTION_SELECT, Gen6Reader.battleInput(command))
+        assertEquals(com.pokedaisy.app.companion.data.BATTLE_INPUT_MOVE_SELECT, Gen6Reader.battleInput(moves))
+        assertEquals(com.pokedaisy.app.companion.data.BATTLE_INPUT_BAG_OPEN, Gen6Reader.battleInput(bag))
+        assertEquals(0x0856C1BC, Gen6Reader.commandPanel(command))
+        // The player's record: species 650 Lv6 24 / 24, three moves with their PP.
+        val record = ByteArray(Gen6Reader.battleMonBytes(c))
+        bytes("18 d4 1f 08 00 00 00 00 ca 00 00 00 8a 02 18 00 18 00 00 00 00 00 41 00 06 00 3d 80 00 00 00 00").copyInto(record)
+        bytes("21 00 23 23 00 00 21 00 23 23 00 00 01 00 2d 00 28 28 00 00 2d 00 28 28 00 00 01 00 16 00 19 19 00 00 16 00 19 19 00 00 01 00")
+            .copyInto(record, c.battleMovesAt)
+        val mon = Gen6Reader.battleMon(record, c.battleMovesAt)!!
+        assertEquals(650, mon.species)
+        assertEquals(6, mon.level)
+        assertEquals(24, mon.hp)
+        assertEquals(24, mon.maxHp)
+        assertEquals(listOf(Gen6Reader.BattleMove(33, 35, 35), Gen6Reader.BattleMove(45, 40, 40), Gen6Reader.BattleMove(22, 25, 25)), mon.moves)
+    }
 }

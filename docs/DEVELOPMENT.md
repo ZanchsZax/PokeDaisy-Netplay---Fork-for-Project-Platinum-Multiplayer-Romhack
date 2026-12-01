@@ -233,11 +233,14 @@ working · — = not attempted.
 | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Vanilla FireRed** (rev 0/1)             | retail                                                                                                     | ✅                    | ✅                                                                                                                                                                                                                                                                                                                                                                                              | ✅                                        | ✅                                                                 | ✅                                                                                                                                                                                                                                                                                                                                                       | ✅ rev 1 (rev 0: no ROM on file to check)                                | Native RAM, addresses from a byte-verified decomp build.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | **Vanilla Emerald**                       | retail                                                                                                     | ✅                    | ✅                                                                                                                                                                                                                                                                                                                                                                                              | ✅                                        | ✅                                                                 | ✅                                                                                                                                                                                                                                                                                                                                                       | ✅                                                                       | Native RAM, addresses from a vanilla `pokeemerald` ELF (sha1-matched to retail).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **Emerald, MWisBest's RTC + RNG fix** v1.0 (32-bit RTC + Timer RNG Fix) | retail Emerald with 76 bytes patched (sha1 `bfe52fb1…`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | Read as retail Emerald by its hash (`EMERALD_MWISBEST_V1_0_SHA1`): AgbMain calls a new routine at 0x089C0D00 (retail's zero space) and one callback pointer moved to it, seeding the RNG from a timer and the RTC; nothing the companion reads changed. EXPAND / field reads by retail's CRC (`TelemetrySampler.retailTablesCrc`). Fixtures `emerald_mwisbest*` (the user's own save), docs/ROM_FEATURES.md's note 60. |
 | **Vanilla LeafGreen** (rev 0/1)           | retail (BPGE)                                                                                              | ✅                    | ⚠️ FireRed's battle addresses (identical in the map), not battle-tested                                                                                                                                                                                                                                                                                                                         | ✅                                        | ✅ (Kanto)                                                         | ✅ mon + item icons                                                                                                                                                                                                                                                                                                                                      | ✅                                                                       | `NATIVE_LEAFGREEN_REV0/1`. pret/pokefirered @ c75f352 `leafgreen`/`leafgreen_rev1` build byte-identical to retail (sha1 `574fa542…`/`7862c67b…`); every RAM global and the battle-controller code sit at FireRed's own addresses for the same revision, only ROM data moves (icons, dex tables, LeafGreen's own dex text). Shown with the FireRed look.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **Vanilla Ruby** (rev 1/2)                | retail (AXVE), pokeruby engine                                                                             | ✅                    | ✅ scripted wild battle captured headless (`sapphire_rev1_battle`); pokeruby's controller functions, touch input + one-press picks (no POKéMON switch: its party cursor is a sprite's)                                                                                                                                                                                                                                                                                                                         | ✅ (no item icons — the R/S bag has none) | ✅ (Emerald's Hoenn table: same mapsec ids)                        | ✅ mon icons                                                                                                                                                                                                                                                                                                                                             | ✅                                                                       | `NATIVE_RUBY`. pret/pokeruby `ruby_rev1`/`ruby_rev2` build byte-identical to retail (sha1 `610b96a9…`/`5b64eacf…`) and share every address. Differs from Emerald: party in IWRAM (`0x03004360`), **static** save blocks (SB1 `0x02025734`, SB2 `0x02024EA4` — `NativeConfig.staticSaveBlocks`), `gBagPockets` is a const ROM table pointing into SaveBlock1, no bag-quantity XOR key, `gMain.inBattle` at +0x43D. Rev 0 is reported unsupported (no rev 0 ROM to check). Shown with the Emerald look.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | **Vanilla Sapphire** (rev 1/2)            | retail (AXPE), pokeruby engine                                                                             | ✅                    | ✅ as Ruby (its battle was the one captured)                                                                                                                                                                                                                                                                                                                                                       | ✅ (no item icons)                        | ✅ (Emerald's Hoenn table)                                         | ✅ mon icons                                                                                                                                                                                                                                                                                                                                             | ✅                                                                       | `NATIVE_SAPPHIRE`: Ruby's RAM layout (all four pokeruby maps agree), its own ROM addresses; `sapphire_rev1`/`sapphire_rev2` byte-identical to retail (sha1 `4722efb8…`/`89b45fb1…`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | **Pokémon Unbound** v2.1.1.1              | CFRU/ASM hack on FireRed rev 0                                                                             | ✅                    | ⚠️ static-verified, not live-battle-confirmed                                                                                                                                                                                                                                                                                                                                                   | ✅                                        | ✅                                                                 | ✅ (live ROM fetch)                                                                                                                                                                                                                                                                                                                                      | ✅ Borrius + National                                                    | Own species/item tables (renumbered dex); "Cube" tab label instead of "Items".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **Pokémon Unbound** v2.1.1.1 FR (French fan translation) | the same release with its text translated (32 MB, sha1 `0ce2a880…`, revision byte 0x9E) | ✅ (`unbound_fr`: English's RAM, every literal pool unchanged) | ⚠️ as English | ✅ | ✅ its Borrius map from the ROM (`RomRegionMap` now reads any revision byte but rev 1's) | ✅ (live ROM fetch) | ✅ Borrius + National, French dex text ("Pokémon Graine", metric) | `NATIVE_UNBOUND_FR`. Names in French (`UnboundTextFrGen.kt` from `scripts/gen_unbound_fr_tables.py`, a `GameText` over Unbound's own move / map tables, `UNBOUND_FR_TEXT`): species, moves (to 893 - the Max Moves past it keep English's), items, natures, map sections. Item descriptions, dex entries and map names were translated in place, so they read French from the ROM. Its trainers are renamed too (MIRSKLE is Sylvain); the GUIDE's hand-written boss titles stay English. |
+| **Pokémon Unbound** v2.1.1.1 IT (Italian fan translation, patch v7) | the same release with its text translated in place (32 MB, sha1 `8114e0f8…`, giacomo-spadoni/pokemon-unbound-ita's BPS over English: MD5 `c0b35748…`; revision byte kept at 0) | ✅ (`unbound_it`: the user's English save booted in it; English's RAM, every literal pool unchanged) | ⚠️ as English | ✅ | ✅ its Borrius map from the ROM | ✅ (live ROM fetch; its party menu art is English's bytes) | ✅ Borrius + National, Italian dex text, metric with a decimal comma ("Alt." / "Peso", headless) | `NATIVE_UNBOUND_IT`. Names in Italian (`UnboundTextItGen.kt` from `scripts/gen_unbound_fr_tables.py`, which picks the language by the ROM's sha1; `UNBOUND_IT_TEXT`): species, every move (the Max Moves too: its table is English's own, 0x08A40A10), items, natures, map sections. Its trainers keep English's names, so English's guide tables check out unchanged. EXPAND exact (`verify_wide.py`). A new patch version is a new sha1: rerun the generator on it. |
+| **Pokémon Unbound** v2.1.1.1 ES (Spanish fan translation v1.25, "No ZA" build) | the same release with its text translated in place (32 MB, sha1 `e7573638…`; only the text's strings repointed) | ✅ (`unbound_es`: the user's English save booted in it; English's RAM, every table's literal pool unchanged) | ⚠️ as English | ✅ | ✅ its Borrius map from the ROM | ✅ (live ROM fetch) | ✅ Borrius + National, Spanish dex text, metric with a decimal comma ("Alt. ??,? m" / "Peso", headless) | `NATIVE_UNBOUND_ES`, `UnboundTextEsGen.kt` (`gen_unbound_fr_tables.py`; moves to 922, past it the table runs into other text). English's guide tables check out unchanged; EXPAND exact. The other v1.25 build (sha1 `4f9d1c69…`) adds Legends Z-A's Mega Evolutions and moves the species names, base stats, icons, dex and gItems with them: not supported yet. |
 | **Pokémon Gaia** v3.2                     | ASM hack on FireRed rev 0                                                                                  | ✅                    | ⚠️ not individually re-checked                                                                                                                                                                                                                                                                                                                                                                  | ✅                                        | ⚠️ new region, mapsec names not yet re-derived                     | ✅ (relocated tables found via still-identical helper-function literal pools)                                                                                                                                                                                                                                                                            | ✅ one dex (721)                                                         | Own relocated species table (~930 species, `SpeciesNamesGaia.kt`).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | **Pokémon Radical Red** v4.1              | ASM hack on FireRed rev 0                                                                                  | ✅                    | ⚠️ touch battle input unverified (reworked UI)                                                                                                                                                                                                                                                                                                                                                  | ✅ own names (`ItemNamesRadicalRed.kt`) + descriptions (its `gItems`, from the ROM) + icons | ⚠️ untested (inherits rev-0 addresses)                             | ✅ own icon tables (`gMonIconTable` 0x097FE6CC, item icons 0x093C8100)                                                                                                                                                                                                                                                                                    | ✅ Kanto + National (1025)                                               | Everything from its own ROM by `scripts/gen_cfru_tables.py`: `gSpeciesNames` (its own ids, to 1349 - not National Dex numbers), long move names + `gBattleMoves`, `gItems` (by `.itemId`), `gBaseStats` types. CFRU repoints FireRed 1.0's literal pools, so each table is the word retail rev 0 loads at the same offset. Fixture `radical_red_1636`: a later save with Gen 7-9 species and items.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | **Pokémon Odyssey** v4.1.1                | ASM hack on FireRed rev 0                                                                                  | ✅                    | ⚠️ untested guess                                                                                                                                                                                                                                                                                                                                                                               | ✅                                        | ⚠️ untested guess                                                  | ⚠️ untested guess                                                                                                                                                                                                                                                                                                                                        | ✅ Talrega + National (409)                                              | Basic connectivity only so far — inherits rev-0 addresses unchanged, no custom species/item tables built yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -255,38 +258,50 @@ working · — = not attempted.
 | **Pokémon Quetzal** Spanish Alpha 9 v0 | the same engine rebuilt with Spanish dialogue / descriptions / dex text (sha1 `fe346b5b…`) | ✅ English's RAM (`quetzal_es`: six Lv42s) | ✅ scripted wild battle captured headless (`quetzal_es_battle`); its handlers 0x24 before English's | ✅ (3403 Master Balls - the save's own) | ✅ as English | ✅ mon + item icons (its own addresses) | ✅ "POKéMON Semilla", metric | `NATIVE_QUETZAL_ES`: ROM tables mapped from English's through the literal pools (`port_retail.py`'s matching). Quetzal - both releases - carries English, Spanish, Latin American Spanish and Portuguese names and picks them per kind with its own IDIOMA options (START > OPCIONES > TEXTO), kept in SaveBlock2 (+0x2E0..+0x2E2, +0x2F4): `readQuetzalNames`, `QuetzalNamesGen.kt` (`gen_quetzal_tables.py --languages`). Portuguese isn't generated (glyphs past the Western charmap): English there. Money goes past 999,999 (`maxMoney` 9,999,999). |
 | **Pokémon Quetzal** Alpha 9 v1, English / Spanish | Alpha 9 v0 rebuilt (sha1 `c108cec7…` / `ff008b70…`): every ROM table moved, v0's RAM | ✅ v0's (`quetzal_v1` / `quetzal_es_v1`: the v0 saves, which v1 loads unchanged) | ✅ scripted wild battles (`quetzal_v1_battle` / `quetzal_es_v1_battle`); its handlers read in each menu, the one-press picks checked (v0's cursors) | ✅ a new record, BAG4 (`Bag4Layout`): v1 rewrites v0's BAG3 into it on load | ✅ as v0 | ✅ mon + item icons (its own addresses) | ✅ as v0 | `NATIVE_QUETZAL_V1` / `_ES_V1`. Every table checked equal to v0's, entry for entry with pointers followed (`gen_quetzal_tables.py --v1`, `QuetzalV1Test`); its only data changes are one move's PP and the Latin American names of Johto's key items (Portuguese in v0, `QuetzalV1Gen.kt`). See below. |
 | **Pokémon Quetzal** Alpha 0.8.4, English / Spanish, + Moemon Hotfix builds | the release before Alpha 9 (Hoenn only, 34 map groups); Moemon = the same code with other pictures | ✅ Alpha 9's RAM for the party (`quetzal_084` & co.: Spanish Alpha 9's save, six Lv42s), its own gMain / save pointers | ✅ scripted wild battle captured headless in each (`*_084_battle`); cursors, handlers and the switch checked headless | ✅ vanilla gBagPockets (11 pockets) - the Alpha 9 save's bag is misread by the game itself, our decode matches its bag screen | ✅ Emerald's Hoenn map | ✅ mon + item icons | ✅ caught = seen level 2+ (SEEN 466 / OWN 347, as its dex) | `NATIVE_QUETZAL_V084*`: RAM and ROM through Alpha 9's literal pools, checked across three captures each; tables shared with Alpha 9 by id (`gen_quetzal_tables.py --v084` checks them) but 16 moves. The Moemon battle fixtures have their sprites zeroed. |
-| **Pokémon Amethyst** v1.3.0, v1.4.1        | FireRed-based (BPRE), no source available                                                                  | ✅                    | ✅ battle mons (rev 0's RAM), foe party, touch controls (2-column party grid) - headless wild battle (`amethyst_battle`) | ✅ id/qty/pocket + real names             | ✅ (untested beyond one location)                                  | ✅ mon + item icons (visually confirmed)                                                                                                                                                                                                                                                                                                                 | ✅ own dex (390) + National (690)                                        | The easy case: kept vanilla FireRed's RAM layout entirely unchanged (`NATIVE_AMETHYST` needed zero RAM address changes, unlike the Emerald-based hacks) — only species/items and the icon-graphics ROM tables are renumbered/relocated. Species/item name tables extracted **directly from the ROM's own name strings** (`SpeciesNamesAmethyst.kt`/`ItemNamesAmethyst.kt`, same anchor-and-walk technique `gen_unbound_data.py` uses for Unbound): species 1-251 is vanilla National Dex order, 252-~411 is vanilla FireRed's own _internal_ (non-dex) Gen 3 order unchanged, and Amethyst's own Gen 4-8 additions are appended past that non-sequentially (up to id 1267). Icon tables found via Gaia's literal-pool technique — `GetMonIconTiles`/`GetItemIconGfxPtr` are still byte-identical CODE at their exact vanilla rev-0 addresses (the latter's address itself obtained by building the pinned pokefirered commit unpatched and reading its own symbol table, not guessed), just pointing at relocated DATA; both decoded end-to-end into real, recognizable icons (a Tepig, a Potion bottle) as verification, not left to a plausible-looking address alone. `gMonIconPaletteIndices` moved too (0x09C01408; the vanilla table first used was right for Tepig, wrong for 757 species). v1.4.1 (`NATIVE_AMETHYST_V1_4_1`) keeps the RAM (a v1.3.0 save loads, `amethyst_v141` fixture) and vanilla code; its own data moved (literal pools), and 26 Hisuian forms inserted at species 1234 renumber everything after, so it has its own names (`scripts/gen_amethyst_tables.py`, keyed by item slot - the records' itemId field is stale in a few), gender ratios and area data (`GuideId.AMETHYST_V141`), picked by `amethystV141`. |
+| **Pokémon Amethyst** v1.3.0, v1.4.1, v1.4.3| FireRed-based (BPRE), no source available                                                                  | ✅                    | ✅ battle mons (rev 0's RAM), foe party, touch controls (2-column party grid) - headless wild battle (`amethyst_battle`) | ✅ id/qty/pocket + real names             | ✅ (untested beyond one location)                                  | ✅ mon + item icons (visually confirmed)                                                                                                                                                                                                                                                                                                                 | ✅ own dex (390) + National (690)                                        | v1.4.3 (2026-11-24) is v1.4.1 again: its RAM, names and most tables (the v1.3.0 save loads, `amethyst_v143`), with its trainers, abilities, battle moves and the object graphics table moved (`gen_amethyst_tables.py` checks the names; FREE FLIGHT has its own record only because CFRU hooked the function after MapGridGetMetatileBehaviorAt, inside the CRC window). The easy case: kept vanilla FireRed's RAM layout entirely unchanged (`NATIVE_AMETHYST` needed zero RAM address changes, unlike the Emerald-based hacks) — only species/items and the icon-graphics ROM tables are renumbered/relocated. Species/item name tables extracted **directly from the ROM's own name strings** (`SpeciesNamesAmethyst.kt`/`ItemNamesAmethyst.kt`, same anchor-and-walk technique `gen_unbound_data.py` uses for Unbound): species 1-251 is vanilla National Dex order, 252-~411 is vanilla FireRed's own _internal_ (non-dex) Gen 3 order unchanged, and Amethyst's own Gen 4-8 additions are appended past that non-sequentially (up to id 1267). Icon tables found via Gaia's literal-pool technique — `GetMonIconTiles`/`GetItemIconGfxPtr` are still byte-identical CODE at their exact vanilla rev-0 addresses (the latter's address itself obtained by building the pinned pokefirered commit unpatched and reading its own symbol table, not guessed), just pointing at relocated DATA; both decoded end-to-end into real, recognizable icons (a Tepig, a Potion bottle) as verification, not left to a plausible-looking address alone. `gMonIconPaletteIndices` moved too (0x09C01408; the vanilla table first used was right for Tepig, wrong for 757 species). v1.4.1 (`NATIVE_AMETHYST_V1_4_1`) keeps the RAM (a v1.3.0 save loads, `amethyst_v141` fixture) and vanilla code; its own data moved (literal pools), and 26 Hisuian forms inserted at species 1234 renumber everything after, so it has its own names (`scripts/gen_amethyst_tables.py`, keyed by item slot - the records' itemId field is stale in a few), gender ratios and area data (`GuideId.AMETHYST_V141`), picked by `amethystV141`. |
 | **Pokémon Orange Islands** (Beta 5.7 + an unversioned build) | FireRed-based (BPRE rev 0, **16 MB**), retail rev 0 edited in place, no source | ✅ (`orange_islands`) | ✅ scripted wild battle captured headless (`orange_islands_battle`, its CRYSTAL ONIX); retail rev 0's handlers byte for byte, touch input | ✅ | ✅ its Orange Archipelago over FireRed's four screens, from the ROM (`RomRegionMap`) | ✅ retail rev 0's tables | ✅ retail rev 0's tables, edited (`POKEDEX_ORANGE_ISLANDS`) | `NATIVE_ORANGE_ISLANDS`, `GameKind.ORANGE_ISLANDS`. 16 MB like retail, so detect() hashes small BPRE ROMs once too. Its own names, a 24th type CRYSTL (23) with its chart rows, rebalanced moves / base stats: `scripts/gen_orange_islands_tables.py`. The two builds differ in 80 bytes (a line of dialogue and a warp). No CARD: its trainer card is its own art (Ash, four badges). |
 | **Pokémon Ultra Violet** v1.22 | FireRed-based (rev 0 code under its own game code **PUVV**, **16 MB**), retail rev 0 edited in place, no source | ✅ (`ultra_violet`) | ✅ scripted wild battle captured headless (`ultra_violet_battle`, a PIDGEY); retail rev 0's handlers, touch input, POKéMON switch (rev 0's party-menu code and RAM unchanged, as in Orange Islands) | ✅ | ✅ FireRed's map byte for byte, a few sections renamed (CATACOMBS, DREAD MOUNTAIN, ...) | ✅ FireRed's tables | ✅ retail rev 0's tables (`POKEDEX_ULTRA_VIOLET`) | `NATIVE_ULTRA_VIOLET`, runs as `GameKind.FIRERED` with `ActiveTables.fireRedHack` (a `HackText`) laying its few renames over the shared tables (`UltraVioletGen.kt` from `scripts/gen_ultra_violet_tables.py`, a diff against retail rev 0: WHITE BALL, LAND DEED, a WATER / DRAGON GYARADOS). Detected by hash on its own code (`TelemetrySampler.HACK_GAME_CODES`, which the library, INFO, the fanfare and the region-map FF watch treat as FireRed). No CARD. |
 | **Pokémon FireRed Rocket Edition** | FireRed-based (**BPRE** rev 0, **16 MB**), retail rev 0 edited in place, no source | ✅ (`rocket_edition`: retail FireRed's save boots in it) | ✅ scripted wild battle (`rocket_edition_battle`, SNORLAX Lv100); retail rev 0's handlers, one-press picks (cursors written + A, checked headless), POKéMON switch | ✅ | ✅ FireRed's map byte for byte | ✅ its own NEXT BOSS (ARIANA holds Viridian's badge), its maps' areas | ✅ rev 0's tables, its ability names moved (`POKEDEX_ROCKET_EDITION`) | `NATIVE_ROCKET_EDITION`, `GameKind.FIRERED` with `ActiveTables.fireRedHack` (`RocketEditionGen.kt` from `scripts/gen_firered_hack_tables.py`): its mixed-case text whole (`ownCase`), moves 355..486 (repointed gMoveNames / gBattleMoves), a FAIRY type 23 and its chart. Detected by hash in the small-BPRE check. No CARD. |
+| **Pokémon Clover** v1.3.3 | FireRed 1.0 edited in place (**16 MB**, poclo.net's BPS over FireRed rev 0, sha1 `7eca3ef1…`) under an Emerald header (**BPEE**, title POKEMON EMER; its GF ROM header still says "pokemon red version": `isFireRedUnderEmeraldHeader`) | ✅ (`clover`: retail FireRed's save boots in it; Clover keeps its bag elsewhere, so the boot zeroes the pockets and gives items with the game's own additem) | ✅ scripted wild battle (`clover_battle`); one-press picks checked headless (a written cell + A) | ✅ | ✅ its own region from the ROM (`RomRegionMap`, let through by that GF header) | ◐ HERE only (`GuideClover.kt`, its own gWildMonHeaders 0x082CD614) | ✅ rev 0's tables rewritten in place, its ability names at 0x0893A1C0 (`POKEDEX_CLOVER`) | `NATIVE_CLOVER`, `GameKind.FIRERED` with `ActiveTables.fireRedHack` (`CloverGen.kt` from `gen_firered_hack_tables.py clover`: its fakemon in FireRed's slots with their growth rates, moves to 719, FAIRY 23). Detected by hash in the small-BPEE check (`fireRedEngine` set by hand). Anything keyed on the header's code sees Emerald: SMART FF's region map watch and the level-up fanfare check the GF header; the field items / PC / FLY are off. EXPAND exact. No CARD, no POKéMON switch. |
+| **Pokémon Elysium (Part A)** / **Elysium (Part B)** v2.5.0 | FireRed 1.0 edited in place (**BPRE** rev 0, **16 MB** each; Hackdex's two BPS patches over FireRed rev 0, sha1 `d2440fd6…` / `71bf4017…`) | ✅ (`elysium_a`: a new game played headless, as Part A deletes retail FireRed's save - givemon / additem / setflag 0x828 through rev 0's ScriptContext_SetupScript; `elysium_b`: retail FireRed's save, which Part B keeps and starts its finale team on) | ✅ scripted wild battles (`elysium_a_battle`, `elysium_b_battle`); one-press picks checked headless | ✅ | ✅ its own regions from the ROM (`RomRegionMap`) | ◐ HERE only (`GuideElysium.kt`; trainer 414 is HUNTER: the tables' probe) | ✅ Part A rev 0's tables in place; Part B's repointed (`POKEDEX_ELYSIUM_B`) | `NATIVE_ELYSIUM_A` / `_B`, `GameKind.FIRERED` with `ActiveTables.fireRedHack` (`ElysiumGen.kt` from `gen_firered_hack_tables.py elysium`, a table set per part: moves to 454, FAIRY in FireRed's type 9, growth rates for every species). Detected by hash in the small-BPRE check. EXPAND exact on both; Part B's people graphics table is at an odd address, so no far-off people there. No CARD, no POKéMON switch. |
+| **Pokémon Crystal Advance Redux** (22-11-25 build) | FireRed 1.0 edited in place (**BPRE** rev 0, **32 MB**, sha1 `9e825608…`), no version in the game | ✅ (`crystal_advance_redux`: a new game played headless, as the save on disk is another build's; rev 0's RAM) | ✅ battle mons, one-press picks (`crystal_advance_redux_battle`) | ✅ | ◐ the place's name only: its region map isn't FireRed 1.0's code any more (`RomRegionMap` finds none) | ✅ its own icon tables (their pool words) | — (753 species past FireRed's dex flag bytes) | `NATIVE_CRYSTAL_ADVANCE_REDUX`, `CrystalAdvanceReduxGen.kt` (`gen_firered_hack_tables.py crystal_advance_redux`: species to 753, moves to 511, FAIRY 23, mixed case). EXPAND exact (its object graphics table repointed). Field items / FLY / PC left off until checked there. |
 | **Pokémon Ash Gray** v4.5.3, Fork Bug Fix v1.0 | FireRed-based (**BPRE** rev 0, **16 MB**), retail rev 0 edited in place, no source | ✅ (`ash_gray`, `ash_gray_fork`: retail FireRed's save) | ✅ scripted wild battles (`*_battle`), as Rocket Edition | ✅ | ✅ its own Kanto and Orange Islands (`RomRegionMap`, `ownRegionMap`) | ✅ NEXT BOSS for the badges won in battle, its own gWildMonHeaders / gMapGroups | ✅ rev 0's tables | `NATIVE_ASH_GRAY` (both builds), `GameKind.FIRERED` with `ActiveTables.fireRedHack` (`AshGrayGen.kt`): a few species slots, 25 moves, key items, the Orange Islands' sections, gender ratios, ELECTRIC on GROUND at half. No CARD. |
 | **Pokémon Ghost Grey** v1.0.1, v1.0.2, v1.0.4 | FireRed-based (**BPRE** rev 0, **32 MB**, JoeyZeed), retail rev 0 edited in place with HexManiacAdvance (not CFRU), no source | ✅ (`ghost_grey`, `ghost_grey_v102`, `ghost_grey_v101`: a 1.0.3 save from its Discord loads in all three) | ✅ scripted wild battles (`ghost_grey_battle`, `ghost_grey_v101_battle`, GREAVARD Lv30); rev 0's handlers, one-press picks and the POKéMON switch (checked headless on both) | ✅ | ✅ its own grey Kanto (`RomRegionMap`, `ownRegionMap`) | ✅ NEXT BOSS for its seven badges, its own gWildMonHeaders (0x09300100) | ✅ Rocket Edition's layout (`POKEDEX_GHOST_GREY`) | `NATIVE_GHOST_GREY` (v1.0.2, v1.0.4) / `NATIVE_GHOST_GREY_V1_0_1`, `GameKind.FIRERED` with `ActiveTables.fireRedHack` (`GhostGreyGen.kt` from `scripts/gen_firered_hack_tables.py ghost_grey`): its ghosts in FireRed's 411 species slots, Rocket Edition's repointed moves / FAIRY / ability names, GHOST on GHOST 1.2x; v1.0.1 differs in PURIFY's type only. Detected by hash in the big-BPRE check (`fireRedHackConfig`). No CARD; party / bag in FireRed's look. |
 | **Pokémon Let's Go Pikachu / Eevee** (English translation, each with a Translation Only build) | FireRed-based (**BPRE** rev 0, **32 MB**, Kevin Pokefan), retail rev 0 edited in place (not CFRU), no source, no version in the game | ✅ (`lets_go_pikachu`, `lets_go_eevee`: retail FireRed's save is "deleted" by it, so a new game played headless, which loads in all four) | ✅ scripted wild battles (`lets_go_*_battle`, WOOLOO Lv5); rev 0's handlers, one-press picks (written cursors + A) and the POKéMON switch on its two-column party grid (`runningLetsGo`), checked headless | ✅ | ✅ FireRed's Kanto | ✅ FireRed's NEXT BOSS (its badge scripts are FireRed's: 414-420, 350, the League), its own teams; HERE from each version's gWildMonHeaders, its maps' areas (`GuideAreasLetsGoGen.kt`) | ✅ 987 species: FireRed's dex shapes repointed past 16 MB, its own numbers to 855, the flags in EWRAM (0x0203C0C8 seen / 0x0203C133 caught, `DexFlagBlock.FIXED`; `POKEDEX_LETS_GO`) | `NATIVE_LETS_GO_PIKACHU` / `NATIVE_LETS_GO_EEVEE` (each with its Translation Only build: three moves' battle data apart), `GameKind.FIRERED` with `ActiveTables.fireRedHack` (`LetsGoGen.kt` from `scripts/gen_firered_hack_tables.py lets_go`): Rocket Edition's repointed moves (to 510) / FAIRY / ability names, the species grown to 987 ids (newer ones in FireRed's Hoenn slots and past EGG 412, regional forms their own ids), with their gender ratios and growth rates; the icon table / palette indices / gMonPaletteTable repointed in its config. Pikachu / Eevee differ in their exclusives (species, moves 510, gWildMonHeaders). Its wild Pokémon walk in the grass. Detected by hash in the big-BPRE check. No CARD; its party menu is CFRU's in its own blues (RomArt's `LGO_*`: `partylg/`, its grid `partybg/letsgo_tile.png`, the Spanish original's status icons), the bag FireRed's. |
 | **Pokémon Prism** v0.95 build 254 (Hotfix 5) | Crystal-engine hack (GBC, 2 MB, RainbowDevs: Naljo and Rijon), no source or symbols (sha1 `75207669…`) | ✅ Crystal's struct, its own 254 species ids (`prism`: a new game played headless) | ⚠️ both battlers (`prism_battle`), LEADER JOSIAH's two (`prism_trainer`, started through its own script code); touch controls on Crystal's 2D menu (a move and RUN checked headless) | ✅ its bigger pockets (40 items, 25 balls, 50 key items) and a bit per TM / HM | ✅ its own 113 landmarks and 450 maps from the ROM, its six town maps (`Gen2Art`); no player head (six models) | ✅ its own per-species icons (LZ, 8 OBJ palettes) | ✅ its own list of 253 in its order, pages and pictures read through its text engine (`PrismDexTest`) | `GEN2_PRISM`, `GameKind.PRISM`. Tables from `scripts/gen_gen2_tables.py prism`. See below. |
 | **Sword and Shield Ultimate Plus** v1.2.1.2 (+ Casual / Performance patches) | FireRed-based CFRU hack (BPRE rev 0, **32 MB**), no source | ✅ (`sword_shield_up`) | ✅ scripted wild battle captured headless (`sword_shield_up_battle`, a WOOLOO); rev 0's battle RAM and stored handler addresses, touch input (no POKéMON switch: unverified party menu) | ✅ | ✅ Galar from the ROM (`RomRegionMap`; FireRed's Sevii screens, junk in its tiles, dropped) | ✅ its own (CFRU tables via FireRed's literal pools) | ✅ one national dex 1-898 (`POKEDEX_SWORD_SHIELD`, Unbound's CFRU flags) | `NATIVE_SWORD_SHIELD`, `GameKind.SWORD_SHIELD`. Names / types / moves / items / gender / map names: `scripts/gen_cfru_tables.py sword_shield` (13-byte move names, no long-name table). Party menu rebuilt from the ROM (CFRU's tiles in its own palette: `partyswsh/`, `partybg/swsh_tile.png`), bag sampled headless (`SwordShieldBag`). Its Casual / Performance / Casual and Performance patches (sha1 daa2f899… / 4858cc3d… / 932323d1…) share every table and the RAM: the base save and a battle decode in each (`sword_shield_up_casual*`, `_performance*`). No CARD. |
 | **Pokémon GS Chronicles** v2.7.6 | FireRed-based CFRU hack (BPRE rev 0, **32 MB**, Ruki Studios), no source | ✅ (`gs_chronicles`, `gs_chronicles_swapped`: a new game played headless - retail FireRed's save is "deleted" by it) | ✅ scripted wild battle captured headless (`gs_chronicles_battle`, a SENTRET; its script at 0x0203F400, the hack uses 0x0203FF00); rev 0's battle RAM and handlers, FireRed's cursors (one-press picks), the POKéMON switch on CFRU's grid - each checked headless | ✅ | ✅ Johto and Kanto from the ROM (`RomRegionMap`; its other two screens are FireRed's Sevii tilemaps in its tiles, dropped). Johto's boxes match the map; Kanto's are the hack's own (they don't line up with its towns) | ✅ its own (CFRU tables via FireRed's literal pools; Odyssey's status icons) | ✅ its 501-entry Johto list (`POKEDEX_GS_CHRONICLES`, CFRU's flags), NATIONAL once FireRed's unlock byte is set | `NATIVE_GS_CHRONICLES`, `GameKind.GS_CHRONICLES`. Names / types / moves / items / gender / map names: `scripts/gen_cfru_tables.py gs_chronicles` (17-byte move names; gItems keyed by slot - its `.itemId` is often a copied 374). Party menu: CFRU's shared slots and grid from the ROM (`partycfru/`), bag sampled headless (`GsChroniclesBag`). Species are DPE's ids, so without its own config it reads SURE as Unbound (BestEffortTest's siblings). No CARD (its trainer card is its own art). |
+| **Pokémon Rhythm** v1.4.0, v1.6.0 | FireRed-based CFRU hack (BPRE rev 0, **32 MB**, Hackdex's xdelta over FireRed rev 0, sha1 `b0d6b913…`) | ✅ (`rhythm`: a new game played headless, as it deletes retail FireRed's save; party / items through rev 0's ScriptContext_SetupScript, the script at 0x0203F400) | ✅ scripted wild battle (`rhythm_battle`); one-press picks (a written cell + A, headless) | ✅ | ✅ Vedeo from the ROM (`RomRegionMap`) | — | — | `NATIVE_RHYTHM`, `GameKind.RHYTHM`. Names / types / moves / items / gender / map names: `scripts/gen_cfru_tables.py rhythm` (its 17-byte long move names fall a slot behind past move 700, so the 13-byte gMoveNames, which agree with gBattleMoves, to 895). Icon tables through FireRed 1.0's literal pools. No DEX, GUIDE, CARD, switch, field items or EXPAND yet. v1.6.0 (sha1 `6df2b5dc…`): v1.4.0's RAM and save (after a random login reward), its moves moved (the same literal-pool slots), a few form slots reused: its own species names / types / gender ratios (`rhythmV160`); a written move cell + A spent that move's PP headless. |
+| **Pokémon Oops All Eevees!** v1.3.2 Alpha | FireRed-based CFRU hack with DPE (BPRE rev 0, **32 MB**, the author's BPS over FireRed rev 0, sha1 `4234507f…`) | ✅ (`oops_all_eevees`: a new game played headless, as it deletes retail FireRed's save; party / items through rev 0's ScriptContext_SetupScript, the script at 0x0203F400) | ✅ scripted wild battle (`oops_all_eevees_battle`); one-press picks (a written cell + A, headless) | ✅ | ✅ Kanto from the ROM (`RomRegionMap`) | — | — | `NATIVE_OOPS_ALL_EEVEES`, `GameKind.OOPS_ALL_EEVEES`. Names / types / moves / items / gender / map names: `scripts/gen_cfru_tables.py oops_all_eevees` (gItems keyed by slot: GAY SCARF's .itemId is TRANS SCARF's slot). Icon tables through FireRed 1.0's literal pools. No DEX, GUIDE, CARD, switch, field items or EXPAND yet. |
+| **Pokémon Ceruleum** v1.1.1 | Emerald-based (BPEE, **32 MB**), selenol's closed build on pokeemerald-expansion 1.13.2 (its RHHEXP block), gcc, no source (the PokeCommunity thread's xdelta over Emerald, sha1 `2b0b6086…`) | ✅ (`ceruleum`: a new game played headless, its party / bag given through the game's own createmon / additem, then saved in game) - expansion's encrypted 100-byte mon | ✅ scripted wild battle (`ceruleum_battle`), its 0x68-byte BattlePokemon; the five handlers read live (the target one in a double battle), one-press picks and the POKéMON switch (a two-column grid) checked headless | ✅ Emerald's five pockets | ◐ its own section names (COUNCIL HQ ...), no picture yet | ✅ mon + item icons (gSpeciesInfo / gItemsInfo) | — | `NATIVE_CERULEUM`, `GameKind.CERULEUM`; tables from `gen_expansion_tables.py ceruleum`, RAM by literal-pool reference counts against an expansion 1.13.2 build of the tag (`nm`, `offsetof` for the structs), every address then checked live. No DEX, GUIDE, EXPAND, field reads, field items, FLY or card yet. Its other v1.1.1 build (sha1 `1e27af00…`, `NATIVE_CERULEUM_ALT`): the same RAM and battle handlers, its data 0x30 lower and code past 0x081E0000 0x1C lower (its ScriptContext_SetupScript 0x081E284D); every table equal (`same_as`), the save, a battle and a written move cell + A checked headless. |
+| **Pokémon RecordKeepers** v1.2.1 | Emerald-based (BPEE, **32 MB**), Eventide Devs' roguelike on a newer pokeemerald-expansion (its PRET x RHH splash; no RHHEXP block or GF ROM header), gcc, no source (the Hackdex patch over Emerald, sha1 `8df1c972…`) | ✅ (`recordkeepers`: a new game played headless, as it deletes retail Emerald's save; its party / bag given through the game's own createmon / additem, then saved through its own START menu) - expansion's encrypted 100-byte mon | ◐ scripted wild battle (`recordkeepers_battle`), its 0x6C-byte BattlePokemon; its battle screen is its own (the moves at once, L / R switch battlers), so no battle input; gBattleStruct not mapped (no NEXT pill) | ✅ Emerald's five pockets (one slot each in this game) | ◐ Emerald's section names, no picture | ✅ mon icons (each species its own palette, as in SoulGold) + item icons | — | `NATIVE_RECORDKEEPERS`, `GameKind.RECORDKEEPERS`; every table found by its contents (`gen_expansion_tables.py recordkeepers`: species, items, moves, its own type chart - 1.5x super effective, 0.25x for the games' immunities - and map sections), RAM by literal-pool reference counts near an expansion 1.13.2 build's, then checked in dumps. No DEX, GUIDE, EXPAND, field reads, field items, FLY or card yet. |
+| **Pokémon Generation 3 Evolved** v1.0.17, v1.0.22, v1.0.26 | FireRed-based (BPRE, **32 MB**), pokeemerald-expansion 1.16.3's FireRed build (its RHHEXP block), gcc, no source (the author's BPS over FireRed 1.0; sha1 `558de090…` / `35dd71e1…` / `26d9feea…`: one RAM, the ROM tables moved a little each build) | ✅ (`gen3_evolved`: retail FireRed's save reads as erased, so a new game played headless in v1.0.22, its party / bag given through the game's own createmon / additem / setflag, then saved in game; it loads in v1.0.17 too) - expansion's encrypted 100-byte mon in gParties; the hack grew the player's name to 12 letters, which moved SaveBlock2's gender / key (+0x0D / +0xB0) and SaveBlock1's flags | ✅ scripted wild battles in both builds (`gen3_evolved_battle`, `gen3_evolved_v1_0_17_battle`), its 0x8C-byte BattlePokemon; four handlers read live, one-press picks and the POKéMON switch (FireRed's list) checked headless | ✅ seven pockets (Items, Medicine, Berries, TMs & HMs, Poké Balls, Power Ups, Key Items), quantities XOR the key | ◐ its section names (Emerald's ids, then Kanto's from 0x58: Pallet Town 0x59), no picture yet | ✅ mon + item icons (gSpeciesInfo / gItemsInfo) | — | `NATIVE_GEN3_EVOLVED`, `GameKind.GEN3_EVOLVED`; tables from `gen_expansion_tables.py gen3_evolved` (v1.0.17's checked equal), RAM from a plain FireRed build of the expansion 1.16.3 tag: its functions matched into the hack code for code (literal-pool words and BL offsets masked), each matched function's pool words paired with the reference's, then every address checked live; struct sizes by `offsetof` on the tag's headers, SaveBlock offsets from the hack's GF ROM header and its dumps (the longer name moved them). No GUIDE, DEX, EXPAND, field reads or FLY yet. |
 | **Pokémon Recharged Yellow** v1.8.0, v1.9.0, v1.9.4, v1.9.7 | FireRed-based (BPRE rev 0, **16 MB**), a full pokefirered rebuild with modern gcc, no source | ✅ (`recharged_yellow_v180` / `_v190` / `_v194` / `recharged_yellow`: the one v1.8.0 save, which every release loads) | ✅ scripted wild (`*_battle`), trainer (`recharged_yellow_trainer`, BROCK) and double battles captured headless; each release's own five handlers read live in their menus, touch input + the POKéMON switch (gPartyMenu per release) | ✅ 6 pockets (a Medicine pocket folded into Items), plain quantities - no encryption key | ✅ FireRed's map sections under its own names, FireRed's region map art rebuilt from its own ROM | ✅ mon + item icons (the GF ROM header's icon tables; item icons by MASTER BALL's {tiles, palette} pair) | ✅ Kanto (151) + National, 14-byte categories, its POKéDEX's Seen 58 / Own 31 | `NATIVE_RECHARGED_YELLOW_V1_8_0` .. `_V1_9_7`, `GameKind.RECHARGED_YELLOW`. Nothing is at a retail address: RAM from headless captures (party / count / save blocks / gMain / map header / objects / bag / battle block, each a literal-pool word, reference counts in the config's comment), ROM tables from the GF ROM header at 0x08000100 and by content. v1.9.x moved EWRAM past 0x02005000 up 8 bytes and v1.9.7 the save-block pointers up 0x1C; the battle block and gMain stayed. FireRed's species / move ids, types, gender ratios, growth rates and type chart (the generator checks them by hash); its own names (title-cased moves and items, 409 item slots: Mints, Bottle Caps, LINKING CORD, DexNav, ...), `scripts/gen_recharged_yellow_tables.py`. CARD: FireRed's art under its own card code - its player pictures and font (`RY_*`), its strings and Emerald-style placement, plain game stats, stars for the HALL OF FAME / its 37 achievements / Kanto / 1-248 + 252-384, six Pokémon icons on the back (`TRAINER_CARD_RECHARGED_YELLOW_*`; v1.9's red is lighter: `CardStyle.RECHARGED_YELLOW_V1_9`). |
 | **Super Mariomon** v1.2.1, v1.2.2, v1.3, v1.5.1-Anniversary, v1.5.2-Anniversary | Emerald-based (BPEE, 32 MB), Too Many Productions' Mario hack on an old pokeemerald-expansion (agbcc, struct BaseStats 0x24 bytes, no RHHEXP header), no source | ✅ vanilla 100-byte struct, its species from 906 | ✅ scripted wild GOOMBA in every release (`mariomon_*_battle`), the five handlers read in each menu, a SHIFT for monToSwitchIntoId; touch controls (2-column grid) | ✅ v1.5: 6 pockets (a Medicine pocket at the end of SaveBlock1), v1.3 and before Emerald's 5 | ✅ its own world map (`MM_REGION_*`), cursor grid, MARIO's head | ✅ mon + item icons (vanilla-shaped tables) | ✅ the WORLD dex (152 / 151 entries), checked against its TATTLEDEX | Two RAM layouts (v1.5.x / v1.2.1-v1.3) and two table sets; the v1.5.1 save loads in v1.5.2, and in v1.3 / v1.2.x once cut to their SaveBlock1 size (`scripts/trim_save_block1.py`). Tables: `scripts/gen_mariomon_tables.py`. No CARD (its MARIO card is its own art). |
 | **Pokémon Recharged Emerald** v2.2.5, v2.2.8, Rebalanced v2.2.8 | Emerald-based (BPEE, **16 MB**), a full pokeemerald rebuild with modern gcc by Recharged Yellow's author, no source | ✅ (`recharged_emerald_v225` / `recharged_emerald` / `recharged_emerald_rebalanced`: the user's retail Emerald save rewritten into its save layout by `scripts/convert_save_recharged_emerald.py`) | ✅ scripted wild battles (`*_battle`) captured headless; each build's five handlers read live in their menus, the one-press picks and the POKéMON switch checked on each | ✅ 6 pockets (a Medicine pocket folded into Items), Emerald's encryption key | ✅ Emerald's map sections, boxes and cursor grid under its own redrawn Hoenn and player heads (`regionmap/recharged_emerald.png`, `player_*_re`, from its ROM by RomArt) | ✅ mon + item icons (the GF ROM header's icon tables; item icons by MASTER BALL's {tiles, palette} pair) | ✅ Hoenn (202) + National, Emerald's entry shape in its casing, SEEN 108 / OWN 28 on the converted save | `NATIVE_RECHARGED_EMERALD_V2_2_5` / `_V2_2_8` / `_REBALANCED_V2_2_8`, `GameKind.EMERALD` with `ActiveTables.emeraldHack`. See "Pokémon Recharged Emerald" below. |
 | **Pokémon Modern Emerald** v3.6 | Emerald-based (BPEE, 32 MB), resetes12's public pokeemerald fork (tag `Release3.6`) built with `make modern` | ✅ (`modern_emerald`: a new game played headless, six given through its own `givemon`, saved in the moving truck) | ✅ a scripted wild battle (`modern_emerald_battle`); the five handlers read live in their menus, the one-press picks and the POKéMON switch checked | ✅ Emerald's five pockets (Items holds 90), the key at SaveBlock2 +0xBC | ◐ Emerald's map sections; its picture not checked | ✅ mon + item icons (its own tables, by their neighbours' bytes) | — | `NATIVE_MODERN_EMERALD`, `GameKind.EMERALD` with `ActiveTables.emeraldHack` per save (`ModernEmerald`). See "Pokémon Modern Emerald" below. |
-| **Pokémon Epsilon Emerald** v1.0.0 | Emerald-based (BPEE, 32 MB, title "EPSILON EMER"), pokemerrp's closed demake of the 3DS Hoenn remakes: a gcc pokeemerald on Emerald's species and item ids with an older pokeemerald-expansion battle engine | ✅ (`epsilon_emerald`: retail Emerald's save, which it loads as it is) | ✅ a scripted wild battle (`epsilon_emerald_battle`), expansion's 0x60-byte BattlePokemon; the five handlers read live, the one-press picks and the POKéMON switch (Emerald's list) checked headless | ✅ Emerald's five pockets, packed its own way (`PackedBagLayout`: 6-byte entries, TMs a bit each, pockets filtered by each item's own) | ◐ Emerald's map with its five new sections' names; its picture not checked | ✅ mon (a palette per species: gMonPaletteTable) + item icons | ✅ its 440 and 241-entry Hoenn dex from the ROM (`POKEDEX_EPSILON_EMERALD`), TM moves not located | `NATIVE_EPSILON_EMERALD`, `GameKind.EMERALD` with `ActiveTables.emeraldHack` (`hackTextEpsilonEmerald`); GUIDE is HERE only, EXPAND / field reads / WILD ENCOUNTERS / PC / FLY checked headless. See "Pokémon Epsilon Emerald" below. |
+| **Pokémon Epsilon Emerald** v1.0.0, v1.0.3 | Emerald-based (BPEE, 32 MB, title "EPSILON EMER"), pokemerrp's closed demake of the 3DS Hoenn remakes: a gcc pokeemerald on Emerald's species and item ids with an older pokeemerald-expansion battle engine | ✅ (`epsilon_emerald`: retail Emerald's save, which it loads as it is) | ✅ a scripted wild battle (`epsilon_emerald_battle`), expansion's 0x60-byte BattlePokemon; the five handlers read live, the one-press picks and the POKéMON switch (Emerald's list) checked headless | ✅ Emerald's five pockets, packed its own way (`PackedBagLayout`: 6-byte entries, TMs a bit each, pockets filtered by each item's own) | ◐ Emerald's map with its five new sections' names; its picture not checked | ✅ mon (a palette per species: gMonPaletteTable) + item icons | ✅ its 440 and 241-entry Hoenn dex from the ROM (`POKEDEX_EPSILON_EMERALD`), TM moves not located | `NATIVE_EPSILON_EMERALD`, `GameKind.EMERALD` with `ActiveTables.emeraldHack` (`hackTextEpsilonEmerald`); GUIDE is HERE only, EXPAND / field reads / WILD ENCOUNTERS / PC / FLY checked headless. See "Pokémon Epsilon Emerald" below. |
 | **Pokémon Elite Redux** 2.65.3b, 2.65.4.1b | Emerald-based (BPEE, **32 MB**), its own pokeemerald rebuild (gcc, from Inclement Emerald); its source is public (Elite-Redux/eliteredux-source) but no release is tagged, so everything was mapped from the ROMs | ✅ (`elite_redux`, `elite_redux_v2653`: the one save, from its Discord, loads in both) - a packed plaintext 0x4C-byte party mon, no IVs (all 31; `speedDown` = a 0 Speed IV), the nature stored | ✅ scripted wild and trainer battles (`*_battle`, `*_trainer`: ROXANNE's FOE TEAM, the next foe after a faint), its 0x68-byte BattlePokemon; its own battle menu (no BAG; FIGHT 0, POKéMON 1, RUN 2, INFO 3; moves a column) - one-press picks and the POKéMON switch (a two-column grid) checked headless | ✅ one owned bit per item, no counts (`ItemFlagsBag`), its 8 pockets folded into the app's 5 | ✅ Emerald's Hoenn art and grid (its ROM kept them), its own section names | ✅ mon + item icons (the GF ROM header's) | ✅ one National dex of 1222 by dex number, SaveBlock1's flags (CAUGHT 29 = its title screen) | `NATIVE_ELITE_REDUX_V2_65_4_1B` / `_V2_65_3B`, `GameKind.ELITE_REDUX`; tables from `scripts/gen_elite_redux_tables.py` (2.65.4.1b whole, 2.65.3b's differences). EWRAM past the battle globals is 8 higher in 2.65.4.1b; every ROM table moved. GUIDE: HERE only. EXPAND (its own WIDE rows, exact), the field reads and WILD ENCOUNTERS checked headless; no field items, FLY or card. |
 | **Pokémon Team Rocket Edition: Dragonsden Version** 1.5 | Emerald-based (BPEE, **32 MB**), DragonsdenTV's own closed pokeemerald build (gcc) on an older pokeemerald-expansion (36-byte base stats, vanilla's 44-byte items in expansion's ids, National Dex species to 1395), no source | ✅ (`team_rocket`: the one save, from its Discord) - vanilla's encrypted 100-byte mon, but language + flags share +0x12 (hasSpecies bit 4, isEgg bit 5) and the OT name starts at +0x13; no Mints (nature = PID % 25) | ✅ scripted wild (`team_rocket_battle`) and trainer battles (`team_rocket_trainer*`: BROCK's FOE TEAM, the next foe at gBattleStruct + 0x62), its 0x5C-byte BattlePokemon; the five handlers read live, one-press picks and the POKéMON switch (Emerald's list) checked headless | ✅ 8 pockets folded into the app's 5, Emerald's encryption key | ◐ its own section names (Kanto / Johto drawn with Hoenn tiles: the save is in CELADON CITY); its region maps aren't read | ✅ mon + item icons (the GF ROM header's; sItemIconTable by shape) | — (a regional dex of its own: the summary shows CROBAT as No. 067; the save has no Pokédex yet) | `NATIVE_TEAM_ROCKET`, `GameKind.TEAM_ROCKET`; tables from `scripts/gen_team_rocket_tables.py`. Its setwildbattle takes a second mon's fields; ScriptContext_SetupScript 0x080CEDC5. GUIDE: HERE only (`team_rocket_route`, warped to ROUTE 101). No EXPAND, field reads, field items, FLY or card yet. |
 | **Pokémon Team Rocket Edition 2026** 3.0.9, 3.1 (Spanish) | Emerald-based (BPEE, **32 MB**), pokeemerald-expansion 1.14.4 (its RHHEXP block), closed | ✅ 3.1 (`team_rocket_v3_1`: a new game played headless, its ZUBAT); 3.0.9 mapped from a contributor's save (no fixture) | ✅ 3.1 (`team_rocket_v3_1_battle`: a scripted wild battle through its ScriptContext_SetupScript 0x081A4175; handlers v3.0.9's +0x68) | ✅ eight pockets | ✅ its seven region maps (RomArt's `TR3_*`) | ✅ | ✅ gSpeciesInfo pages | 3.1 is 3.0.9's RAM word for word with its ROM moved: GF header / RHHEXP block pointers, chart / trainers / wild headers by content; every name table equal (`gen_expansion_tables.py team_rocket_v3_1`, `same_as`) |
 | **Pokémon Wishes of Tomorrow** 1.2.6 | Emerald-based (BPEE, **32 MB**), FlatFoot Labs' closed build on pokeemerald-expansion 1.15.3 (its RHHEXP block: 848 moves, 1581 species, 924 items), gcc, no source | ✅ (`wishes`: a new game played headless, randomizer off, its party / bag / Pokédex flags given through the game's own script commands, then saved in game) - expansion's encrypted 100-byte mon (species / moves 11 bits, PP 7, experience 21, held item 10) | ✅ scripted wild and trainer battles (`wishes_battle`, `wishes_trainer*`: GENERAL EDWARDS' six, KENJI's next pick at gBattleStruct + 0xEB; `wishes_mega`: a Mega Evolved TYRANITAR reads as species 926), its 0x88-byte BattlePokemon; the five handlers read live (the target one in a double battle), one-press picks and the POKéMON switch (Emerald's list) checked headless | ✅ Emerald's five pockets | ✅ its own JOKAIM TOWN MAP (`regionmap/wishes.png` rebuilt from the ROM: RomArt's `WSH_REGION_*`, Emerald's kind of 8bpp affine screen with smol art) and cursor grid, its own section names (MUNEN VILLAGE 0xD1 ...); the player's head is Emerald's Brendan / May, as in the game | ✅ mon + item icons (gSpeciesInfo / gItemsInfo, smol item tiles, plain palettes) | ✅ expansion's Hoenn list (214, u32 entries) + National (1025), SaveBlock1+0x359C / +0x361D | `NATIVE_WISHES`, `GameKind.WISHES`; tables from `gen_expansion_tables.py wishes`, RAM by literal-pool reference counts against an expansion 1.15.3 build of the tag (`nm`), every address then checked live. GUIDE: HERE only; its randomizer is followed (`WishesRandomizer`, see below). No EXPAND, field reads, field items, FLY or card yet. |
+| **Pokémon Heart and Soul Legends** M9.16 | Emerald-based (BPEE, 32 MB, sha1 `18624b59…`), Heart and Soul rebuilt on pokeemerald-expansion 1.15.2 (gcc), no source | ✅ (`heart_and_soul_legends`: Heart and Soul v2.0.6's save from the Discord folder, which loads) | — (not read: no battle captured) | ✅ HnS's six pockets | ✅ HnS's Johto + Kanto map (RomArt rebuilds it from this ROM; its grid HnS's byte for byte) | ✅ gSpeciesInfo / gItemsInfo from the GF ROM header | — | `NATIVE_HNS_LEGENDS`, `GameKind.HNS_LEGENDS`, tables `*HnsLegends.kt` (`gen_expansion_tables.py hns_legends`). Its RAM is laid out unlike a plain build of the 1.15.2 tag: ~1,100 of 13,300 functions matched code for code (pool words / BLs masked; the rest compiled differently), their pool words voting each global, then read live. Its script command table isn't in a script context in RAM nor loaded from a pool next to it, so no scripted battle yet. |
 | **Pokémon Dreamstone Mysteries** (no version shown) | Emerald-based (BPEE, **32 MB**), dsmyst's closed Cormoria hack on pokeemerald-expansion **1.11.2** (its debug menu's EXPANSION VERSION: "v1.11.2 Development Build"), gcc | ✅ (`dreamstone`: no save existed, so a new game was played headless and five Pokémon given through its own ScrCmd_createmon) - 1.10's packed encrypted 100-byte mon, Imperium's handling | ✅ scripted wild (`dreamstone_battle`) and trainer battles (`dreamstone_trainer*`: BACKPACKER RONNIE's FOE TEAM, the next foe at gBattleStruct + 0x5B), expansion's 0x60-byte BattlePokemon; the five handlers read live, one-press picks and the POKéMON switch (a two-column grid) checked headless | ✅ 7 pockets (Medicine, Battle Items folded into Items) | ✅ its own Cormoria TOWN MAP (`regionmap/dreamstone.png` rebuilt from the ROM: RomArt's `DSM_REGION_*`, a FireRed-like 4bpp screen) and cursor grid | ✅ mon + item icons (gSpeciesInfo / gItemsInfo) | ✅ its own regional list (315, GOTHITA first; the game titles it HOENN) + National, SaveBlock1's flags | `NATIVE_DREAMSTONE`, `GameKind.DREAMSTONE`; tables from `gen_expansion_tables.py dreamstone` (+ growth rates). pokeemerald-expansion 1.11.2 built plain was the map for the RAM (every global within a few bytes of it, then checked in dumps). GUIDE: NEXT BOSS (the eight badge holders by the badge flag their scripts set, then VICTORY CAPE's five) and HERE. Its gScriptCmdTable's commands run through the ROM's 0x0A000000 mirror. No EXPAND, field reads, field items, FLY, PC or card. |
 | **Pokémon Monomyth** 1.0, 1.1, 1.2 | its own game code on 1.0 (**MONE**, 32 MB; 1.1 and 1.2 are **BPEE**, found by hash with the big BPEE hacks), Team Monomyth's closed game on its own pokeemerald build (gcc: globals in EWRAM behind section anchors, so literal-pool words point near a variable, not at it), the Athanto region | ✅ (`monomyth`: the user's save) - vanilla's 100-byte mon, its substructs XORed with a key of its own (`monomythKey`: its box decryption at 0x08068198, from the personality and OT ID); 250 natures of its own, flavour only (`monomythNature`, its GetNature's hash) | ✅ scripted wild (`monomyth_battle`) and trainer battles (`monomyth_trainer*`: BUG CATCHER TIM's FOE TEAM, his second out), its rearranged 0x58-byte BattlePokemon (PP first, species +0x0C, item +0x20); the five handlers read live, one-press picks and the POKéMON switch (a two-column grid) checked headless; the trainer's next pick isn't mapped | ✅ 8 pockets (Medicine and held items folded into Items), the key at SaveBlock2 +0x40 | ✅ its PokeNav's ATHANTO MAP (RomArt's `MMY_REGION_*`: a mode-0 screen, 8bpp tiles from tile 0x60 through a 32x32 u16 tilemap shown from row 2, BG palette 7; matched the game's screen pixel for pixel), its one player head, section rects at 0x08A166AC on cursor grid 0x08A16000 (28x15, from tile (1, 2)) | ✅ mon + item icons (vanilla-shaped tables; the mon icons packed by its own tile coder, `MonomythIcons`) | ✅ its one ATHANTO dex (362 numbers, metric), SaveBlock1's flags (SEEN 22 / OWN 11 on the save), smol front pictures | `NATIVE_MONOMYTH`, `GameKind.MONOMYTH`, detected by hash under `HACK_GAME_CODES`; tables from `scripts/gen_monomyth_tables.py` (its own EXP curves past Lv70 too). Its struct Main is in its own order (no intrCheck: `frameCounterOff`; inBattle at 0x02020601, 0x17 before callback1). setwildbattle takes species, level, item, a byte and a word; ScriptContext_SetupScript 0x08090871. GUIDE: NEXT BOSS and HERE; DEX AREA by gMapGroups 0x0886EED8. EXPAND and field reads (`PK_WIDE_FAMILY_MM`: lock 0x0203BF67, 16-bit camera offsets, 80 sprites) and PC anywhere (special 57); STEADY FF music (`M4aSongs`' fifth signature: agbcc's m4aSongNumStart at 0x08259D0D, gSongTable 0x08E3AE10 with every song header stored top bit flipped); no WILD ENCOUNTERS (no switch), bag USE, FLY or card. 1.1 is the same game rebuilt: `NATIVE_MONOMYTH_V1_1` over v1.0's RAM, every pool word pointing at RAM unchanged and v1.0's save loading as it is, with the ROM moved (`POKEDEX_` / `GUIDE_TABLES_` / `FIELD_ITEMS_MONOMYTH_V1_1`; `gen_monomyth_tables.py` with both ROMs checks its tables equal v1.0's, so `MonomythGen.kt` serves both; of the trainers, only one name changed). Its fixtures are `monomyth_v1_1*`. 1.2 (`NATIVE_MONOMYTH_V1_2`, monomyth.jp's `monomyth_v1_2.bps` over retail Emerald) is 1.1 rebuilt again, mapped the same way, but its RAM moved too: a word added before gMapHeader puts gMapHeader, gObjectEvents, gBagPockets, sLockFieldControls and gPartyMenu (and EXPAND's camera) 4 bytes later, the party and battle globals where they were; v1.0's save still loads. Its tables are v1.0's but LIFTOFF's power (1 -> 150: `moveDataMonomythV1_2`, picked by `monomythV1_2`); fixtures `monomyth_v1_2*`. Its header says BPEE, so whatever goes by game code sees Emerald: `fanfareSongId` turns it away by its title, and RegionMapWatch, REUSABLE TMS and the save editor find nothing to act on. |
 | **Pokémon Yellow** (Game Boy, USA/Europe) | Gen 1 retail cart (sha1 `cc7d0326…`, = pret/pokeyellow's build) | ✅ (`Gen1Reader`: big-endian party_struct, internal species → Dex via PokedexOrder) | ⚠️ both battlers (wBattleMon / wEnemyMon) + a trainer's party - headless scripted wild battle (`yellow_battle`); no touch controls | ✅ one list, game order | ✅ its own town map from the ROM (`Gen1Art`: CompressedMap RLE) + the place's cell | ✅ its party icons from the ROM (MonPartySpritePointers, GBC colours) | — | Runs on mGBA's GB core (M_CORE_GB, SGB borders off). Tables from `scripts/gen_gen1_tables.py yellow` (pokeyellow.sym addresses); the companion sets its text in the game's own font (`Gen1Art` → `BitmapTtf`) and Gen 1 windows (`OptionColors` while YELLOW). |
 | **Pokémon Yellow** (Game Boy: Gelbe Edition, Version Jaune, Versione Gialla, Edición Amarilla) | the German / French / Italian / Spanish carts (sha1 `42f3714e…` / `0aceec0e…` / `05bb8e99…` / `1dc24203…`): English's code with their own text | ✅ (`GEN1_YELLOW_DE` .. `_ES`: English's RAM + 5 bytes from wBattleMon up, the same in all four; the English save loads) | ⚠️ as English (`yellow_<l>_battle*`); the battle menu's cursor columns are per language (`battleMenuLeftX` / `RightX`) | ✅ | ✅ English's town map (the same pixels), their own place names | ✅ English's icons, their own font (`Gen1Charset`) | ✅ their own text, metric (`Gen1DexTables.metric`) | Addresses from `scripts/port_gen1.py` (English's code matched in theirs, every table checked by contents); names from `scripts/gen_gen1_tables.py yellow_<l>` (`YellowText<Lang>Gen.kt`, a `GameText` by the cart's CGB code APSD / APSF / APSI / APSS). No item descriptions (ours are English). |
 | **Pokémon Red / Blue** (Game Boy, USA/Europe) | Gen 1 retail carts (sha1 `ea9bcae6…` / `d7037c83…`, = pret/pokered's `pokered` / `pokeblue` builds; Blue checked on the build) | ✅ (`GEN1_RED` / `GEN1_BLUE`: Yellow's reader, Yellow's RAM + 1 from wOnSGB up; `red` / `blue`: the user's Red save in both) | ⚠️ both battlers from a wild battle (`red_battle`, `blue_battle`); touch controls and the POKéMON switch as Yellow's (`red_battle_*`) | ✅ one list, game order | ✅ its town map from the ROM in the SGB's colours | ✅ its party icons from the ROM (14 icon loads a frame, no PIKACHU shape) | ✅ its own pages (Yellow rewrote them), SGB palettes, MEW apart in bank 1 | `GameKind.RED` / `.BLUE`. Yellow's tables (`gen_gen1_tables.py red` / `blue` check every table equals Yellow's). See below. |
 | **Pokémon Rote Edition / Blaue Edition** (Game Boy, German Red / Blue) | English Red translated (sha1 `87d523fe…` / `20e72dc6…`) | ✅ Red's RAM + 5 from wOnSGB up (`red_de` / `blue_de`: the red fixture's game written as their save) | ⚠️ as English (`red_de_battle*`, `blue_de_battle`), German Yellow's menu columns | ✅ one list, its own names | ✅ English's town map, its own place names | ✅ English's icons | ✅ its own pages, metric | `GEN1_RED_DE` / `GEN1_BLUE_DE`. German Yellow's names (`gen_gen1_tables.py red_de` / `blue_de` check them). See below. |
+| **Pokémon Red / Blue in French, Italian and Spanish** (Game Boy: Version Rouge / Version Bleue, Versione Rossa / Versione Blu, Edición Roja / Edición Azul) | English Red translated (sha1 `47a7622f…` / `47faa910…`, `65b97cf8…` / `f69ed1a1…`, `fc17c5b9…` / `7715e7b1…`) | ✅ German Red's RAM (`red_fr` ... `blue_es`: German Red's save with each cart's map header) | ⚠️ as English (`<cart>_battle*`), each language's own menu columns | ✅ one list, its own names | ✅ English's town map, its own place names | ✅ English's icons | ✅ its own pages, metric | `GEN1_RED_FR` ... `GEN1_BLUE_ES`. The European Yellows' names. See below. |
 | **Pokémon PureRed / PureBlue** v2.7.6 (Game Boy, Vortyne's PureRGB) | a pret/pokered fork, open source: its `make red blue` (rgbds 1.0.3) is both releases byte for byte (sha1 `2e94d09c…` / `d419fe24…`), a Color cart (rgbfix -c) | ✅ (`GEN1_PURE_RED` / `GEN1_PURE_BLUE`: pokered.sym's RAM, WRAM bank 1 read by bank; `purered` / `pureblue`: the retail Red save through the game's own updater) | ⚠️ both battlers from a wild battle (`purered_battle`, `pureblue_battle`); touch controls and the POKéMON switch as Red's, its after-a-faint menu numbered 1 (`purered_battle_*`) | ✅ one list of 30 | ✅ its town map from the ROM in the Color's two-tone palette, its own place ids (SAFFRON is 7) | ✅ its own party icons (its 8-tile sheet, the ICONS option's OG set) | ✅ its own pages (fixed records by Dex number, the category apart), SGB palettes | `GameKind.PURE_RED` / `.PURE_BLUE`. Tables from `scripts/gen_gen1_tables.py purered` (one set, `*PureRgb.kt`; `pureblue` checks it equals PureRed's). See below. |
 | **Pokémon Yellow Legacy** v1.0.10 (Game Boy, cRz-Shadows') | a pret/pokeyellow fork, open source: `make pokeyellow.gbc` with rgbds 0.6.1 at tag V1.0.10 is the release BPS over retail Yellow byte for byte (sha1 `2ac87de4…`, CRC `e7d07a3f`) | ✅ (`GEN1_YELLOW_LEGACY`) | ⚠️ both battlers, touch controls and the POKéMON switch as Yellow's (`yellow_legacy_battle*`) | ✅ one list of 59 | ✅ its own town map, Yellow's places | ✅ its own (an icon a species) | ✅ its own base data and pages | `GameKind.YELLOW_LEGACY`. See below. |
 | **Pokémon Brown** 6.0.1, 6.1.2 (Game Boy, Koolboyman's) | a 2 MB hack of Red, no source: pret/pokered's `pokered.sym` (its `make red` = retail Red) mapped into it by `scripts/port_gen1.py`, every table then found by its contents | ✅ (`GEN1_BROWN`: Red's RAM, every wram symbol at Red's address; `brown` / `brown_v601`: its own save) | ⚠️ both battlers from a wild battle (`brown_battle`); FIGHT / moves / RUN / the POKéMON switch run through the controller against the running game (`BrownLiveControlsTest`) | ✅ Red's one list of 20 | ✅ its Rijon town map from the ROM, its own places | ✅ its icons for 252 (Red's shapes) | ✅ its own pages, 1-230 and PHANCERO (252), uncompressed pictures | `GameKind.BROWN`. Tables from `scripts/gen_gen1_tables.py brown` / `brown_601`. See below. |
+| **Pokémon Green (Translated)** v1.0 (Game Boy, Japanese Green in LandaR's English translation) | the Japanese cart translated (sha1 `a2fcbaea…`), no source of the translation; pret/pokered's `pokegreen.sym` gives the Japanese RAM | ✅ (`GEN1_GREEN_LANDAR`: 6-byte names, the translation's font as `Gen1Charset.GREEN_EN`; `green_landar`: a new game played headless) | ⚠️ both battlers from a wild battle (`green_landar_battle*`), the Japanese menus read | ✅ Red's one list of 20 | ✅ the cart's Kanto town map | ✅ the cart's icons | ✅ the cart's pages (text on the ten translated ones) | `GameKind.GREEN_JP`, English's tables. See below. |
 | **Pokémon Crystal Legacy** v1.3.1 (Game Boy Color, cRz-Shadows') | a pret/pokecrystal fork, open source: `make pokecrystal.gbc` with rgbds 0.5.2 at tag V1.3.1 is the release BPS over either retail revision byte for byte (sha1 `74a6727e…`, CRC `12e97fb4`) | ✅ (`GEN2_CRYSTAL_LEGACY`) | ⚠️ both battlers, touch controls and the POKéMON switch as Crystal's (`crystal_legacy_battle*`) | ✅ four pockets, ITEMS 84 | ✅ its own POKéGEAR maps, Crystal's places | ✅ its own (an icon a species, eight palettes) | ✅ its own base data and pages (a far pointer each) | `GameKind.CRYSTAL_LEGACY`. See below. |
 | **Pokémon Crystal** (Game Boy Color: USA rev 0, USA/Europe rev 1, Australia) | Gen 2 retail carts (sha1 `f4cd194b…` / `f2f52230…` / `a0fc810f…`, = pret/pokecrystal's `crystal` / `crystal11` / `crystal_au` builds) | ✅ (`Gen2Reader`: big-endian 48-byte party_struct, species = Dex number, held item, gender from the DVs; `crystal` / `crystal_rev0` / `crystal_au`: one save in all three) | ⚠️ both battlers (wBattleMon / wEnemyMon, 32-byte battle_struct with its types) from a wild battle (`crystal_battle`); a trainer's party (wOTPartyMons) is read but no trainer battle was captured. Touch controls: the 2D menu's cursor (`readGen2BattleInput`), steered like Yellow's; a move and RUN checked headless | ✅ four pockets (ITEMS, BALLS, KEY ITEMS, the TM / HM quantities) | ✅ landmarks: each map header's landmark by (group, number), the POKéGEAR's Johto and Kanto maps from the ROM (`Gen2Art`) | ✅ its party icons from the ROM (IconPointers, PartyMenuOBPals), the held-item / Mail marks | ✅ 251, national order; SEEN 2 / OWN 2 = the game's own POKéDEX (flag poked on to look) | Runs on mGBA's GB core. Tables from `scripts/gen_gen2_tables.py crystal` (pokecrystal.sym addresses, the three releases checked byte for byte). WRAM bank 1 is read by bank (`wramx`), see below. |
 | **Pokémon Goldene Edition / Silberne Edition** (Game Boy Color, German Gold / Silver) | English Gold / Silver translated (sha1 `9254195d…` / `8ecc58d6…`) | ✅ English Gold's RAM (`gold_de` / `silver_de`: the gold fixture's save, loaded unchanged) | ⚠️ as English (`gold_de_battle*`, `silver_de_battle`), the menus at Kristall's columns | ✅ English's four pockets, their own names (BEUTEL) | ✅ their own landmark names, English's POKéGEAR maps | ✅ English's icons | ✅ 251, each version's own pages, metric | `GEN2_GOLD_DE` / `GEN2_SILVER_DE`. Names from `scripts/gen_gen2_tables.py gold_silver_de` (everything else checked equal to English's). See below. |
 | **Pokémon Kristall** (Game Boy Color, German Crystal) | English Crystal translated (sha1 `accb5842…`) | ✅ English's RAM (`crystal_de`: the crystal fixture's save, loaded unchanged) | ⚠️ as English (`crystal_de_battle*`), its menus at its own columns | ✅ English's four pockets, its own names (BEUTEL) | ✅ its own landmark names, English's POKéGEAR maps | ✅ English's icons | ✅ 251, its own pages, metric | `GEN2_CRYSTAL_DE`. Names from `scripts/gen_gen2_tables.py crystal_de` (everything else checked equal to English's). See below. |
+| **Pokémon Gold / Silver / Crystal in French, Italian and Spanish** (Game Boy Color: Version Or / Version Argent / Version Cristal, Versione Oro / Versione Argento / Versione Cristallo, Edición Oro / Edición Plata / Edición Cristal) | English Gold / Silver / Crystal translated (sha1 `c147c0d8…` / `a4a7e807…` / `c055992b…`, `032608fe…` / `c9eca9d0…` / `6cee05e5…`, `162ea54c…` / `05bd978a…` / `889a06fc…`) | ✅ English's RAM (`gold_fr` ... `crystal_es`: the German fixtures' saves under each cart's name) | ⚠️ as English (`<cart>_battle*`), the menus at each language's columns | ✅ English's four pockets, their own names | ✅ their own landmark names, English's POKéGEAR maps | ✅ English's icons | ✅ 251, their own pages, metric | `GEN2_GOLD_FR` ... `GEN2_CRYSTAL_ES`. Names from `scripts/gen_gen2_tables.py gold_silver_fr` ... `crystal_es` (everything else checked equal to English's). See below. |
 | **Pokémon Gold / Silver** (Game Boy Color, USA/Europe) | Gen 2 retail carts (sha1 `d8b8a360…` / `49b163f7…`, = pret/pokegold's `pokegold` / `pokesilver` builds) | ✅ Crystal's struct at their own RAM (`GEN2_GOLD` / `GEN2_SILVER`; `gold` / `silver`: one save played headless in Gold, loaded in both) | ⚠️ both battlers from wild battles (`gold_battle`, `silver_battle`) and a trainer's six (`gold_trainer`); touch controls and the POKéMON switch on Crystal's menus (`gold_battle_*`) | ✅ Crystal's four pockets, their own item names | ✅ their own 95 landmarks and maps, the POKéGEAR's Johto / Kanto maps (`Gen2Art`), the boy on them | ✅ their party icons from the ROM, Crystal's colours | ✅ 251, each version's own pages | `GameKind.GOLD` / `.SILVER`. Tables from `scripts/gen_gen2_tables.py gold_silver` (species, moves, types and chart checked equal to Crystal's with `--base`). See below. |
 | **Polished Crystal** 3.2.0 - 3.2.3 (normal, faithful, + debug: 16 builds) | Rangi42's open-source Crystal hack (GBC, 2 MB); every official release build, by SHA-1 | ✅ its own 48-byte party_struct (9-bit species + forms, gender bit), `GEN2_POLISHED_CRYSTAL` (`polished_crystal*`: a new game played headless) | ⚠️ both battlers (35-byte battle_struct) from a wild battle (`polished_crystal_battle`) and LYRA's (`polished_crystal_trainer`); touch controls and the POKéMON switch on its menus (`polished_crystal_battle_*`) | ✅ ITEMS / MEDICINE / BALLS / BERRIES, key items (their own ids), TMs a bit each | ✅ its 145 landmarks and 605 maps, Johto / Kanto / Orange Islands town maps (`Gen2Art`) | ✅ its party minis, each species' own colours | ✅ 289 in National order, metric | `GameKind.POLISHED_CRYSTAL`. Tables from `scripts/gen_polished_crystal_tables.py` (the releases' own .sym files). See below. |
 | **Pokémon Crystal Clear** v2.5.11, v2.6.0 (each Standard Colors and Color Filter) | Crystal-based (GBC, 2 MB), ShockSlayer's open-world hack: pokecrystal grown and rebuilt, no source or symbols (sha1 `a1c4da6b…` / `6fc677bf…` / `84d5c492…` / `534876e4…`) | ✅ Crystal's struct (`crystal_clear` / `crystal_clear_v2_5_11`: one save made headless in v2.6.0, loaded in all four builds) | ⚠️ both battlers and a trainer's team (`crystal_clear_trainer`: MOM's six), wild battles in both versions; touch controls on Crystal's 2D menu (a move and RUN checked headless in both) | ✅ Crystal's four pockets, its own item names | ✅ its own 117 landmarks and 488 maps from the ROM, its POKéGEAR Johto / Kanto maps (`Gen2Art`); no player head (the player is customised) | ✅ its own per-species icons (LZ, each in its colours) | ✅ 251, its dex pages (text packed with a dictionary) | `GEN2_CRYSTAL_CLEAR_V2_6_0` / `_V2_5_11`, `GameKind.CRYSTAL_CLEAR`. Tables from `scripts/gen_gen2_tables.py crystal_clear` (species, moves, types and chart checked equal to Crystal's with `--base`). See below. |
@@ -454,6 +469,14 @@ Its extras (2026-11-16), each from the ROM and headless runs of that save:
   types (visited town 3, visited route 2, Battle Frontier 5). Flown headless to Rustboro, Fortree, Littleroot and Route
   101; the PC opened and closed with the field free after. No bag USE / GIVE / TAKE (its packed bag), FREE FLIGHT or AREA
   map yet.
+- **v1.0.3** (`NATIVE_EPSILON_EMERALD_V1_0_3`, 2026-11-24; the author's BPS over retail Emerald): v1.0.0's RAM (retail Emerald's
+  save boots to the same party, save blocks and map), names, types, moves and chart (the generator compares them), its ROM
+  moved. Every v1.0.0 ROM address was found in it by its bytes with ROM pointers and BLs masked (`addrmap`-style: code
+  +0x10..+0x80, data +0x680 / +0x6A0 / +0x86C), a pointer table by what its pointers point at, gMapGroups through the live
+  gMapHeader's record and its group's table, gSpecials by its PC entry. Seven field / FLY functions changed bytes in their
+  first 32 (new CRCs). Checked headless like v1.0.0: the battle handlers (+0x10) read live, the picks and the switch, the PC
+  opened and closed, FLY landed in Rustboro, the DEX / GUIDE tables against the ROM, EXPAND exact (verify_wide: map 440 / 440,
+  battle 1133 / 1133).
 
 **Pokémon Red and Blue** (Game Boy; `GEN1_RED` / `GEN1_BLUE`, `GameKind.RED` / `.BLUE`): pret/pokered builds both carts
 byte for byte (`pokered.gbc` / `pokeblue.gbc`, its roms.sha1), and the two keep every RAM address and every table the
@@ -522,7 +545,59 @@ share every address below. What differs:
   (`Gen1Art.redBlueFont`: German letters).
 - **STEADY music**: Red's PlayMusic, park and songs at the same places (Route 1 loops at 22.90 s and Pallet Town at 32.15 s, as English's, `gbloop`).
 - **PC / FLY / WILD ENCOUNTERS**: `GB_FIELD_RED_BLUE_DE` (Bankswitch 0x35F0, the rest +5): the PC opened and FLY landed at
-  Pewter's Pokémon Center headless in both. No EXPAND, like English Red / Blue.
+  Pewter's Pokémon Center headless in both.
+- **EXPAND** (2026-11-20): `GB_RED_BLUE_DE` in `pk_wide_gb.c`, English Red's row with the RAM + 5 from wOnSGB up, the map header
+  tables where English's are. `widecheck` on English Red's walk from Vermilion's Pokémon Center: 1404 of 1408 map frames exact in
+  both carts, the other four the door's fade English Red shows too.
+
+**Pokémon Red / Blue in French, Italian and Spanish** (Version Rouge / Version Bleue, Versione Rossa / Versione Blu, Edición Roja / Edición Azul, 2026-11-25;
+`GEN1_RED_FR` ... `GEN1_BLUE_ES`, still `GameKind.RED` / `.BLUE`): German Red's translations of English Red, so German Red's way
+fits them all. Red and Blue share every address within a language. What differs from German Red:
+- **RAM**: none. Every wram symbol the reader uses sits where German Red's does (checked in dumps of all six carts).
+- **Save**: none of their own. German Red's save loads in each once the save's map header (Vermilion City, map 0x59) and
+  tileset 6 header are replaced by the cart's own (their ROM banks moved); saved next to RetroArch's under each cart's name.
+- **Names**: the European Yellows', id for id (`gen_gen1_tables.py red_fr` ... `blue_es` check them and write nothing),
+  keyed by product codes of our own (APAF / APEF, APAI / APEI, APAS / APES: a DMG cart has none).
+- **Battle menus**: each language's columns (French 7 / 13, Italian 7 / 14, Spanish 9 / 15), read off the menu headless.
+- **DEX / art**: Red's pictures, icons, town map and player byte for byte, their tables moved (`RedBlueEuropeDecodeTest`);
+  a font file per language for its letters.
+- **STEADY music**: Red's park and songs; French and Spanish moved PlayMusic (0x239D / 0x23A0, found by its bytes). Pallet
+  Town loops at 32.15 s in each, as German Red's.
+- **PC / FLY / WILD ENCOUNTERS**: `GB_FIELD_RED_BLUE_FR` / `_IT` / `_ES`, German Red's RAM, each its own Bankswitch (0x35F3 /
+  0x35EE / 0x35F5) and code signatures: the PC opened (in the cart's language) and FLY landed at Pewter's Pokémon Center
+  headless; the wild data tables are German Red's. EXPAND and FOLLOWER take German Red's rows by CRC32 (`widecheck`: 834 of 838
+  exact, the same four frames as German Red's).
+- **BOXES, the PC's moves, bag USE, CARD** (same day): German Red's box layout and RAM; every routine the PC's moves and
+  bag USE call (MoveMon, RemovePokemon, ChangeBox, EmptyAllSRAMBoxes, RemoveItemFromInventory, UseItem's setup, the party
+  menu skips, EvosMovesPointerTable) mapped by German Red's code windows, operands masked, one vote each, then signed per cart.
+  Italian Blu differs from Rossa in two places (RemovePokemon's bytes, DisplayTextIDInit a byte earlier), so it has its own
+  calls (`GB_FIELD_BLUE_IT`). Checked headless on all six: German Red's box recipe (`red_de_boxes.txt`) with each cart's
+  addresses, BOX 1 in SRAM after a reboot; `RedBlueEuropeItemUseLiveTest`; the card against the game's own screen, pixel
+  for pixel (French and Spanish put the money's ¥ after the number).
+**Pokémon Green (Translated)**, LandaR's English translation (v1.0, `GEN1_GREEN_LANDAR`, `GameKind.GREEN_JP`, 2026-11-25): Japanese Green with English
+text. The RAM is the Japanese cart's, from pret/pokered's `pokegreen.sym` (names are 6 bytes: nicknames at `partyMons + 6 * 50`),
+the ids English's, so it reads with Red's tables (`Gen1Config.nameLength`, `charset`). The translation keeps the Japanese font
+tiles' places: A-Z from 0x80, a-z from 0xB1, digits from 0xF6, space 0x7F (`Gen1Charset.GREEN_EN`; its ligature tiles are left
+out). Its battle menu is the Japanese layout: attk / ITEM on row 0x0E (columns 0x0A / 0x0F), POKéMON / RUN under them, so
+`Gen1PartySwitch.actionCell` keeps the action as the cell (`itemTopRight`); the move list starts at row 8, column 1, a move
+every second row (`moveMenuTop` / `moveMenuX` / `moveMenuRowStep`). The party list and SWITCH menu are English's. Art
+(`Gen1Art.GREEN`: font, icons, town map, player) comes from the cart. No save existed: a new game was played headless
+(`native-capture/boot/green_landar.txt`). Then, each from `pokegreen.sym` and checked headless on that save (ROM_FEATURES note 70):
+- **DEX** (`POKEDEX_GREEN_LANDAR`): the cart's pages, metric, at pokegreen's places. v1.0 translated ten pages' text; the rest is
+  Japanese text the Latin font can't show, so those pages show no text (`Gen1Dex`'s check), only the numbers and the picture.
+- **GUIDE** (`gen_gen1_guide.py`'s Green entry, `GuideGen1Gen.kt`'s `G1G_`): pokegreen's data; its wild Pokémon are English Blue's.
+- **Field** (`GB_FIELD_GREEN_LANDAR`): Red's PC routine, FLY list and wild data at the Japanese addresses; wJoyIgnore is CD66.
+- **EXPAND** (`pk_wide_gb.c`, CRC32 `5b4cdebb`): Red's row at the Japanese RAM. `widecheck` is exact on every walking frame; FLY's
+  landing fade (a BGP fade) and a battle's opening don't match, as on Red. FOLLOWER: `pk_gb_follow.c`'s `gbfGreen`.
+- **STEADY music** (`GEN1_MUSIC_GREEN_LANDAR`): Red's songs, park and loop points; PlayMusic at 0x0E35 (Red's code, wNewSoundID at
+  CFAE): ROUTES1 loops at 22.9 s, the wild battle at 31.3 s after 13.1 s, Red's numbers.
+- **BOXES** (`GEN1_GREEN_BOXES`, `GEN1_BOX_CALLS_GREEN_LANDAR`): the Japanese box is 8 of 30 with 6-byte names (0x566 bytes; boxes
+  1-4 in bank 2, 5-8 in bank 3), so `Gen1BoxLayout` carries the counts and sizes. `green_landar_boxes`: two deposits, the first
+  box change and one more deposit by the game's own functions. Its ChangeBox starts on the save sound, like Yellow's.
+- **Game options**: BootedUpTMText is inline in ItemUseTMHM here, so REUSABLE TMS has a second shape (`TM1_INLINE`). No RUNNING
+  SHOES or EXP SHARE `MODERN` (their code's shape isn't in the cart) and no NO HMS NEEDED: its trampoline needs free room in bank 1,
+  which this cart lacks, and the Japanese RAM has no wFieldMovesLeftmostXCoord.
+- Not done: bag USE and the trainer card (the Japanese card is laid out apart).
 
 **Pokémon Brown** (Koolboyman's; 6.1.2 and 6.0.1, `GEN1_BROWN`, 2026-11-16): Rijon on Red's engine, a 2 MB DMG cart with
 Super Game Boy support and no source. pret/pokered built (rgbds 1.0.3, `make red` = retail Red byte for byte) gave
@@ -664,7 +739,41 @@ name table byte for byte. What differs:
 - **DEX** (`GEN2_DEX_GOLD_SILVER_DE`): English Gold's formats at their own addresses, pages metric as Kristall's.
 - **Art**: English's pixels; the icon tables 2 bytes later, the town maps' tilemaps 0x32 later (`Gen2Art.GOLD_DE` / `.SILVER_DE`).
 - **STEADY music**: PlayMusic 0x3D8F, the park 0x29D0; the songs loop as English's (`gbloop`).
+- **PC / FLY / WILD ENCOUNTERS** (`GbField.GoldDe` / `.SilverDe`): English's RAM, PCScript, Fly scripts (their first text byte
+  0x37, not 0x0A) and CheckWildEncounterCooldown; RunMemScript at 0x25:7A80 (English 7A61) and the Flypoints table at 0x24:5BFD
+  (English 5BCC). Checked headless (ROM_FEATURES' note 13).
+- **SHINY ODDS**: English's `GB_GOLD_SILVER` target (Kristall: English Crystal's `GB_CRYSTAL`): the battle RAM it reads is the same
+  on the `*_de_battle` fixtures.
 - The user's German Gold saves were empty, hence the fixture's save.
+- **EXPAND** (2026-11-20): `GB_GOLD_SILVER_DE` in `pk_wide_gb.c`, English Gold's row with SpriteMovementData a byte later
+  (`GB_LINEAR(0x01, 0x4275)`, found by its bytes; MapGroupPointers and OverworldSprites where English's are). `widecheck` on
+  Route 29 from the fixture's save in both carts: every map frame exact but those written mid-frame.
+
+**Pokémon Gold / Silver / Crystal in French, Italian and Spanish** (Version Or / Version Argent / Version Cristal, Versione Oro /
+Versione Argento / Versione Cristallo, Edición Oro / Edición Plata / Edición Cristal, 2026-11-25; `GEN2_GOLD_FR` ... `GEN2_CRYSTAL_ES`,
+still `GameKind.GOLD` / `.SILVER` / `.CRYSTAL`): English's code translated, the way the German carts are, so the German path fits
+them all. Gold and Silver share every address within a language. What differs from the German carts:
+- **RAM**: none. Every wram symbol the reader uses sits where English's does (`port_gen1.py` over pokegold.sym / pokecrystal11.sym,
+  then checked in dumps of all nine carts).
+- **Save**: none of their own. The German fixtures' saves (`gold_de`'s for Gold / Silver, `crystal_de`'s for Crystal) load in each
+  unchanged; saved next to RetroArch's under each cart's name.
+- **Names**: `scripts/gen_gen2_tables.py gold_silver_fr` / `_it` / `_es` and `crystal_fr` / `_it` / `_es` (`--base` English's ROMs)
+  write the names alone (`Gen2Text*Gen.kt`), laid over English's tables as a `GameText` keyed by the carts' own game codes (AAUF /
+  AAXF / BYTF, AAUI / AAXI / BYTI, AAUS / AAXS / BYTS).
+- **Battle menus**: each language's columns (French 7 / 11, Italian 8 / 12, Spanish 7 / 12; `battleMenuLeft` / `switchMenuLeft`).
+- **DEX**: each cart's own pointers, pages metric as the German ones.
+- **Art**: English's pixels (icons, town maps checked equal); the tables moved (`Gen2Art`).
+- **STEADY music**: English's songs; bank 0 moved PlayMusic and the park (Crystal 0x3B68 / 0x3B85 / 0x3B65, Gold / Silver 0x3D27 /
+  0x3D87 / 0x3D39), found by their bytes. Song 2 loops at 27.73 s in all nine (`gbloop`).
+- **EXPAND / FOLLOWER**: English's rows by CRC32 with SpriteMovementData where each cart has it (bank 1, 0x4272 to 0x4274);
+  `widecheck` on Route 29: every map frame exact on all nine but those written mid-frame.
+- **PC / FLY / WILD ENCOUNTERS** (`GbField.CrystalFr` ... `.SilverEs`): English's RAM, PCScript and cooldown check; RunMemScript,
+  the Fly script and Flypoints at each cart's place. Headless: the PC opened in each cart's language and FLY landed at
+  Cherrygrove's Pokémon Center on all nine.
+- **BOXES, the PC's moves, the party SWITCH, bag USE, CARD**: English's box layout and RAM; every routine they call found by its
+  bytes per cart. Headless on all nine: the party SWITCH both ways, a DEPOSIT and its WITHDRAW; Gold / Silver's bag USE through
+  `GoldItemUseLiveTest`; the card in each cart's words (Kristall's layout), pinned from renders.
+- **EXP SHARE MODERN**: the line in each language, found by the gained box's words.
 
 **Pokémon Gold and Silver** (Game Boy Color; `GEN2_GOLD` / `GEN2_SILVER`, `GameKind.GOLD` / `.SILVER`): pret/pokegold
 builds both carts byte for byte (`pokegold.gbc` / `pokesilver.gbc`, its roms.sha1), and the two keep every RAM address at the
@@ -1009,7 +1118,7 @@ games with a `PokedexTables` config get the tab:
 | Vanilla Ruby / Sapphire rev 1/2 | Hoenn (202) + National; text is two pages, joined           | as Emerald                                       | 133 / 29 · 199 / 159                                                           |
 | Unbound v2.1.1.1                | Borrius (498) + National (905)                              | SaveBlock1+0x310 / +0x38D (CFRU)                 | seen 4 (Borrius 2), owned 1 (GIBLE)                                            |
 | Radical Red v4.1                | Kanto (151) + National (1025)                               | SaveBlock1+0x310 / +0x3B4, 164 bytes each        | seen 2 (CHARMANDER, SQUIRTLE), owned 1                                         |
-| Amethyst v1.3.0, v1.4.1         | its own dex (390, the game calls it Kanto) + National (690) | as Unbound                                       | seen 2 (No.182 EEVEE, No.340 TEPIG), owned 1                                   |
+| Amethyst v1.3.0, v1.4.1, 1.4.3  | its own dex (390, the game calls it Kanto) + National (690) | as Unbound                                       | seen 2 (No.182 EEVEE, No.340 TEPIG), owned 1                                   |
 | Odyssey v4.1.1                  | Talrega (= national 1-151) + National (409)                 | SaveBlock2, no copies                            | seen Talrega 1 / National 8, owned 2                                           |
 | Gaia v3.2                       | one dex (721)                                               | fixed EWRAM 0x0203C400 / 0x0203C45B              | the list's only mark: No.390 CHIMCHAR, caught                                  |
 | Celia's Stupid Romhack v1.1.4   | one dex (150; its No.73 has no species)                     | SaveBlock2+0x59 / +0x28, 49 bytes, No. n = bit n | seen 1 / owned 1 (CHARMANDER)                                                  |
@@ -1135,7 +1244,7 @@ fact comes from the game's own data, in our own words; all but FireRed are
 | Radical Red v4.1                  | short TIPS; WHERE IS generated                                   | read from the ROM's maps + script bytecode                           | gyms 1-7 (the VIRIDIAN leader's party is built at run time; the Elite Four pick between two teams by a var no script sets)                                                    |
 | Odyssey v4.1.1                    | short TIPS; WHERE IS generated                                   | read from the ROM                                                    | the 5 fights whose script hands over a badge, NORMAL + HARD teams (flag 0x1512, its HARD MODE); the other 3 badges end longer story events                                    |
 | Gaia v3.2                         | WHERE IS generated                                               | read from the ROM                                                    | 8 gyms (FireRed's slots 414-421), Elite Four (own flags 0x123-0x126), champion HERSCHEL                                                                                       |
-| Amethyst v1.3.0, v1.4.1           | short TIPS; WHERE IS generated                                   | read from the ROM                                                    | gyms 1-7, each in its 4 tables (STANDARD / HARD / DIVERGENT / both - flags 0x93C, 0x945); RAINE and CHANCE by badges held; gym 8 and the League load their trainer from a var |
+| Amethyst v1.3.0, v1.4.1, 1.4.3    | short TIPS; WHERE IS generated                                   | read from the ROM                                                    | gyms 1-7, each in its 4 tables (STANDARD / HARD / DIVERGENT / both - flags 0x93C, 0x945); RAINE and CHANCE by badges held; gym 8 and the League load their trainer from a var |
 | Celia's Stupid Romhack v1.1.4     | one TIP; WHERE IS generated                                      | read from the ROM (its newer-decomp script commands stop some paths) | 8 gyms; BLAINE is 8 one-Pokémon battles                                                                                                                                       |
 | Orange Islands                    | one TIP (the CRYSTL type); WHERE IS generated                    | read from the ROM                                                    | CISSY, DANNY, RUDY, LUANA (trainers 1-4, badge flags 0x820 / 822 / 824 / 826), DRAKE (no flag of his own: his trainer flag 0x505) |
 | Ultra Violet v1.22                | one TIP; WHERE IS generated                                      | read from the ROM (its own gMapGroups)                               | FireRed's (its gTrainers, gym scripts and League are FireRed's) |
@@ -1197,7 +1306,7 @@ guessing:
    extras dump the full EWRAM (256 KB) + IWRAM (32 KB) to a device file —
    `scripts/capture_fixture.sh <key>` drives this (live session if the app's
    already running via `onNewIntent`, cold relaunch otherwise) and pulls the
-   result into `app/src/test/resources/fixtures/<key>/{ewram,iwram}.bin`.
+   result into `test-fixtures/resources/fixtures/<key>/{ewram,iwram}.bin`.
 2. `gPlayerParty` is found by scanning every 4-byte-aligned offset for a valid
    Gen3 `struct Pokemon` (`PID^OTID` key, `PID%24` substruct order, 16-bit
    checksum over the 12 decrypted words) — a checksum match is ~1/65536 odds,
@@ -1256,7 +1365,7 @@ guessing:
    "looks like a valid ROM pointer" alone — Amethyst's mon/item icons were
    confirmed by actually seeing a recognizable Tepig and Potion bottle.
 5. Once addresses are confirmed, add a fixture (step 1) + a
-   `<Game>DecodeTest.kt` under `app/src/test/kotlin/.../companion/data/`
+   `<Game>DecodeTest.kt` under `shared/src/androidUnitTest/kotlin/.../companion/data/`
    asserting the known real values from that capture — this is what keeps a
    future refactor from silently re-breaking a hard-won address. `forkEvery = 1`
    in `build.gradle.kts` restarts the test JVM per class, needed because the
@@ -1322,6 +1431,145 @@ leftover ids stay off the map, but SENNEN 0x66 / TORII ROUTE 0x67, Kanto ids it 
 the entry + (1, 2) tiles, where the game draws the player's head; moving its cursor names what our grid names. The head is
 Emerald's own Brendan / May (the ROM keeps both; a female save shows May's), so the app's `player_brendan` /
 `player_may` are the game's.
+
+## Pokémon Mystery Dungeon (behind a flag)
+
+**Red Rescue Team (US, `B24E`)** is detected and read, behind `FeatureFlags.mysteryDungeon` (on since 2026-11-29; `-Ppokedaisy.mysteryDungeon=false` builds without it,
+the marker `files/features/mysterydungeon` turns it on in such a build; off = NOT SUPPORTED, as before), with screens of its own (`PmdScreens.kt`: TEAM,
+DUNGEON, JOBS, the toolbox under ITEMS). Explorers of Sky and Time / Darkness are below. The manual's page is
+`docs/manual/mystery-dungeon.md` (no pictures yet: DocsShots needs an invented team first).
+
+- **Source:** pret/pmd-red, pinned at `69fd3c11cb8d` in `$DECOMPS/pmd-red`: its build is the US cart byte for byte (`red.sha1`).
+  `scripts/gen_pmd_tables.py` writes `PmdRedTablesGen.kt` from its data files: species (the game's own 424 ids, with
+  their National Dex number), types (turned into Gen 3's ids, so the shared names and chart apply), moves, items (the
+  `{ORB}` / `{TM}` glyphs dropped) and gDungeonNames.
+- **RAM** (`PmdReader.kt`): the EWRAM_INIT pointers in `sym_ewram_init.txt`'s order (gRecruitedPokemonRef 0x0203B45C,
+  gTeamInventoryRef +4, gRescueTeamInfoRef, gPlayTimeRef 0x0203B47C; gDungeon 0x0203B418, null outside a dungeon). Out of a
+  dungeon the team is `RecruitedMon.team[4]` (struct Pokemon, 0x58 bytes, no current HP); on a floor it's the Dungeon's
+  `teamPokemon[4]` entities, each with its EntityInfo at Entity +0x70 (HP, belly, IQ, moves), their names from
+  `RecruitedMon.dungeonTeam[4]`. The floor: `unk644.dungeonLocation` (+0x644, `{id, floor}`).
+- **Gotcha:** struct Dungeon's offset comments run 0x800 high past `tiles` (Tile is 0x18 bytes): the stairs are +0xE21C,
+  not the commented +0xEA1C. Check every offset against a dump.
+- **The companion** (`companion/ui/PmdScreens.kt`, the `PMD_RED` skin in `CompanionSkin.kt`, `PmdRedBag` in `ItemsScreen.kt`): its
+  tabs are TEAM (the PARTY tab), DUNGEON, ITEMS (the toolbox), STATES and CHEEVOS (`PMD_TABS`). Every colour is sampled off the
+  game's menus headless: a navy fill (`214A6B`) in a periwinkle frame (`ADC6E7` 1, `6384FF` 4, `4A21FF` 1), white text with a
+  black shadow, names yellow (`FFFF00`), moves green (`5AFF5A`), the HP bar green over orange (`FF845A`) in a `424242` line as
+  the floor's top line draws it. TEAM: a window a member, the game's portrait, HP, belly and IQ (on a floor), held item, moves
+  with PP (`movePpPmdRed`: the game keeps no PP out of a dungeon, they're full on the way in). DUNGEON: the floor banner, the
+  floor as the team has seen it (a tile's visibility at +4: VISITED 2, REVEALED 1 by an orb; walls never), the stairs once
+  seen, the leader yellow and the partners green, and the dungeon menu's status (HP, belly, money, play time); in town the
+  team's name, rank points, money and savings. Look at it with `./gradlew -p ui-preview render -Pgame=PMD_RED -Ponly=pmd-
+  -Prom=<the US cart>` (the `pmd-*` shots read the two fixtures).
+- **Portraits** (`PmdArt.kt`, rebuilt from the player's cart into `rom-art/pmd/red/kao/<species>.png`, never bundled): the
+  "monster" file archive (a `pksdir0` header, a count, {name, data} pointers) holds `kaoNNN` by species, a SIRO block each with
+  {palette, picture} per emotion; the first is the plain face: 16 {r, g, b, 0x80} and AT4PX-compressed 4bpp tiles, 5 x 5
+  (pret's decompress_at.c, ported). 73 species have one; the rest get an empty frame.
+- **The save** was played headless (the user had none): the quiz answered with the first choices (Machop, partner Charmander),
+  the hero "Daisy", Team "Pokémon", Tiny Woods cleared, saved in the base:
+  `~/Documents/RetroArch/saves/mGBA/Pokemon Mystery Dungeon - Red Rescue Team (USA, Australia).sav`. Fixtures: `pmd_red` (the save,
+  `boot/pmd_red.txt`) and `pmd_red_dungeon` (Tiny Woods B2F, from a state of that run: its README). A floor is walked headless
+  by reading it from RAM: the tiles (`tiles[32][56]` at +0x3A18, walkable directions at a tile's +0xA, bit = direction with
+  south 0, east 2, north 4, west 6), a path to the stairs, one tile per ~22 frames of a held direction.
+
+**Red Rescue Team (Europe, `B24P`, En / Fr / De / Es / It)** runs as `PMD_RED` with `PmdRed.europe` set (the Poller, by code):
+the US code with five languages' text, so its EWRAM globals moved (gDungeon 0x0203D580, recruited 0x0203D704, inventory
+0x0203E4A0, team info 0x0203E4AC, play time 0x0203E50C, mail 0x0203E520: each found by the US code around its literal uses,
+7 to 472 matching sites) and every struct offset is the US one (checked on a headless new game, fixture `pmd_red_eu_dungeon`).
+It opens on a language menu (A = English) and its health screen waits for START. It won't load the US save: its save names
+itself `POKE_DUNGEON_E01` (the US `POKE_DUNGEON__05`, at +0x404 in a block summed from +4 over 0x57D4 bytes) and even
+renamed and re-summed it starts a new game (its save struct is another size). Its `itempara` keeps no text pointers: each
+language has its own table, the English one found by its first entry, "No information available." (`PmdArt.redItemText`).
+Its faces are the US cart's 73.
+
+**Floor names** (`pmdFloorName`, DUNGEON's banner and JOBS): B2F going down, 2F where a dungeon's stairs go up, as the
+games write them. The up dungeons are generated with each game's tables (`dungeonGoesUp*`): Red from pmd-red's
+`data/dungeon/dungeon_data.json` (`stairDirectionUp`), Sky from its DUNGEON_RESTRICTIONS table in the cart (pmdsky-debug's
+US address, 12 bytes a dungeon, flags bit 0), Time / Darkness from their own table, found by its shape (18-byte rows, the up
+flag the first byte, 100 dungeons, all four carts the same): it matches Sky's flags for every dungeon they share.
+
+**JOBS** (Red so far; `PmdJobsScreen`, the tab is Red's alone until the Explorers games' job lists are read): the Job List
+(taken, up to 8) and Pelipper's board, from pret/pmd-red's mail block (`gUnknown_203B490`, `PmdRed.MAIL_PTR`: 4 mailbox
+letters, the board's 8 at +0x50, the taken 8 at +0xF0, each a 0x14-byte WonderMail) into `PmdState.jobs` / `board`
+(`PmdJob`: kind, client, target, dungeon / floor, item, `PmdReward`). A money reward's extra item stays hidden, as the game
+keeps it ("Money + ??"). Two lines a job, no face (Red has faces for 73 species). Mystery Dungeon's bar keeps TEAM /
+DUNGEON / JOBS / ITEMS; STATES and ACHIEVEMENTS wait under MORE unless picked in TAB BAR (`PMD_UNDER_MORE`).
+The save's board is the game's own (`PmdRedTest.pelippersBoardAndTheJobList`); no taken job has been read yet (same struct).
+Explorers of Sky has JOBS too: its missions' block (`*(0x020B0A60 + 0x18)`, GetAcceptedMission's literal) holds the Job
+Bulletin Board at +0, the Job List at +0x100 and the Outlaw Notice Board at +0x200 (8 slots each; GenerateDailyMissions
+fills 4 to 8 a board, and one mission each at +0x300 / +0x320, not shown), each pmdsky-debug's 0x20-byte struct mission
+(`explorersJobs`; `PmdState.outlaws`, its own section). Only empty slots have been seen on a real save (the headless saves
+stop before the boards fill); one mission written by hand pins the decoding (`PmdSkyTest.aMissionInPmdskyDebugsLayout`).
+Time / Darkness have the same block (Time `*0x020A7BCC`, Darkness `*0x020A7B0C`, Europe `*0x020A92C0` / `*0x020A9200`) but
+their code reads the mission's fields elsewhere (u16s at +0x0C): no JOBS there until a filled board shows the layout.
+
+**Item descriptions** (all four games; `PmdArt.itemDescription`, through `itemDescription`): the games' prose, so read from the
+player's cart when it starts and cached as `rom-art/pmd/<red|sky|td>/items.txt` (`id<TAB>text`), never bundled. Red: its system
+archive's `itempara` (gItemParametersData, a 0x20-byte entry each, the description's pointer at +0x10; `#n` breaks, `#cX` / `#r`
+colours, `~XX` characters). Sky / Time / Darkness: MESSAGE/text_e.str's long descriptions, one per item in item order from the
+"No information available." after the item names (Time / Darkness: names + 3529, Sky: + 3931; the next block holds the
+one-line ones), their `[CS:X]..[CR]`, `[M:..]`, `[LS:n]..[LE]` tags stripped. `PmdItemTextTest` reads the carts.
+
+### Explorers of Sky (DS, US `C2SE`)
+
+Behind the same flag (`PmdRed.enabled`), detected in `Poller.detectDs` by code and revision 0 (`GameKind.PMD_SKY`, `isPmd`), read
+by `readPmdSkyTelemetry` (PmdReader.kt) and drawn by the same screens in Sky's own colours (`PmdColors.SKY`, the `PMD_SKY` skin).
+
+- **The map of its RAM** is pmdsky-debug's (`$DECOMPS/pmdsky-debug` at `80f28e0cac1c`; its symbols and headers are MIT): the
+  US addresses in symbols/ram.yml, arm9.yml and overlay29.yml (DUNGEON_PTR 0x2353538, LEADER_PTR 0x235355C,
+  TEAM_MEMBER_TABLE_PTR 0x20B0A48, BAG_ITEMS_PTR 0x22A3BA8, MONEY_CARRIED, MONEY_STORED, PLAY_TIME_SECONDS, TEAM_NAME) and
+  its structs (team_member_table's active_team_rosters at +0x936C, 104-byte team_member; the dungeon's id / floor at
+  +0x748, tile_ptrs[32][56] at +0xD2E4, the entity table's active monsters at +0x12B28 + 0x50; entity info at +0xB4; struct
+  monster's HP, IQ, moves at +0x124, belly at +0x146). Every one matched the headless captures; nothing needed fixing.
+  pret/pmd-sky is in `$DECOMPS/pmd-sky` too, not used yet.
+- **Tables** come from the player's cart, not a decomp: `scripts/gen_pmd_tables.py sky <the US .nds>` reads
+  MESSAGE/text_e.str's name blocks, BALANCE/monster.md and BALANCE/waza_p.bin into `PmdSky{Species,Types,Dex,Moves,Items}Gen.kt`
+  (one file a table: all in one went past the JVM's 64 KB class initializer). Species 600 on are the female forms, named as
+  their species.
+- **Portraits**: FONT/kaomado.kao (160 bytes an entity: 40 emotions' offsets; a face is 16 {r, g, b} then AT4PX, like Red's),
+  `PmdArt.extractSkyTo` through NdsArt's file-system reader, into `rom-art/pmd/sky/kao/`. 652 faces; a female form without
+  its own takes its species'.
+- **Window colours** follow the player's frame choice in the game; `PmdColors.SKY` is the frame a new game starts with
+  (sampled headless, its text colours read from FONT/text_pal.pal). Sky's rank points aren't mapped (the row is left out).
+- **Save**: a new game played headless (Shinx "Daisy", partner Chikorita, Beach Cave cleared, saved at the prompt between
+  Chapter 1 and 2; the prompt starts on NO). melonDS gives the cart 128 KB of save memory. In
+  `~/Documents/RetroArch/saves/mGBA/Pokemon Mystery Dungeon - Explorers of Sky (USA).sav`; fixtures `pmd_sky` (the save,
+  `boot/pmd_sky.txt`) and `pmd_sky_dungeon` (Beach Cave B2F from a state of that run), each zeroed but for what the reader
+  reads, like the other DS fixtures. `ui-preview: render -Pgame=PMD_SKY -Ponly=pmd-sky -Prom=<the US cart>`.
+
+### Explorers of Time / Darkness (DS, US `YFTE` / `YFYE`, Europe `YFTP` / `YFYP`)
+
+Behind the same flag, detected the same way (`GameKind.PMD_TIME` / `PMD_DARKNESS`, `isPmdTd`), read by Sky's reader at their
+own addresses (`readPmdTdTelemetry`: `readPmdExplorersTelemetry` over a `PmdExplorersLayout`, `PmdTd.TIME` / `.DARKNESS`)
+and drawn in their own colours (`PmdColors.TD`, the `PMD_TD` skin). The European carts run as the same kinds with
+`PmdTd.europe` set (the Poller, by code), which picks their addresses and their one renamed dungeon.
+
+- **No symbols exist for them**, so the RAM was found in headless dumps of a new game beside Sky's (same engine, a build
+  earlier) and checked against their code: money carried is the bag block's +0x1230 (the game's own getter, 2 slots; Sky's is
+  +0x1394, 3), stored +0x1238, the bag's items pointer +0x258 (the bag loop: 50 items of 6 bytes, Sky's struct item). Time:
+  dungeon 0x234F8BC, team table 0x20A7BB8 (rosters at +0xA3E8), the bag block's pointer 0x20A6874 (block at 0x229AEF0),
+  play seconds 0x22A2BE8, team name 0x22A2E2C. The dungeon struct: id / floor +0x740, tile_ptrs +0xD06C, active monsters
+  +0x12894 + 0x50. Their team member keeps a leader flag at +2 and the level at +3 (Sky +1 / +2), the rest Sky's; their monster
+  struct is Sky's with fields left out: team index a byte at +0x0B, IQ +0x0C, HP +0x0E, max +0x10 (+ boost +0x14), exp +0x1C,
+  held item +0x5E, moves +0x11C, belly +0x13E / max +0x142.
+- **Darkness** is Time's code with its statics moved (dungeon -0xA0, team table / play time / team name -0xC0, the bag block
+  -0xC0): each found by the 32 bytes of Time's code before every literal use of the address, then the word at the same place
+  in Darkness (`build/pmd-states/` holds no Darkness dungeon state; its dungeon pointer had 17 matching uses). It loads
+  Time's save as it is.
+- **The European carts** (En / Fr / De / Es / It) are Time's US code with five languages' text, every static moved: found the
+  Darkness way (`PmdTd.TIME_EU` / `DARKNESS_EU`), the money getter and bag loop byte for byte the US ones, and the dungeon
+  code's struct offsets the US carts' (every `add #big; ldr [#small]` offset counted in both carts' overlays: the top 300
+  agree). Both load the US Time save (fixtures `pmd_time_eu`, `pmd_darkness_eu`). They show the DS's language; the companion's
+  names stay English. No European dungeon fixture.
+- **Tables**: `scripts/gen_pmd_tables.py td <Time US> <Darkness US> [<Time EU> <Darkness EU>]` (monster.md's entries are
+  76 bytes, Sky's 68; both carts' blocks agree) into `PmdTd*Gen.kt`; `dungeonNamesPmdTdEurope` is the European carts' one
+  renamed dungeon, kept for when they're mapped.
+- **Portraits**: kaomado.kao in Sky's format, byte for byte the same in all four carts, into `rom-art/pmd/td/` (607 faces).
+- **Look** (sampled headless off Time's text box, menus and floor line): Sky's dark grey windows in a softer sky-blue frame
+  (`BEE7FF`, `7DB6FF`, `75A6FF`, `2C2CC7`), the floor's label orange where Sky's is cyan. Darkness draws the same.
+- **Save**: a new game played headless in Time (Meowth "Daisy", partner Mudkip, Beach Cave cleared, saved at the prompt between
+  Chapter 1 and 2, which starts on NO), in `~/Documents/RetroArch/saves/mGBA/Pokemon Mystery Dungeon - Explorers of Time (USA).sav`
+  (256 KB in melonDS). Fixtures `pmd_time` (`boot/pmd_time.txt`), `pmd_time_dungeon` (Beach Cave B2F) and `pmd_darkness` (the
+  same save booted on Darkness). `ui-preview: render -Pgame=PMD_TIME -Ponly=pmd-time -Prom=<the US Time cart>`.
 
 ## Randomized ROMs (Universal Pokémon Randomizer ZX)
 
@@ -1409,7 +1657,7 @@ file's own CRC). Checked with mgba_dump's `wideon 22 <retail CRC>` (the new CRC 
 seed of each game, every option on: walking, 636 of 637 frames exact (the first after `wideon` has no snapshot, retail
 the same); a scripted wild battle and a trainer battle with `layers 0x18` + `widecheck all`: exactly as many inexact frames
 as retail on the same script. The field item / FLY / PC functions pass their code CRCs, WILD ENCOUNTERS' switch and REUSABLE
-TMS' sites are found where retail's are (`RandomizedRetailTest`), and PLAYER LOOK is offered (`PlayerLookRunner`). The
+TMS' sites are found where retail's are (`RandomizedRetailTest`), and PLAYER LOOK is offered (`PlayerLookAssets`). The
 library names it "Pokémon FireRed (Randomized)" (`GameTitles.randomizedTitle`, translated when shown), the website's ROM
 check takes the same rule (`compat.js`' `randomizedRetailOf`, over `compat.json`'s `randomizedRetail`).
 
@@ -1599,7 +1847,7 @@ player's own ROM of that game, and the running ROM is patched **in memory only**
   needs their folders added); their front picture is smol (`LookBlob.smol`, `Smol.decompressAny`), which the script
   finds by trying every target of a ROM pointer.
 - **Keeping heroes** (`LookArt`): any scan leaves its whole heroes decoded in `rom-art/look/<hero>/` and their region
-  map head in `regionmap/player_<hero>.png`. `PlayerLookRunner` scans the running ROM on load, then the library's other
+  map head in `regionmap/player_<hero>.png`. `PlayerLookAssets` scans the running ROM on load, then the library's other
   FireRed / LeafGreen / Ruby / Sapphire / Emerald ROMs for heroes still missing (each file once,
   `rom-art/look/scanned.txt`), builds every patch either gender could wear and lets go of the bytes. Only retail carts
   (`GameTitles.isRetail`, `RetailDumps`) and the hacks in `PlayerLook.HACKS` (Kaizo, Legacy, Imperium, Ultra Violet: each
@@ -1666,9 +1914,8 @@ width / height, the bike record's OAM and subsprite tables, `TRACKS_BIKE_TIRE` -
 table into the six frames (in the tail, remapped into the slot like a hero's: `wearMon`); each entry's frame is the way the
 record's animations show it (`facings`: animations in fours, south / north / west / east, the first four standing). The
 back picture fills every throw frame (moved down by its empty bottom rows, `MonArt.asTrainerBack`: the player's picture is
-centred at y 80, a Pokémon's at 80 + its back y_offset, which is those rows), the front picture and palette go where a hero's do. `PlayerLookRunner` keeps the
-scan for these (built on first pick, `monPatch`) and takes the party from the snapshot (`onParty`, national numbers by
-`PokedexSource.nationalOf`). Played headless (`PlayerLookTest.pokemonLooks` -> `<game>-<hero>-as-mon<n>.txt`) in Emerald,
+centred at y 80, a Pokémon's at 80 + its back y_offset, which is those rows), the front picture and palette go where a hero's do. `PlayerLookSession` observes the party and prepares the selected costume from the running game’s scan.
+`PokemonCostumes.party` resolves the national numbers with `PokedexSource.nationalOf`. Played headless (`PlayerLookTest.pokemonLooks` -> `<game>-<hero>-as-mon<n>.txt`) in Emerald,
 FireRed, Ruby and Sapphire: walking, running, both bikes, the card, a battle.
 A look changed mid-game leaves the player's sprite on the old record (a Pokémon's 32x32 shape, a frame table in the tail
 the next look rewrites) and the old colours (a palette swap by content can't know a Pokémon's, nor tell Emerald's May's from
@@ -1687,7 +1934,7 @@ skips a `from` of under 3 colours for the same reason, and `EmulatorEngine.setPl
 ### TEXT LOOK (another game's text boxes and letters)
 
 MAKEOVER > TEXT LOOK (`TextLook.kt`, `Prefs.textLookFor`) puts FireRed's dialogue box and normal font in Emerald, or
-Emerald's in FireRed / LeafGreen, in the same patch as PLAYER LOOK's (`PlayerLookRunner` adds its blocks). The pieces are
+Emerald's in FireRed / LeafGreen, in the same patch as PLAYER LOOK's (`PlayerAppearance` combines the blocks). The pieces are
 found by fingerprint in one pass with the heroes (`PlayerLook.scan(rom, TextBlob.entries)`, `Fingerprints.find`;
 `TextLookSigsGen.kt` from `scripts/gen_text_look_sigs.py`: FireRed's `menu_message.4bpp` + `stdpal_0`, `latin_normal.fwlatfont`
 and text.c's widths; Emerald's `message_box.png` and `latin_normal.png` converted as gbagfx does - `latfont`, four 2bpp tiles a
@@ -1727,36 +1974,32 @@ entries showing its sprite's tiles (subsprites split it; parked entries sit at y
 mgba_dump: `follower FILE` (frames + palette), `followon 1`, `followinfo`; checked walking / turning / running in
 Emerald and FireRed, with EXPAND too.
 
-### Sprite packs (the makeover's graphics in one file)
+**On Crystal** (`pk_gb_follow.c`, 2026-11-20; rev 0 / rev 1 / AU / German by CRC32, `pk_gb_follow_runs`): no hardware sprite -
+the lead's party icon (`Gen2Art`, `rom-art/gen2/crystal/pokemon/<dex>.png`, two 16 x 16 frames, `EmulatorEngine.gbFollower`) is
+drawn into the finished frame after `runFrame` (`pk_api_run_frame`, before EXPAND reads it), so the game, states and achievements
+never see it. Where: the screen's scroll (SCX / SCY as drawn, unwrapped) is the player's path, since the camera keeps him at
+(64, 60); the follower sits 16 pixels of path behind. A scroll jump with the same map and tile is a redraw (kept), a map or tile
+jump restarts the path (hidden until the first step) unless the screen scrolled in the last 2 frames (walking over a map's
+edge into the next: the map and tile change mid-step), and battle frames don't count (its slide-in scrolls). Hidden on water,
+in battles, with sprites off or no player sprite at OAM (0x48, 0x4C). Grass, BG priority, the window, menu tiles (wStateFlags
+bit 6) and the game's sprites cover it as in the note in docs/ROM_FEATURES.md (58). mgba_dump: `gbfollow CRC FILE` (512 ARGB
+ints), `gbfollowshow`, `gbfollowinfo`.
+**On Gold / Silver** (2026-11-24; English and German by CRC32): the same code over pokegold's RAM (`gbf_ram_map`: the object struct's
+layout is Crystal's, the addresses aren't), icons from `rom-art/gen2/gold_silver/pokemon/`. Gold / Silver keep no TEXT_STATE_F, so their
+font tiles (bank 0, 0x60 and up: their tilesets have at most 0x60 tiles) always stay over the follower.
+**On Red / Blue** (2026-11-24; English and German by CRC32): pokered's RAM (no object struct: wXCoord / wYCoord, the player's
+GRASSPRIORITY at 0xC207, wFontLoaded bit 0 for a menu / text, wWalkBikeSurfState 2 = surfing; German + 5 from wOnSGB up), icons from
+`rom-art/gen1/red_blue/pokemon/`. They run as a Super Game Boy: the icon's colours are turned back into pixel values 1-3 and drawn
+through OBP0 and the SGB attribute of the area (as mGBA's FinishScanline does), so fades and each place's palette come out right.
+With a menu or text up they show the whole screen through the window (WY 0), so the window is read like the BG there. A trainer battle
+sets wIsInBattle only after its transition: wUpdateSpritesEnabled (0xFF from the transition on, 1 on the field) hides it first.
 
-PLAYER LOOK, TEXT LOOK and FOLLOWER need the other games' graphics, which a scan of a ROM leaves decoded in
-`rom-art/look/` (`<hero>/<part>.bin`, `text/<style>/<part>.bin`, `mon/<source>/<national>.bin`). A sprite pack is those
-files in a zip, so a player without the other ROMs can load them: library > TOOLS > SPRITE PACK (`SpritePackFlow`, NEW tag
-`SPRITE_PACK`). The rule stays: nothing is bundled, nothing is downloaded, the repo never holds a pack and the app, manual and
-site never link to one. Whoever has the ROMs makes it:
+### No sprite packs
 
-```bash
-make sprite-pack SPRITE_ROMS="<folder of your ROMs>" SPRITE_PACK=<out.zip>
-```
-
-(ui-preview's `spritePack` task, `src/render/SpritePackTool.kt`: every `.gba` under the folder through the app's own
-`PlayerLook.scan` / `LookArt.keep` / `TextArt.keep` / `MonArt.keep`, each ROM into a folder of its own; defaults: the test
-ROM folder, `~/Documents/PokeDaisy/pokedaisy-sprites.zip`.) The zip holds `pokedaisy-sprites.txt` (`pokedaisy-sprite-pack
-<format>`, `made <date>`, then `path size crc32` per file), a README and the files at their `rom-art/look/` paths.
-
-**Exact graphics only** (`SpritePack.kt`): a file goes in only where its path names a known graphic (`itemOf`: no `..`, no
-other names) and its size and CRC32 are that graphic's: the heroes' and text looks' fingerprints (`LookBlob`, `TextBlob`),
-the follower Pokémon's table (`MonArtSigsGen.kt`). So a pack can't put a byte into the running game that a scan of a known
-ROM wouldn't have; anything else is counted as refused and left out. The reader (`SpritePackFlow.read`) keeps only the
-manifest and `.bin` entries, 64 KB each, 4000 entries and 48 MB at most. A load never overwrites a kept file, then writes
-the region map heads of heroes now whole (`LookArt.keepHead`, as a scan does). The pack is the tool's output after
-`SpritePack.collect`, which applies the same check, so a pack never carries what the app would refuse.
-
-The follower Pokémon have no fingerprints, so their CRCs are generated from the hacks' ROMs (`make sprite-pack-sigs`, every
-version found: Recharged Yellow's versions draw a few species apart): rerun it after changing what `MonArt.keep` writes, or
-for a new follower source or version, and the next pack takes them. `SpritePackTest` (paths, refusals, round trips from
-FireRed / Emerald and the four follower hacks), `SpritePackFlowTest` (the zip reader, a real pack through it); ui-preview
-`library-sprite-pack-*`.
+PLAYER LOOK, TEXT LOOK and FOLLOWER take the other games' graphics only from the player's own ROMs, scanned on the device
+into `rom-art/look/`. There was a SPRITE PACK tool that loaded them from a zip made from someone else's ROMs; it was
+removed (the owner's call, 2026-11-24: a file of game graphics passed between players is distributing them). Don't add
+another way to bring those graphics in from a file or a download.
 
 ### Co-op: seeing each other (the partner on your map)
 
@@ -2003,7 +2246,7 @@ game (TRADE FROM) and then the partner (TRADE WITH), the same list PC BOXES > TR
 SETTINGS > ASPECT > EXPAND (`GameAspect.WIDE` / WIDE in the code and prefs; renamed on screen once it also went
 up and down on phones) fills a wide screen with the game at full height and square pixels: the middle is the
 game's own 240x160 frame, the strips beside it (22 GBA px per side on the Thor's 1920x1080) are the overworld,
-rebuilt every frame from the game's memory by `app/src/main/cpp/pk_wide.c`. A wider PPU can't do it: the field
+rebuilt every frame from the game's memory by `shared/src/commonMain/cpp/pk_wide.c`. A wider PPU can't do it: the field
 only keeps a 256x256 ring of tiles in VRAM (`field_camera.c`), so the rest would be wrap-around garbage.
 
 - **What it draws from**: the map grid in `VMap` (the map + 7 metatiles of stitched connections per side); past
@@ -2059,8 +2302,10 @@ only keeps a 256x256 ring of tiles in VRAM (`field_camera.c`), so the rest would
   (mGBA's transform), and screen-space sprites (not following the camera) wrap like OAM's 9 / 8-bit positions.
   Blending and brightness are done on the widened 8-bit colour, as mGBA's 32-bit renderer does, so they round alike.
 - **Weather** is screen-space sprites (`GFXTAG_*` 0x1201-0x1206: fog, ash, sandstorm, bubbles, rain) laid only over the
-  game's 240 px - fog / ash / sandstorm as 64 px grids, rain at random - so each is drawn again 256 px either way, in
-  the margins only: it goes on seamlessly however wide the screen.
+  game's 240 x 160 - fog / ash / sandstorm as 64 px grids, rain at random - so each is drawn again 256 px each way
+  (sideways, up and down, and diagonally: ZOOM shows past the frame's top and bottom too; GitHub #607, Route 113's ash
+  stopped 32 px over the frame zoomed out), in the margins only: it goes on seamlessly however wide the view. The
+  sprite list holds 512 pieces for the copies.
 - **The sweep** (both games, `mgba_dump` with BG0 off so text boxes and popups don't count): warp in with the game's
   own `warp` script command (`0x39 group num warpId x y`), walk a loop with `widecheck` on. Pixel-exact on every map
   frame in towns, forests, lit and Flash-dark caves, gyms, fog (Lost Cave), shade (Berry Forest, Abandoned Ship),
@@ -2151,7 +2396,7 @@ only keeps a 256x256 ring of tiles in VRAM (`field_camera.c`), so the rest would
   frame's own pixels can be edited per layer (the OVERLAY dim uses it); and the platforms in a terrain's BG3 are the
   tiles its tilemap uses at most ~6 times (sky and ground repeat theirs along the row).
 - **Games**: every retail FireRed, LeafGreen, Emerald, Ruby and Sapphire the user owns (English, Japanese, Spanish,
-  German, French, Italian; every revision): `app/src/main/cpp/pk_wide_games.h`, one row of addresses per ROM by CRC32, generated by
+  German, French, Italian; every revision): `shared/src/commonMain/cpp/pk_wide_games.h`, one row of addresses per ROM by CRC32, generated by
   `scripts/gen_wide_tables.py <roms dirs>` from the English references (FireRed rev 1, Emerald: from the decomp ELFs,
   mapped onto retail through the literal pools - only FireRed's `VMap` / `gSaveBlock1Ptr` differ; Ruby
   rev 1: pret/pokeruby's `ruby_rev1` ELF, byte-identical to retail) through
@@ -2317,7 +2562,7 @@ only keeps a 256x256 ring of tiles in VRAM (`field_camera.c`), so the rest would
   first-time setup), and once more on the companion the first time a game EXPAND knows opens while it's still off
   (`Prefs.expandGameOfferSeen`, `CompanionSettings.expandOffer`) - "NOT NOW" on the Library doesn't stop that one, but
   any answer to it settles both. TURN ON sets ASPECT > EXPAND. ui-preview: `library-expand-intro`, `*-expand-offer`.
-- **A phone upright** (`PortraitPanel.expand`, `GameStageLayout.expand`, `PortraitLayout.arrange(expand)`): the game
+- **A phone upright** (`PortraitPanel.expand`, `GameViewportView.expand`, `PortraitLayout.arrange(expand)`): the game
   takes everything above the companion (COMPANION's AT BOTTOM / UNDER GAME land in the same place then) and the touch
   pad lies over it; 1x is the frame at the view's full width (`levelsFor` takes the smaller fit), so the window goes
   on above and below it (a 1080-wide phone: 4.5 -> 3 / 2).
@@ -2367,6 +2612,19 @@ ZOOM's steps are whole Game Boy pixels: 7.5 -> 6 / 5 / 4 / 3 on 1080 rows). Addr
   while the field still matches (a wild battle sets it before its flashes and wipe); OFF in the battle; MENU for a menu
   screen (party, Pokédex: too few map tiles); FADE on a white / black frame, and for 30 frames after the field on a
   screen of map tiles that matches nothing (a door: the new map's VRAM goes up a third a frame - the zoom holds).
+- **The magnet train** (Crystal, Gold / Silver: `gbMagnetTrain`, 2026-11-29, the user's ask): the ride between Goldenrod
+  and Saffron is a screen of its own (hVBlank VBLANK_CUTSCENE, no map, so plain bars until now). engine/events/magnet_train.asm
+  draws one BG map - a 2 x 18 tile pattern repeated across all 32 columns, the train's 20 x 4 tiles over rows 6-9 - and the
+  LCD interrupt scrolls three bands by SCX per line from wLYOverrides (bushes / rails at the ride's speed, the train's band
+  where the train stands). The strips draw each line from that map at the line's own SCX; past the train's 20 columns the
+  band's pattern goes on (not the train's copy 256 px along: the scroll is read as -128..127, the ride keeps it within 96 px);
+  above / below the screen the bushes' two rows repeat. Found by the map's shape (`gbMtFound`: every row the pattern in every
+  column, rows 6-9 the train in the first 20), not an address, so every language works. Which SCX a line was drawn with is
+  decided by the frame's own pixels (`gbMtReadScroll`: the line above's, wLYOverrides[Y - 1] / [Y], SCX, hSCX, else a search
+  of all 256 on at most 4 lines a frame): the interrupt writes wLYOverrides[LY] after line LY, and what RAM holds by the time
+  the frame ends shifts with the timing. Gold / Silver's rows read Crystal's HRAM (hVBlank, hSCX...) and wStateFlags addresses before; they have pokegold's now (hVBlank FFA0, wStateFlags CFE5), and both games' rows carry wLYOverrides (`GB_LY_OVERRIDES`: Crystal 05:D100, Gold / Silver C700). Checked headless both ways in Crystal rev 1 (a map script queued in the Goldenrod
+  station: `special MagnetTrain` = 0x0F 0x23 at C010, wMapReentryScript* -> it, wScriptVar 0 / 1) and in the German Gold
+  (pokegold's .sym: wMapReentryScriptQueueFlag D183, wScriptVar D173); the field sweep stays as exact as before.
 - **Off the field: plain bars** (the user's call): battles and menu screens get the screen's own background, flat - per
   row, the most common colour in the outer 32 px of both sides over the rows 32 above and below (`gbBackgroundRows`;
   above / below the frame, its top / bottom row's): white in Yellow's menus, battles and trainer card (its thin red border
@@ -2378,6 +2636,34 @@ ZOOM's steps are whole Game Boy pixels: 7.5 -> 6 / 5 / 4 / 3 on 1080 rows). Addr
   EVENT_GOT_POKEDEX, flag 37), only after the START menu itself was on screen (`gbFromStart`: its box's corner tiles at
   (10, 0) / (19, 0) on a TEXT frame; the plain field or a battle clears it). The off-screen NPCs aren't drawn once a battle starts (its flashes hide the
   sprites) or with the sprite layer off.
+- **Boxes and HUDs, laid out like a GBA battle** (the user's call, 2026-11-25; `gbFindBoxes` / `gbBattleLayout`): off the
+  field (a battle, or a screen with too few map tiles: party, Crystal's PACK and Pokégear) a box touching a side of the screen
+  (found by its border tiles 0x79-0x7E, the same in every Gen 1 / Gen 2 cart, in the first and last column) runs on into the
+  bar, its corner 11/128 of the view from the side, the frame's edge repeated between (a corner row repeats the line tile
+  beside it: Gen 1's corner tiles bend in their last column). On the battle screen the foe's HUD (tile rows 0-3, columns 0-11)
+  moves out left and half a tile down, yours (rows 7-11 from column 9, right of the move list's TYPE box) out right; found by
+  "HP:" - Crystal's 0x60 0x61 at (2, 2) / 0x61 at (11, 9), Gen 1's one tile 0x71 before the bar's 0x62, yours by the bar's
+  right end 0x6D at (18, 9) and the bracket's 0x77 at (18, 11) (the TYPE box covers its "HP:"). OPTION, SAVE and the START
+  menu keep the map, as above; the field and `widecheck` don't change. Checked headless on Yellow, Red and Crystal.
+- **The START menu on the field** (the user's call, 2026-11-26; `gbFindStartBox` / `gbFieldMenuLayout`): its box ('┐' at
+  (19, 0), its '┌' found left along row 0, down to its '┘' or the row before another box's top - SAVE's) moves right to the
+  battle boxes' distance from the view's side; Crystal's item description (rows 13-17, columns 0-9, row 13 all spaces 0x7F)
+  moves with it, joined to the box, with a tile of white on its left; while the START box is whole on screen (its '┘') and
+  the description's row 17 is blank, the description gets a box of its own drawn from the START box's tiles, a dialogue box's
+  shape (top line on row 12, bottom on 17), with no line of its own on the right: its top and bottom lines run on to the
+  START box's. Where they were is the rebuilt map: while the box is
+  up `gbDraw` draws the world under the frame too (`gbDrawWhole`). Gen 1 hides the objects under the box, so a Pikachu
+  there stays hidden in the strip it leaves. Checked headless on Yellow and Crystal (German).
+- **Boxes on the field** (the user's call, 2026-11-26): dialogue boxes, the phone's, SAVE's and any other box touching a side run
+  on into the bars as in battles (`gbFindBoxes` / `gbBattleLayout` on the field too, without the battle HUDs and the START
+  menu's rows). Checked headless on Crystal (a phone call, SAVE) and Yellow (SAVE).
+- **Gen 1's stacked menus** (`gbFindRightBoxesGen1`, 2026-11-26): Gen 1 puts its boxes over each other on the field (ITEM's
+  list over START, USE / TOSS over the list, a dialogue over all of them), so it doesn't take the START box alone: every tile
+  row whose last column is a box's right side moves from that box's left side on (`gbMoveCol`), the whole stack together, the
+  START box's tail under ITEM too; a box over another moves from the lower box's side where that side carries on from the rows
+  next to it. '│' is one tile on both sides: a column of them hanging from a '┐' is a right side. A stack that a box from the
+  left covers (SAVE's YES / NO over its info box) would show what that box hid once moved, so it stays and stretches like a
+  battle's. Checked headless on Yellow (START, ITEM, USE / TOSS, a key item's "not the time" text, SAVE); Crystal unchanged.
 - **OAM past the edges**: an NPC walking off the right edge keeps its objects at x 168-176 for the step, one walking off
   the left / top wraps; only Gen 1's cleared entries (y $A0) are skipped. An RAM-drawn NPC is left out only where OAM has
   all four of its objects less than a step from where it stands (any one object that near also matched the next NPC
@@ -2513,6 +2799,32 @@ It's the ROM's map, not RAM's: what changes as you play (a boulder pushed, a doo
 drawn. `AreaMapTest` checks FireRed's, Emerald's and Unbound's floors and labels and every row against its ROM; ui-preview
 `-Ponly=area-map -Prom=<ROM>` draws the tab (`areaMapSpot`), Paparazzi `FieldHudScreenshotTest.cornersAreaMap` the
 minimap. A new ROM: put it in the folder and rerun the scan (an EXPAND row first makes it surer), then look at its picture.
+
+### Gold, Silver and Crystal (`Gen2AreaMap.kt`)
+
+The Game Boy games have no row: `AreaMaps` asks `Gen2AreaMap` first, which reads the running cart (`Gen1Dex.rom`) for a
+`GameKind.CRYSTAL` / `GOLD` / `SILVER` game in any language. MapGroupPointers sits at 0x25:4000 (Gold / Silver 0x25:40ED), a
+9-byte map header points at the attributes (height / width in 32 x 32 blocks, the blocks, the events with their warps), and the
+Tilesets table is found in its bank by shape (37 records of 15 bytes at 0x13:5596 in Crystal, 0x13:55A5 in Kristall; 29 at
+0x05:56BE in Gold). A tile id under 0x60 is the tileset graphics' tile, 0x80 and up the second half (VRAM bank 1), the palette
+map gives each its palette, and the colours are wBGPals1 (WRAM bank 5) as the game loaded them. An area is the maps joined by
+warps with the same landmark whose environment isn't a town or route. The games number no floors, so the floors are numbered
+in the maps' order; floor sizes and the screen (10 x 9) are in steps, so `Floor.large` / `opensOn` take the screen with them and
+the picture is 16 pixels a step, like a GBA metatile. `make test-quick T='*Gen2AreaMapTest'` (the carts in `gbc/`, pictures in
+`app/build/gen2-area/`).
+
+### Red, Blue and Yellow (`Gen1AreaMap.kt`)
+
+`AreaMaps` asks `Gen1AreaMap` next, for a `GameKind.RED` / `BLUE` / `YELLOW` / `GREEN_JP` cart. MapHeaderPointers and
+MapHeaderBanks are pk_wide_gb.c's (Red / Blue 0x01AE / 0x03:423D in every language, Yellow 0x3F:41F2 / 0x3F:43E4, Green 0x1BCB /
+0x03:4883); a header gives the tileset, the size in blocks, the blocks and (after its connections, 11 bytes each) the warps. The
+Tilesets table is found in bank 3 by its 12-byte records, the town map's entries through LoadTownMapEntry's code (`cp
+FIRST_INDOOR_MAP`), the SuperPalettes in that bank as the longest run of palettes starting with the same white. Gen 1 has no
+landmark: an area is the indoor maps (0x25 and up) joined by warps that share their town map name or their tileset (Silph Co.'s
+lobby is named for Saffron, its floors aren't). Floors are named by map id (`FLOORS`, pret's map constants, the same in every
+cart); the palette is SetPal_Overworld's (CAVERN tileset or Cerulean Cave / Bruno: PAL_CAVE, CEMETERY: PAL_GREYMON, else the town
+the place is in). Pallet Town's header (tileset 0, 10 x 9) proves the tables. `make test-quick T='*Gen1AreaMapTest'` (pictures in
+`app/build/gen1-area/`), ui-preview `-Pgame=YELLOW -Ponly=area-map -Prom=<cart>`.
 
 ## FREE FLIGHT and the scenic FLY (`pk_flight.c`, `Flight.kt`, `ScenicFly.kt`)
 
@@ -2775,6 +3087,36 @@ config and no other).
   `wildBank` 0x2C) and WRAM bank 1 addresses. Its overworld loop has no frame wait of its own at OverworldLoopLessDelay (the
   wait is OverworldLoop's `rst DelayFrame` just before it), so the PC is called at 0x03D7: `gbcallat 03d7 3297 0 33 46b5`.
   FLY is Red's flags (its town map's pick sets the same: wDestinationMap, BIT_FLY_WARP, BIT_USED_FLY).
+- **TRADE EVOLUTIONS** (`GbTradeEvolution.kt`, `GbField.tradeEvo` / `tradeTargets` / `tradeEvolve`; English Red, Blue, Yellow,
+  Gold, Silver and Crystal rev 0 / rev 1 / Australia so far, their code checked apart by `tradeCodeMatches`, `GbTradeEvolutionTest`:
+  each cart its own config's code and no other's; addresses from pret/pokered, pokeyellow, pokegold and pokecrystal built
+  byte for byte). Both games evolve a
+  traded Pokémon with their ordinary evolution routine while a link flag says "trading", which takes only the trade entries (and,
+  in Crystal, checks and uses up the held item and refuses an Everstone). Neither has a routine that says what a Pokémon would
+  become without running the scene, so the summary's EVOLVE comes from the cart's evolution table (EvosMovesPointerTable /
+  EvosAttacksPointers).
+  - Red / Blue / Yellow: the in-game trade NPC's path (`in_game_trades.asm`), which runs inside a text display. Red / Blue
+    are Yellow's routines at their own addresses (Blue's code is Red's at every address used; helper at D954, called from
+    0x0405). A 73-byte helper is written
+    into wEnemyMon5 (D953: only battles fill it, nothing on the field reads it; the unions round wTileMapBackup / the serial
+    buffers are used by the screen restore itself) and called from the overworld loop (`gbcallat 0248 d953 0 0 0`): push
+    hLoadedROMBank, hTextID 1, callfar DisplayTextIDInit, SaveScreenTilesToBuffer2, wWhichPokemon / wForceEvolution 1 /
+    wLinkState LINK_STATE_TRADING, callfar TryEvolvingMon, both flags back to 0, PlayDefaultMusic, ClearScreen, callfar
+    InGameTrade_RestoreScreen, callfar RedrawMapView, `jp CloseTextDisplay` (it pops the bank and returns to the loop). Without the
+    text display the scene was drawn over the scrolled field: no text box, the picture in the map's tiles.
+  - Gold / Silver / Crystal: a queued map script in WRAM0 the game never allocated (Crystal's CFD8-CFFF, Gold / Silver's
+    C1D9-C1FF): `opentext; loadmem wCurPartyMon, slot; loadmem wLinkMode, LINK_TRADECENTER; callasm EvolvePokemon; loadmem
+    wLinkMode, 0; reloadmap; end`. `opentext` loads the font: Gold / Silver's field uses those VRAM tiles for the map, and the
+    scene's text came out garbled without it. `reloadmap` only pauses a script for the reload (the game's own scripts go on
+    after it): without the `end` the script engine read on into whatever followed and the player stayed frozen. Gold / Silver
+    number `reloadmap` / `end` $7A / $90, one below Crystal's (`Gen2.reloadmapCommand` / `endCommand`).
+  - Checked headless (2026-11-28): Yellow (the player's save) and Red / Blue (a new game played to the bedroom with Yellow's
+    party block copied in, Red / Blue's RAM is Yellow's + 1) KADABRA to ALAKAZAM; Crystal (the player's save) and Gold / Silver
+    (a new game, Crystal's party block copied in: same layout) ONIX with a METAL COAT to STEELIX (coat gone), ONIX holding an
+    Everstone or nothing left alone; the field back after, walking, START; an in-game save, and the save booted again with
+    the evolved Pokémon (Yellow, Red, Crystal, Gold). The player's Yellow save booted in Red hangs on the field (Yellow's map
+    data), so it's no stand-in for a Red save. Crystal's save prompt and its "OK to overwrite?" each need
+    a fresh one-frame press headless (a held A was taken by the prompt before).
 
 ## Overlays
 
@@ -2816,7 +3158,7 @@ built-in frames, storage + import - ui-preview compiles it, `OverlaysTest` cover
 - **Drawing** (`EmulatorView.FrameRenderer`): the overlay is a second texture, blended over the game
   (premultiplied, `GL_ONE, GL_ONE_MINUS_SRC_ALPHA`) or drawn before it when it's a background; the game's
   quad is its place in the window, so SHADERS' prescale and the companion's grid cell (`onGamePixel`)
-  follow the game's real size. With an overlay `GameStageLayout` gives the view all the room under the
+  follow the game's real size. With an overlay `GameViewportView` gives the view all the room under the
   status bar. Off on a phone held upright (`topAligned`), where the game is its own shape across the top.
 - **Previews**: `gradle render -Ponly=overlay` in ui-preview draws each built-in frame (Thor, Game Boy,
   half-screen side panel, 4:3) and an import of a drawn wooden frame (window found from alpha) around a
@@ -2845,7 +3187,7 @@ Code, by layer:
   `companion/ui/CoopBattleUi.kt` / `CoopBattleOverlays.kt` (the join prompt, the waits, the notices).
 
 **Generated tables.** `scripts/gen_coop_emerald.py` reads the pinned pokeemerald ELF / ROM (built with agbcc, byte for byte
-retail) in the `pokedaisy-decomp` image and writes `app/src/main/cpp/pk_coop_emerald.h`: every address, struct offset, the
+retail) in the `pokedaisy-decomp` image and writes `shared/src/commonMain/cpp/pk_coop_emerald.h`: every address, struct offset, the
 first-32-byte CRC32 of each function co-op reads, calls or patches, the few code sites the bridge patches, and the bridge's
 Thumb code (`scripts/coop_link_emerald.s`, assembled) as a `static const` array (the header is included by more than one
 file, so nothing in it may be a plain definition). Rerun it, and `gen_coop_story.py` for the lock, after any change to the
@@ -3191,7 +3533,7 @@ battles, then waits `TextPrinterWaitAutoMode`'s 49 frames instead of an A press)
 ## Co-op lock and story events (Emerald)
 
 `scripts/gen_coop_story.py` (same Docker image and line as `gen_coop_emerald.py`, whose ELF / probe readers it reuses)
-reads the pinned, built pokeemerald (retail by SHA-1) and writes `app/src/main/cpp/pk_coop_lock_emerald.h` (the hook's
+reads the pinned, built pokeemerald (retail by SHA-1) and writes `shared/src/commonMain/cpp/pk_coop_lock_emerald.h` (the hook's
 addresses, `COOP_LK_CRC_ScriptContext_SetupScript`, struct offsets, script command bytes, and the story table
 `COOP_LK_STORY[]` as `static const` data) and `companion/data/coop/CoopStoryGen.kt` (`COOP_STORY_EVENTS`,
 `COOP_TRAINER_WINS` and the ROM / RAM constants Kotlin needs). Rules, one function each:
@@ -3304,20 +3646,45 @@ frame, which then read 3D lines not drawn yet: black rows on the Thor, never on 
 patch's `EnableRenderThread` starts none on a skipped frame now, and `RenderFrame` drops and logs any left over -
 nds_dump prints `3D: dropped ...`), its OpenGL renderer ported to OpenGL ES (DS RESOLUTION, below) and the
 JIT with fast memory (since 2026-11-09; melonDS's own fault handler, set up with the JIT either way, takes the faults in
-compiled code and passes the rest on to crash reporting's). Our changes are one patch,
-`third_party/patches/melonds-pokedaisy.patch`, applied to the submodule's working tree at configure time by
-`apply_melonds_patch.cmake` (once; a tree that has it is left alone): EXPAND's GPU3D hooks (every polygon past culling,
-the lists' swap at VBlank, the clipper), the software renderer's column range, fast-forward's frame skip
-(`GPU::SkipDraw` / `SkipDrawNext`: no 2D lines or 3D render on a frame nobody sees, decided at line 215 where the next
-frame's 3D starts, never while display capture is on), the OpenGL renderer's port (below) and `NDS::Current` as a plain static (Android's emulated
-`thread_local` cost ~8% of the emulation thread). To change it: edit `third_party/melonds`, then
-`git -C third_party/melonds diff > third_party/patches/melonds-pokedaisy.patch`. `.gitmodules` sets `ignore = dirty` on
-the submodule, so the applied patch doesn't show in `git status`; `scripts/check_melonds_patch.py` (in `make check`) fails
-when it holds anything but the patch (an edit not copied into it, a stray file). Moving the submodule means re-making the
-patch. melonDS and its bundled pieces (FatFs, Teakra, xxHash, tiny-AES-c, blip_buf, Dolphin's code) are in NOTICE and
-the LICENSES page.
+compiled code and passes the rest on to crash reporting's). Our changes are three ordered patches,
+`third_party/patches/melonds-pokedaisy.patch`, `third_party/patches/melonds-pokedaisy-mmap.patch`, and
+`third_party/patches/melonds-pokedaisy-metal.patch`, applied independently in order to the submodule's working tree at
+configure time by `apply_melonds_patch.cmake` (already-applied patches are left alone, so existing checkouts with only
+the base or base+mmap patches upgrade cleanly):
+- `melonds-pokedaisy.patch`: EXPAND's GPU3D hooks (every polygon past culling, the lists' swap at VBlank, the clipper),
+  the software renderer's column range, fast-forward's frame skip (`GPU::SkipDraw` / `SkipDrawNext`: no 2D lines or 3D
+  render on a frame nobody sees, decided at line 215 where the next frame's 3D starts, never while display capture is on),
+  the OpenGL renderer's port (below) and `NDS::Current` as a plain static (Android's emulated `thread_local` cost ~8% of
+  the emulation thread).
+- `melonds-pokedaisy-mmap.patch`: custom-deleter / `MAP_PRIVATE` `mmap`-backed ROM buffers in `NDSCart` and overflow-safe
+  ROM bounds validation across `NDSCart`, `NDS`, and `DSi` direct boot.
+- `melonds-pokedaisy-metal.patch`: `GL_INT` for vertex attribute 3 (`vPolygonAttr`) in `GPU3D_OpenGL.cpp` to match
+  `in ivec3 vPolygonAttr` in `GPU3D_OpenGL_shaders.h` (Apple Metal / ANGLE strictly rejects `MTLAttributeFormatUInt3` -> `int3`).
 
-**The app side.** `app/src/main/cpp/nds/`: `pk_nds.cpp` (the core behind the same JNI shape as mGBA's: frames, audio,
+Keep the three patches separate — do not fold mmap/bounds or Metal hunks into `melonds-pokedaisy.patch`. To regenerate
+any patch without touching a dirty `third_party/melonds` working tree, use a disposable detached worktree at the pinned
+submodule commit (`TMP=$(mktemp -d) && git -C third_party/melonds worktree add --detach "$TMP" HEAD`):
+- To update `melonds-pokedaisy-metal.patch`: apply `melonds-pokedaisy.patch` and `melonds-pokedaisy-mmap.patch` in `"$TMP"`,
+  stage them (`git -C "$TMP" add -A`), apply `melonds-pokedaisy-metal.patch` and edit, export
+  `git -C "$TMP" diff > third_party/patches/melonds-pokedaisy-metal.patch`, then clean up with
+  `git -C third_party/melonds worktree remove --force "$TMP"`.
+- To update `melonds-pokedaisy-mmap.patch`: apply `melonds-pokedaisy.patch` in `"$TMP"`, stage it
+  (`git -C "$TMP" add -A`), apply `melonds-pokedaisy-mmap.patch` and make your mmap/bounds edits (or copy edited files
+  into `"$TMP"`), export `git -C "$TMP" diff > third_party/patches/melonds-pokedaisy-mmap.patch`, verify
+  `melonds-pokedaisy-metal.patch` still applies cleanly on top, then clean up with
+  `git -C third_party/melonds worktree remove --force "$TMP"`.
+- To update `melonds-pokedaisy.patch`: apply only `melonds-pokedaisy.patch` in `"$TMP"`, edit, export
+  `git -C "$TMP" diff > third_party/patches/melonds-pokedaisy.patch`, verify `melonds-pokedaisy-mmap.patch` and
+  `melonds-pokedaisy-metal.patch` still apply cleanly on top, then remove `"$TMP"`.
+
+`.gitmodules` sets `ignore = dirty` on the submodule, so the applied patches don't show in `git status`;
+`scripts/check_melonds_patch.py` (in `make check`) fails when the tree holds anything other than the ordered patch set
+(an unexported edit or a stray file). Moving the submodule means re-making all three patches. melonDS and its bundled pieces
+(FatFs, Teakra, xxHash, tiny-AES-c, blip_buf, Dolphin's code) are in NOTICE and the LICENSES page.
+
+**The app side.** Portable DS core files live in `shared/src/commonMain/cpp/nds/` (wired via
+`shared/src/commonMain/cpp/pk_nds.cmake` for both Android and iOS; Android-only OpenGL ES and alternate-core wrappers
+stay in `app/src/main/cpp/nds/`): `pk_nds.cpp` (the core behind the same session/JNI shape as mGBA's: frames, audio,
 saves, states, input, the stylus), `pk_nds_platform.cpp` (melonDS's Platform: files, threads, the save callback),
 `pk_nds_field.cpp` (the field read: field / text / menu / battle / bike / surf bits, the BGM id, WILD ENCOUNTERS' hold,
 the battle controller's command), `pk_nds_call.cpp` + `stub/pk_nds_hook.c` (running the game's own functions from its
@@ -3326,6 +3693,18 @@ at a time, so the file (512 KB) is written once the writes have been quiet a whi
 States carry the save memory's CRC32 in a header of ours, so a resume checks `pk_nds_state_matches_save` like the GBA's
 `pkStateMatchesSave` (save files are sacred). The DS's bottom screen goes on the bottom display (`NdsBottomScreen.kt`)
 where the companion goes for a GBA game; one GAME SCREEN / COMPANION toggle swaps them.
+
+TRADE EVOLUTIONS (US Platinum, HeartGold, SoulSilver; `DsTradeEvo.kt`, `stub/pk_nds_evo.c`): a job asks the game's own
+trade rules for each slot's target (`Pokemon_GetEvolutionTargetSpecies` / `GetMonEvolution` with the trade class and the
+held item) and START makes a field task of ours whose code stays in the spare ITCM (0x01FFC680, its PkNdsEvo at
+0x01FFCE00) while it runs: fade out and finish the map (`FieldTransition_FadeOutAndFinishMap`, HG's `sub_020553B0`), the
+start menu's evolution steps (its heap, the music stopped, `Evolution_Begin` / `sub_02075A7C` with the link trade's
+flags 4 and no party), then the map's music, the map and a fade in. The scene uses up the held item itself. Checked with
+nds_dump's `action 5` on all three carts (an ONIX given a Metal Coat to STEELIX, about 1,500 frames to the free field);
+the text waits for A held a few frames (HG drops one-frame presses there).
+
+Where each helper of ours sits in the spare ITCM (the hook and its job, the scripts, the bag, evolution and NO HMS NEEDED
+helpers, INSTANT TEXT's routine, kept clear of them all) is `pk_nds_call_abi.h`'s map, checked by its `static_assert`s.
 
 **Reads and tables.** Everything comes from pret's decomps, which build the retail ROMs byte for byte
 (`$DECOMPS/pokeplatinum`, `$DECOMPS/pokeheartgold`, built in Docker): addresses from their `.xMAP`, struct offsets from
@@ -3342,6 +3721,17 @@ Johto's 256 from `a/1/3/8`), and the save's seen / caught flags are read from it
 and `nationalDexOff`: the struct's languages array differs in size, so the National Dex byte moved: 0x31B in Platinum,
 0x337 in HG / SS). The TM / HM lists differ in HM05 (Defog / Whirlpool): `tmMovesPlatinum` lives in
 `Gen4MachinesPlatinum.kt`, a file of its own, since `Gen4TablesPlatinum.kt`'s static initializer is at the JVM's limit.
+
+**Diamond / Pearl** (USA rev 5, `ADAE` / `APAE`, SHA-1 `a46233d8…` / `99083bf1…`; 2026-11-24): run as PLATINUM on its reader
+with their own config (`GEN4_DIAMOND_US`, one for both: Pearl's RAM is Diamond's) and the `diamondPearl` flag for what differs
+(no GUIDE, no DEX yet, no key items, their own art folders). There was no build of pret/pokediamond to take a `.xMAP` from, so
+the save pointer was found in a dump: the headless Diamond save (edited by the save editor's own test to have a party) booted to
+the field, the save file's general block found in RAM by its bytes, and the one static pointing just before it
+(`0x021C59C8` -> SaveData, the body 0x214 in, where Platinum's is 0x14). The body's offsets are the save file's
+(`Gen4Layout.DP`), its Location at 0x1238 (moved as the player walked). Their 559 map headers aren't Platinum's 593:
+`gen_gen4_tables.py diamond` writes each header's place from pokediamond's `map_header.c` and the location names'
+bank (msg.narc 382), and each item's icon members from `itemtool.c`'s `sItemIndexMappings` (Platinum's item_icon.narc
+holds 8 members more, in among them). The native side keys on the game code and doesn't know theirs yet.
 
 German HeartGold rev 0 (`IPKD`, SHA-1 `13b6853aa93121069df1d17446d3ecb36872aecf`) shares the US save layout and
 message banks. Its ARM9 literal pools give `sSaveDataPtr` at `0x021D2208` (`SaveData_Get`, `0x020272B0`),
@@ -3395,7 +3785,13 @@ covers it). Spanish White and Korean White share Black's addresses outright. **S
 brought a third base, `platinum` (`PK_NDS_PORTS4P`: the USA rev 1 field / call tables, callSet 300 + n; its party and options
 are top-screen pages, so no X menu task is listed): its functions are the French cart's, at the same addresses, its globals and
 field overlays 0x20 above French's. No Platinum save is kept here, so it was proven on a new game played in it headless (the
-intro's yes / no and the Poké Ball are touches): the field read, the save and field pointers, PC anywhere. **Japanese and Korean carts**: the US saves load in all of them but Korean HeartGold /
+intro's yes / no and the Poké Ball are touches): the field read, the save and field pointers, PC anywhere. **German Platinum**
+(`CPUD` rev 0, 2026-11-18) is the same again, its globals and field overlays 0x40 below French's; the USA cart's save loads in
+it, so it ran beside the USA cart on a new game saved there. **USA Platinum rev 0 and Europe's rev 10** (`CPUE` rev 0 / 10,
+2026-11-24): rev 1's game code, ARM9 and every word (rev 0's overlay 94 is 4 bytes shifted inside; rev 10 moved five data files),
+so their rows repeat rev 1's words and `gen4ConfigFor` gives `CPUE` rev 1's config whatever the revision. A new game played
+headless in rev 1 and saved in the bedroom loads in both: the field read, the X menu, FLY's checks and PC anywhere gave the same
+results line for line. The features proven on rev 1 alone (field items, SHINY ODDS, ...) stay off on them. **Japanese and Korean carts**: the US saves load in all of them but Korean HeartGold /
 SoulSilver, whose save footer's magic is 0x20070903 (the US / Japanese carts' 0x20060623, outside the checksums: change the word
 and the US save loads). Japanese HeartGold / SoulSilver's X menu, options and Pokédex differ in code (the tool leaves them
 UNRESOLVED): read off the running game (the X menu's field task +4, each page's child init). Their text banks are numbered their own
@@ -3430,15 +3826,32 @@ engine is its own**: `gOverlayTemplate_Battle` runs overlay 14's init, which mak
 battle objects (0x414 bytes each) pointing at the parties' (encrypted) records: no BattleSystem / BattleContext. The BATTLE
 tab reads those objects instead (`Gen4ManagedBattle`: HP, item, level, stats, types, stages, moves and PP, ability; the
 player's six from manager +0x60, the foe's from +0x7C, each side in battle order, the one out first - a switch reorders them -
-and the BattleSetup's type for trainer battles; found by diffing dumps across a Leer, an Agility and a switch). Its battle
-buttons can't work: its panels aren't HeartGold's. Its touch screen's controller (manager +0x238) has an input handler at +0x10 while the battle waits
-for a tap, which `pk_nds_field.cpp`'s `managedBattleInput` reads: DS LAYOUT floats the game's touch screen in then, and
-SMART FF slows down. Its DEX (`POKEDEX_ORIGIN`, one national list of 1025) is written by `NdsArt.dexOrigin` from its cart:
+and the BattleSetup's type for trainer battles; found by diffing dumps across a Leer, an Agility and a switch). Its touch
+screen's controller (manager +0x238) has an input handler at +0x10 while the battle waits for a tap (`pk_nds_field.cpp`'s
+`managedBattleInput`), and another UI object (manager +0x234) runs the waiting panel's handler at +0x57C: 0x02202445 the
+commands, 0x02202F4D the moves, 0x02202955 the bag, 0x0220270D the party (found by diffing dumps of each panel and tracing a
+turn frame by frame, then checked in a wild and a trainer battle). Its id at +0x580 can't say which: the bag and the party
+share 3, and on the way back to the commands the id still reads the moves' 2 (then 3) for a few frames while the commands'
+handler runs. Its commands and moves sit where
+HeartGold's do, so BATTLE BUTTONS press them with `NdsBattleTaps.GEN4` from `readManagedBattleInput`'s states, and
+`battleTouch` gives them `PK_NDS_FIELD_TOUCH_BATTLE_MENU`; the party and anything else float the game's touch screen in, and
+SMART FF slows down while it waits. Its DEX (`POKEDEX_ORIGIN`, one national list of 1025) is written by `NdsArt.dexOrigin` from its cart:
 the text banks 791 / 803 / 711, heights / weights in `/a/0/7/4`, abilities u16 (a hidden one at 0x1A), evolutions of ten
 6-byte entries (HeartGold's methods 1-26, hg-engine's from 27: `Gen4Dex.originEvoReqs`), learnsets as { u16 level, u16 move },
 machines by its own rule (the species' `/data/tutor_moves.narc` list or its learnset, RETURN anyone, MEW all), fronts from
 `/data/pokepic_m.narc` (member 8 x species, 160 x 80, linear, unscrambled - a 37.6 MB archive, so `NdsArt.file` takes up to
 48 MB). The save's Pokedex keeps 0xC8-byte flag arrays (`Gen4Config.dexFlagBytes`). No GUIDE (its world isn't HeartGold's).
+
+**Sacred Gold / Storm Silver** (v1.05, Drayano's; Sacred Gold Complete SHA-1 `ddb83b93…`, its Classic `2f26ad81…`, Storm Silver
+Complete `a226e726…`; 2026-11-18): the US HeartGold / SoulSilver edited in place. Drayano's patches are **xdelta 1** (`%XDZ004%`),
+which `xdelta3` can't read: a gzip'd data block after the header and the two file names, then a gzip'd control (LEB128 numbers:
+the target's MD5 and length, the sources, then copy instructions of source, offset, length), its offset the u32 before the
+trailing magic. Decoding them against the No-Intro dumps (not the 2012 dumps they were made on) gives each patch's own target
+MD5 but Storm Silver Classic's. `SacredGold.matches` goes by the header's ARM9 size (0xBA148) and file name table offset
+(0xE6A00); `NdsArt.readSacredGold` reads the species' types (`/a/0/0/2`), the moves (`/a/0/1/1`) and the maps' wild rates (the
+map headers at 0xF6BE0 of the unpacked ARM9, `Gen5Lz.arm9`, into `/a/0/3/7` or SoulSilver's `/a/1/3/6`: proven equal to
+pokeheartgold's own rates on the retail cart). The save, RAM and field are retail's: fixtures `sacred_gold` / `storm_silver`
+are the player's HeartGold / SoulSilver saves booted in them, masked to the retail fixtures' blocks.
 
 **Heartfelt Gold** (v1.0.15, SHA-1 `b2b27aeb…`; its Zoomed In camera patch `2eaf49cc…`; 2026-11-16): hg-engine over the
 *US* HeartGold, so unlike Origin HeartGold it keeps the US cart's layout: overlays 0-128 where retail has them (23 more
@@ -3519,6 +3932,71 @@ come from the cart's text as every DS cart's (Power-Up Punch in Comet Punch's sl
 GUIDE: their wild Pokémon and trainers are their own. The White 2 dump on this machine (`[b]`) has its DSi ARM9i's last
 byte (0x11824C37) at 0xFF; Volt White 2's patch reads it as 0x00 (its checksums only pass with that byte put back).
 
+**Boundless Black 2** (v1.0, SHA-1 `1db491164c7d9475bfd19dfcf328a710489a1981`; `BoundlessBlack2`, 2026-11-29): an xdelta
+patch on the *clean* US / Europe Black 2 (CRC32 `D4427FD1`; the `[b]` dump without its DSi part can't make it: with the
+DSi binaries filled in from Black's, all windows but one pass and the game crashes at its first battle, where the clean
+dump keeps three stubs of overlay 167 that the `[b]` one has plain). The app builds it itself (PATCH A ROM, `XdeltaPatch`).
+Black 2 edited in place under the game code **IMWE** (title still `POKEMON B2`): the ARM9 is retail's with about 440
+changed words (hooks: `bx pc` + an ARM branch, or `ldr r3; bx r3`, into trampolines) and 167 KB of code added past its
+end, stored again at the cart's end (header ARM9 offset 0x1D0DA000, size 0x900A4: what `matches` and the native
+`pk_nds_boundless_black2` check) and loaded so that unpacked ARM9 offset 0x9AC00 sits at RAM 0x021FD0C0. Every overlay
+keeps retail's RAM address and size, so Black 2's statics hold (`GEN5_BLACK2`'s save pointer and GameSystem, the native
+`BLACK2_US`): the heap moved, which nothing reads by address. It grew the game to 1,085 species ids (1..649 retail's, 650
+the egg, 651..709 the forms' records, 710..1085 the added species in the hack's own order), 919 moves, 1,178 items, 18
+types (Fairy = 17) and 1,268 zones (Johto's among them: a zone's place name is nine bits of its +0x1A). Retail's ARM9
+tables are untouched; what they can't hold is in the added code, each found by disassembling the hooked function
+(`llvm-objdump` on the unpacked ARM9, offsets below are into it):
+- the type chart, 18 x 18 at 0xADCB2 (retail's 17 x 17 in overlay 167 is left behind);
+- the party icons: the function at 0x0202103C's replacement gives member `(species - 710 + 755) * 2` for an added
+  species (icon number species + 41) and its palette from a u16 table at 0xA3DD2 (top 2 bits; the low 14 are the
+  National Dex number), forms through a 14-byte table of (species, form, ...);
+- the item icons: items 534 / 535 and every item past 638 not in a sorted list of 288 ids at 0xB074A take the next
+  (graphics, palette) pair from `/a/0/2/5` member 0x401 on (`BoundlessBlack2.newItemIcon`);
+- the machines: retail's 101 kept, 25 more as 6-byte records (item, move, number, flags) at 0xB0ADA (TM96..TM119, HM07).
+`NdsArt.readBoundless` reads those and the cart's files as the Redux hacks' are read (`hackTables`), its art goes to
+`nds/boundless/`. It runs as BLACK2 with `boundlessBlack2` and `GEN5_BLACK2_BOUNDLESS` (`maxSpecies` 1085: the party,
+the battle and a trainer's party read past 649; the save's own Pokédex block stays 649 bits, `pokedexSpecies`). No
+GUIDE. Its save is 1 MB (two 0x37000 copies, then the hack's own blocks past 512 KB, each a header and a
+`...-COMMIT-v1!` mark: `B2DEXEXT` at 0x80000, `B2DEXNAV` at 0xC0000): melonDS gives `IMWE` a 1 MB save by its own list,
+which is right - forcing Black 2's 512 KB broke it. A retail Black 2 save is erased as corrupted.
+- **DEX** (`POKEDEX_BOUNDLESS`, `GEN5_DEX_BOUNDLESS`): Black 2's Unova Dex of 301 (its table, a/0/1/6 member 709, holds
+  only retail species still) and a National Dex of 1,025: the added species are National 650 .. 1025, one each, their
+  species ids from the table at 0xA3DD2 (`BoundlessBlack2.speciesOf` / `nationalOf`, Heartfelt Gold's way). Retail's
+  species keep the save's own block; the added ones' seen / caught bits are the hack's: a static buffer of its added code,
+  `B2DEXEXT` at 0x02208884, nine bit sets of 0x9A bytes from 0x02208904 (caught, seen male / female / shiny male / shiny
+  female, the four shown), **bit n = species id n** (no - 1; its get / set at 0x022029C8 / 0x022029D8, found by
+  `watch`ing a wild battle's sighting write it: `Gen5ExtraDex`). Pages: personal records, evolutions and learnsets by
+  species id as retail's; categories (bank 464) from line 650 and descriptions (bank 442) from line 733 for species 710
+  on, front pictures from a/0/0/4 member 15065 (20 a species, as retail's: `BoundlessBlack2.categoryLine` & co.). Its own
+  evolution methods from 32 (`Gen4Dex.boundlessEvoReqs`): 32 / 33 a level by day / night, 34 with a Dark Pokémon along
+  (the param's low byte the level), 35 in rain, 36 / 37 friendship by day / night, 38 steps, 39 friendship, 41 / 44 an
+  item used, 42 friendship and a move of a type (Sylveon), 45 TOXEL's natures (left a special condition).
+- **Town Map** (`boundlessTownMap`, `NdsArt.townMapWide`): one map 512 x 168, Unova on the left as Black 2's (the same
+  places at the same points) and Johto east of it, which the game scrolls to. `/a/0/8/4` member 23 is the picture (a
+  256-colour palette, then 512 x 256 8bpp pixels, one a byte), member 24 the routes and places drawn on it (a 64 x 21
+  screen, u16 entries) over member 22's tiles read as 8bpp (its header says 4) in member 21's palettes; the sprites are
+  Black 2's members. The places are `/a/0/8/5` member 1 (Black 2's 85 records, then 53 of its own), read when the game
+  starts (`Data.townMapPlaces` / `townMapZones`: the generator's rule for Black 2's, by zone, parent zone, place name).
+  Zones 355 .. 364 now fall on its own places. Its marks have bits of their own in `townsVisited`
+  (`BoundlessBlack2.markFlags`: the 42 flags its map marks by; Black 2's 64 bits are full). Checked against the game's
+  own Town Map headless (both halves).
+- **Flags past 3,064**: its flag lookup (0x02203C1C) sends 0x3000 .. 0x33FF to a buffer at 0x0220B680 and 0x3400 ..
+  0x3FFF to one at 0x0220B3E8, a bit each (`Gen5FlagBank`, `gen5BankFlag`). Johto's arrival flags are 15801 .. 15827:
+  FLY's job to New Bark Town set 15803, byte 0x0220B51F bit 3, as computed.
+- **FLY**: Black 2's way (`pk_nds_call`'s jobs, unchanged), its 40 towns read from the cart (`Data.flySpots`: the Town
+  Map's places with an arrival flag, the zone's spawn, as the generator reads Black 2's), places by its own nine-bit
+  table (`gen5FlyPlace`), Johto's flags from the bank (`gen5OpenFlySpots`). Headless: flown to New Bark Town, the check
+  passed there, flown back to Aspertia City (`boundless_black2_johto`).
+- **WILD ENCOUNTERS**: its 615 retail zones keep Black 2's encounter tables (135 of 135) and it added 84; Black 2's hold
+  (the zone's rates in the event data) works as is, the cart's rates from `DsWildRates.resolver`. Walked headless on
+  Route 1: OFF 300 grass steps and no battle, the rates back exactly when on again, then a battle.
+Checked headless on a new game (the fixtures' READMEs): the field read, EXPAND against retail's own `widecheck` counts,
+PC anywhere (`action 1`), FLY (`action 2` / `3`, to Accumula and New Bark Town), the first trainer battle's reads and a FIGHT + move
+tap, a wild battle with an added species (`boundless_black2_wild`), an in-game save (about 1,900 frames the first time)
+and CONTINUE after a reboot. Its code is off every other per-cart list (`DsBag`, `DsHmFree`, `DsTradeEvo`, `ExpShare`,
+shiny odds): none was tried. Not tried: BAG / RUN / the switch from the battle buttons,
+DSperate, BananaDS.
+
 **GUIDE.** `scripts/gen_gen4_guide.py` writes `GuideGen4PlatinumGen.kt` / `GuideGen4HeartGoldGen.kt` from the decomps,
 numbers only: every map header's wild set (Platinum's grass with its day / night pair, HG / SS's per time of day and
 each version's own branch, surf, rock smash, rods and HG / SS's night fish), the bosses' teams, and HERE's item balls
@@ -3543,7 +4021,7 @@ follow (engine A's registers, palettes, OAM) is a snapshot taken as line 192 sta
 the frame, it was already the game's VBlank handler's next frame - a battle's fade-in a step brighter than the screen,
 scroll and sprites a step on. `nds_dump`'s `look DX DY` moves the window a frame at a time, as the look-around does.
 
-**DS LAYOUT (one screen).** With no second screen, held sideways, `GameStageLayout.dsArrange` places the two screens by
+**DS LAYOUT (one screen).** With no second screen, held sideways, `GameViewportView.dsArrange` places the two screens by
 `DsLayouts.arrange` (the game in the top box, `NdsTouchScreenView` in the touch box, edge to edge; behind both the game's own
 picture, `DsShots`: a PixelCopy of the game view about once a second, the overworld kept apart while a menu screen is up and
 drawn sharp under its dim, else the newest drawn blurred; the HUD over the whole area, its rects moved by `dsGameOffset`). ONE SCREEN and PICTURE IN PICTURE float the touch
@@ -3587,7 +4065,7 @@ field, B to the menu (headless: the card's Cancel, the menu back for 11 frames, 
 screen), the screen's closing fade - black after it was lit, `menuLitFrames` - sets it to buttons
 (`pk_nds_field_keep_start_menu`), so the menu comes back with its cursor; the screen itself still opens as it was opened. LARGE + SMALL and PICTURE IN PICTURE give
 the HUD's CORNERS `DsCornerLayout` (FieldHud's `dsCorner`: the buttons bottom left, the party in two columns under the
-minimap, three to a row where `GameStageLayout.dsTouchOverGame` says PIP's inset would meet it). Outside the field and battles
+minimap, three to a row where `GameViewportView.dsTouchOverGame` says PIP's inset would meet it). Outside the field and battles
 (`EmulatorEngine.dsWideScene` off) EXPAND has nothing to widen, so the stage keeps the game's 4:3 with the backdrop beside it. A game without rules (the German HeartGold / SoulSilver) gets ONE SCREEN as PICTURE IN PICTURE (`DsLayout.forGame`).
 
 **Platinum's and Black / White's rules (2026-11-01).** Platinum (a new game played headless, given two Pokémon and a wild
@@ -3642,7 +4120,10 @@ the view's own pixels (`submitGpu` / `swapGpu` in `pk_nds_wide.cpp`) - drawn by 
 and none of the slices' CPU cost; a submission it can't take (a viewport not the whole screen, the list full) draws the
 game's own list for that frame. The margins' 2D (fog layers over the 3D, a battle's BG3, the screen's edge rows carried
 on) is planned per pixel on the CPU as before (`PkNdsWidePlan`: a colour, the 3D alone or under a 2D colour, or a
-screen pixel to repeat, or a battle's 3D over its background / a sprite) and put together by the compositor. The list
+screen pixel to repeat, or a battle's 3D over its background / a sprite) and put together by the compositor. That plan
+reads the 1x copy, two drawn frames old, while the sprites and the screen it repeats are the frame's own: a battle box's
+edge rows are worked out with the sprite rows that copy had (`edgeRowsWas`) and moved by how far the box has moved since
+(`GPU_LAG`; an HP box bobbing a pixel blinked doubled for two frames at every bob, GitHub #1401). The list
 is clipped at the view a flush before it's drawn and shown a frame after that, so a moving window (the look-around, a
 zoom easing out) showed black at its leading edge for two frames: it's built `GPU_HEADROOM` (32) DS pixels wider each
 way, and the renderer draws only the part the window needs at line 215 (`WidePolygonList::Crop*`: the colour texture
@@ -3877,6 +4358,41 @@ blocking writes held the loop. A device whose audio takes writes in big chunks s
 reporter measured 60-88 ms: the loop stops for 4-5 frames, then runs them back to back); if that's what's left, the
 next step is the timer with non-blocking writes and rate control.
 
+### Speed settings (2026-11-19, from the 3DS port)
+
+Two of the 3DS port's findings are on for the player's GBA core (`pk_session.c`'s `pk_api_init`):
+
+- **Idle loops found, not only known** (`pk_perf.h`'s `pk_idle_detect`): mGBA's IDLE_LOOP_DETECT, so a game's spin on
+  its VBlank flag halts the CPU instead of running. mGBA's own table knows Emerald's loop; FireRed's (080008BE) it now
+  finds. Radical Red already waits in the BIOS (halted), so nothing changes there. A game with a table entry keeps it.
+  Checked headless: an in-game save and a reboot from it, `pk_call` from the halted loop (CPU state put back as it was).
+- **EXPAND's margin cache** (`PK_WIDE_CACHE`, defined for `pk_api` in `pk_api.cmake`; `pk_wide_cache(2)`): the margins
+  kept between frames, only the cells that changed drawn again. Mode 2 redraws every animated cell at once, so its pixels
+  are the full draw's: `mgba_dump`'s `widecrcs` hashed the whole EXPAND picture of 1000 walking frames and the boot (title,
+  CONTINUE, fades) with the cache off and on, FireRed / Emerald / Radical Red, every frame equal - after fixing cells that
+  scroll out of the window and come back (they had missed the tiles written meanwhile: water a frame of its animation
+  behind for ~27 frames). `widecheck` turns the cache off (it compares the full draw), so `verify_wide.py` doesn't cover it.
+
+Measured on the Thor's A510 cores (2.0 GHz, standing in for a weak device), EXPAND on, standing on the field:
+
+| | `mgba_dump bench`, one core (ms a frame) | the app, `fps=`'s `work=` (3 cores, 80 s each) |
+|---|---|---|
+| FireRed | 4.3 -> 2.7 (idle loops, no EXPAND); EXPAND 3.65 -> 3.05 (cache) | 7.02 -> 4.77, worst 9.96 -> 7.77 |
+| Emerald | unchanged (idle loop known); EXPAND 3.6 -> 3.0 (cache) | 8.36 -> 5.29, late draws 7 -> 0 |
+| Radical Red | unchanged (halted in the BIOS); EXPAND 4.15 -> 3.5 (cache) | 9.01 -> 6.06, late draws 32 -> 0 |
+
+The app's window is wider than `mgba_dump`'s 22 px margins (ZOOM's levels), so the cache saves more there. A/B them on a
+device with `adb shell setprop debug.pokedaisy.perf 0` (both off from the next game start; any other value or none =
+on). `mgba_dump` takes `PK_IDLE=1` for the app's idle loops (left out by default: every capture so far was made without),
+`widecache M` in a `-DPK_WIDE_CACHE` build. Built with the NDK's clang against the app's own `libmgba.a`
+(`app/.cxx/RelWithDebInfo/*/arm64-v8a/mgba/`) it runs on a device from `/data/local/tmp`, `taskset 1` for one small core.
+
+Tried and left out: mGBA's renderer on its own thread (`threadedVideo`): on two A510 cores a frame came 3-9% sooner at best
+(Emerald without EXPAND later), for 0.2-0.3 ms more CPU a frame; it would also need a wait before every read of the frame
+(the proxy's finishFrame doesn't wait). EXPAND's drawing on another thread (`pk_wide_later`) and the host filling the
+frame's own rectangle (`pk_wide_hole`): with the cache on, EXPAND's whole cost on an A510 is ~0.4-0.6 ms a frame, about
+what the threaded renderer gave, for more moving parts. Both stay 3DS only.
+
 ## Build
 
 ```bash
@@ -3895,13 +4411,63 @@ The GBA / Game Boy game itself (starting and closing it, its frames, picture, so
 plain C API with no JNI in it: `pk_api.h`, implemented by `pk_session.c`. `pokedaisy_jni.c` calls it (and puts the DS
 games in front of it); the iPad app will call the same functions. `pk_api.cmake` builds it, mGBA included, as the
 static library `pk_api`, which the app's `CMakeLists.txt` links and any other host can too. The rest of the native code
-(states, cheats, EXPAND, REWIND, the render core, the game calls...) still reaches into its state as `g`
+(EXPAND, the render core...) still reaches into its state as `g`
 (`pk_session.h`, a transitional header) and moves under `pk_api.h` one area at a time.
+
+`GameSession` (`shared/src/commonMain/.../game/`) owns queued between-frame work, field-job delays,
+safe-call waits, menu/map observation and the settled on-field signal. Both `EmulatorEngine` and
+`GameRuntime` drive it from their existing loops. Posted work runs before dirty patches, then field
+work; a callback's newly queued work waits for the next batch. Co-op holds skip field service without
+advancing delays, and iOS rewind skips the forward-work hook. Close/reset drop both queues and field
+visibility so delayed calls cannot reach the next game. Render/audio and each host's state operations
+remain with the host. `GameSessionTest` exercises this ordering, waits, busy gates, failures, close and
+fade/field settling on JVM and iOS.
+
+`FieldItemSupportCache` shares Android's per-ROM code checks and retry-on-read-failure behavior.
+A live party is required before looking up even cached support: a title/intro can identify a map without
+having a running party yet. This avoids exposing PC/item calls before gameplay.
+`FieldItemUse` shares the bag/party actions and queued result delivery, including NOT_NOW becoming
+IN_BATTLE. Android delegates its standard actions and keeps DS, GB and TM orchestration; iOS supplies
+its live game session and main-thread result delivery. A result from a replaced session is dropped.
+iOS now uses Android's `RamSnapshot.capture` before background telemetry decoding, so a sample does
+not read live GBA RAM while frames or item calls run. GB sampling stays on the game thread, as on Android;
+the core read lock protects core lifetime and ROM mapping, not whole frames.
+
+`ClassicFlyAction` shares the GBA target checks and start/fade/finish sequence, using the same
+`FieldItemUse` result policy and `GameSession` queue. Android keeps its DS/GB/scenic routing and delegates
+the classic branch; iOS uses the classic adapter directly. A delayed finish observes the second frame's
+busy state and stays attached to the original session, so a new scene/game cannot inherit its warp.
+
+Field actions reach the existing call machinery through `pk_api_call_safe`, `pk_api_call`,
+`pk_api_gb_call_at` and `pk_api_write`, on the game thread between frames. Android JNI delegates to these;
+its DS write branch stays with the DS core. `PkApiCore` implements the existing `GameCalls` interface so
+shared PC / FLY / item actions can use it directly. Writes are restricted to scratch WRAM (including packed
+CGB banks), never ROM, I/O or battery RAM. GBA calls preserve CPU context and return unsigned r0 as a Long
+(`-1` means failure); GB calls return when scheduled. `pk_calls_api_test` covers real diagnostic calls,
+argument passing, unsigned results, timeout recovery and rejected ranges; `PkApiCoreTest` checks cinterop.
+
+`pk_api_flight_*` exposes the existing free/scenic flight implementation to JNI and Kotlin/Native.
+Configure with the verified `FlightFns.words()` on the game thread between frames; null or short
+configuration disables it. Route directions and seen-area bits are copied by the original flight code.
+The area-turned query consumes its pending notification. The portable frame loop already ticks and
+draws flight, including EXPAND; hosts must not tick it again. The shared `GameFlight` owner composes this transport with `GameSession`, `FlightArea.Keeper`,
+`ScenicFly` and persisted choices for both hosts. It owns dismount waiting, gates, route calculation,
+classic fallback, seen-map updates and the landing question; close or a state change invalidates delayed
+work and delivery. Android retains achievements callbacks; native hosts retain frame scheduling and
+camera/render transport. Both use the same scenic speed and zoom policy. `pk_flight_api_test` and `PkApiCoreTest` check inert behavior without verified
+configuration, across GBA, GB and teardown, including unchanged diagnostic pictures.
+
+`pk_api_follower_set` / `pk_api_follower_show` share the existing visual follower transport with JNI and
+Kotlin/Native, on the game thread between frames. The original renderer copies six 32x32 4bpp frames
+(3072 bytes) and a 32-byte RGB555 palette; incorrect lengths or null clear the graphics. Showing affects
+GBA cores only. The existing field renderer owns drawing; callers must not add another follower tick.
+This transport alone does not expose follower settings or import graphics on iOS. Host/Native bridge
+tests check exact asset sizes, safe clear operations, unknown-game pictures and teardown isolation.
 
 Its host test runs it off Android on `linux/make_diagnostic.py`'s ROMs (CI's "Core C API (host)" job):
 
 ```bash
-cmake -S app/src/main/cpp/test -B build/pk_api_test && cmake --build build/pk_api_test -j4
+cmake -S shared/src/commonTest/cpp -B build/pk_api_test && cmake --build build/pk_api_test -j4
 ctest --test-dir build/pk_api_test --output-on-failure
 ```
 
@@ -3913,30 +4479,237 @@ setup. Linked ROMs and saves folders are shared, so the same game played in both
 RetroArch. No crash reports (`BuildConfig.CRASHLYTICS` false: google-services.json has no client for its id). The
 adb-driven scripts (`scripts/roms.conf`, `run-as`) still name the release id.
 
+On iOS the shared module (`shared/`) reaches it through Kotlin/Native cinterop: `shared/native/build_ios_core.sh`
+(Gradle's `buildIosCore`, on a Mac with Xcode) builds `pk_api` for the iPad and the iPad simulator into
+`shared/build/pkcore/` (one `libpkcore.a` per slice, plus `PkCore.xcframework` for Xcode), and `PkApiCore` (iosMain)
+runs a game through it and is the data code's `EmulatorCore` there. `./gradlew :shared:iosSimulatorArm64Test` runs it
+in the iPad simulator on the same diagnostic ROMs (CI's "Shared code for iOS" job, on macOS).
+
+The game on the iPad is `GameViewController` (`shared/src/iosMain/.../game/`), a UIKit view controller in Kotlin
+the app shell embeds wherever the game goes, its own controls over it: `GameRenderer` draws the frame with Metal (sharp
+bilinear, its shape kept, a shader compiled at run time), `GameAudio` plays the sound through AVAudioEngine from a
+lock-free `AudioRing`, `GameInput` reads controllers (GameController) and a hardware keyboard and adds the shell's
+`touchKeys`. The display's refreshes drive the game on the main thread, `FramePacer` keeping its 59.73 frames a second
+on a 60 or 120 Hz screen. Their tests run in the simulator with the core's (`GameRendererTest` draws the diagnostic
+frame offscreen and checks every pixel, skipped where the machine has no Metal device). `RomPicker` adds games from Files
+(the system's document picker, .gba / .gb / .gbc), copying them into the app's `Documents/roms/`; a game's save is
+`Documents/saves/<name>.sav`.
+
 The generator scripts under `scripts/` and ui-preview's ROM-art rendering read
 built pret decomp checkouts (`pokefirered/`, `pokeemerald/`, `pokeruby/`,
 `pokehns/`, each built at its pinned commit) from the directory in the
 `DECOMPS` environment variable. Machine-local paths go in an untracked
 `local.mk`, which the Makefile includes (see `local.mk.example`).
 
-### The shared module (`shared/`, for the iPad app)
+### Shared state files
 
-The companion's data and language code, `app/src/main/kotlin/com/pokedaisy/app/companion/data` and `companion/i18n`,
-is compiled by its own Kotlin Multiplatform module, `shared/` (Android and iOS), in place: the files stay where
-they are, the app depends on `:shared` and leaves those two folders out of its own compile. So nothing in them may use
-`java.*` or `android.*`: plain Kotlin first, then the Kotlin libraries (coroutines, atomicfu, kotlinx-datetime), then
-okio. What differs by platform comes in from outside: the emulator through `EmulatorCore` (the app sets it to
-`MgbaEmulatorCore` in `PokeDaisyApp`), logging through `Logs`' sink. Their tests stay in `app/src/test` too and run as
-`:shared:testDebugUnitTest` (from `app/`, as before), except the few that also use the app's classes (the root
-build's `appOnlyTests`), which run with the app's. Something the app uses from those folders must be public, not
-`internal` (another module now). `./gradlew :shared:compileKotlinIosArm64` compiles it for an iPad, on Linux too; CI's
-"Shared code for iOS" job does. The macOS "Shared code on the iOS simulator" job also links and runs the
-portable smoke tests in `shared/src/commonTest`: files, PNGs, background work / locks and a fake emulator.
+`StateFiles` (the shared data module) owns the `ss0` to `ss9` layout, thumbnails, companion caches, one-level save
+undo and newest-state selection. Android's `SaveStates` keeps its File-based API and existing CRC directory names,
+over the same layout. New state blobs write to a temporary sibling before replacing the slot. Optional sidecars are
+removed when unavailable, so a new state cannot keep an old screenshot. The iPad host can use a ROM-content key
+rather than its changing app-container path. `backupBattery` keeps distinct copies before an explicit state load.
+
+### The core's state API
+
+`pk_api_save_state`, `pk_api_load_state` and `pk_api_state_matches_save` are the GBA / Game Boy state functions,
+shared by Android's JNI dispatch and the iPad's `PkApiCore`. They use mGBA's extended state with battery data and
+RTC, on the game thread, between frames, under the core lock. A manual load rewinds the battery save too: back it
+up first. For automatic resume, establish a save match first; changed or unverifiable saves must boot from the file.
+State writes target a temporary file before the host atomically replaces its slot. The C host test `pk_state`
+checks round trips, invalid states, cross-platform refusal and detection of a changed battery save.
+
+### The shared module (`shared/`, Android and iOS)
+
+Put portable game rules, save transactions and their tests under `shared/src/commonMain` and
+`shared/src/commonTest`. Common Compose screens and the actions they present belong under
+`shared-ui/src/commonMain`. Both modules compile their own directories for both mobile targets.
+The companion's data and language code lives under `shared/src/commonMain/kotlin/com/pokedaisy/app/companion`.
+Android and iOS provide the emulator through `EmulatorCore` and logging through the `Logs` sink.
+Core JVM tests live in `shared/src/androidUnitTest`. Tests that exercise Android app classes or Paparazzi
+live in `app/src/test`. Both JVM suites read the helpers and RAM captures from `test-fixtures`.
+`./gradlew :shared:compileKotlinIosArm64` compiles it for an iPad; since the
+emulator core comes in through cinterop (see "The core's C API"), that needs a Mac with Xcode. CI's macOS "Shared code
+for iOS" job compiles both iOS targets, then links and runs the iOS tests in the simulator: the core's (`PkApiCoreTest`)
+and the portable smoke tests in `shared/src/commonTest` (files, PNGs, background work / locks and a fake emulator).
 Run them locally with `./gradlew :shared:iosSimulatorArm64Test` on an Apple Silicon Mac with Xcode and an iOS simulator.
-For focused JVM tests, `make test-quick T='*RomFilesTest'` runs them in the module that has them
-(`scripts/test_module.py`; `MODULE=app` / `MODULE=shared` forces one). A filter that matches no test still fails in
-Gradle; unfiltered `make test-quick` runs both modules.
+For focused JVM tests, use `make test-quick MODULE=shared T='*RomFilesTest'` (`MODULE=app` for app tests).
+A filter must match a test in that module. Unfiltered `make test-quick` runs the app and both shared modules.
 ui-preview still compiles the same files straight into its desktop build.
+
+The input models `GbaControls`, `Hotkeys`, `GbaInput`, `ScriptInput` and `KeyCapture` live in
+`shared/src/commonMain/kotlin`. Both native hosts and the desktop preview use these sources for bindings, chord
+capture, deferred taps, turbo and script ownership. The canonical key codes compile in `shared/` alongside the companion's data
+sources. `AndroidGbaInput.kt` converts Android motion events to the common axis policy, and UI badges live in
+`shared-ui/`.
+
+`GameSaves` shares battery-save import transactions and dated backup names/listing. Hosts choose locations and
+their existing compression/extra-backup adapters. The common import rejects invalid input before opening state
+storage, stages bytes before touching the old save, commits fresh-boot intent before replacement, and rolls the
+old battery and marker back if publication fails. Automatic state/cache cleanup happens only after commit.
+If restoration is blocked too, the error names the retained battery backup. Same-second imports get distinct backups in newest-first order with the
+usual extension. Backup stamps use common date/time code in the device's timezone. Android keeps its RZIP decoder;
+iOS keeps its existing compressed-save refusal. A native host test verifies the iOS save/state paths and backup.
+
+Both restore pickers use `GameSaves.restoreBackups` to combine import backups and snapshots by path. Android keeps
+the date encoded after `.backup-` as its sort key because both sources use dated names. It searches the automatic
+backup folders and matches imports against the ROM's archive aliases. iOS uses modification time, then filename,
+because its automatic snapshots use content hashes. Equal sort keys retain discovery order within each host.
+
+For closed-game edits, `ClosedSaveEdits` checks the pending trade journal before either host opens
+the save. It publishes a fresh-boot marker before replacing a single battery save. A two-save
+trade journals both versions before the first replacement. Recovery keeps both committed edits or
+rolls back a partial trade. The host supplies the save location, backup policy and state directory.
+
+`RomIdentityReader` shares header parsing, console detection, streaming SHA1/MD5 and the DS achievement hash.
+Raw paths use okio; Android's `RomIdentity` supplies its existing archive reader. Both game hosts use the same
+header parser. The DS hash consumes the contained cart too, rather than a compressed archive's bytes, and retains
+the header/code/icon ordering, SuperCard prefix handling, zero padding and code-size limit used for loose carts.
+No core is needed and whole-file fingerprints still stream through a bounded buffer.
+
+### The companion's screens (`shared-ui/`)
+
+The battle menu driver (`BattleInputController.kt`) also compiles in `shared-ui/`, in place. The core module's
+`ScriptInput` interface delivers synthetic keys to the platform input (`GbaInput` on Android); logging uses `Logs` and its lock is
+multiplatform. The menu navigation and its tests stay the same when another platform supplies that input channel.
+
+`GameSampler` owns RAM capture, coroutine decoding, request coalescing and delivery for both game hosts.
+Captures stay between frames on the game thread, one RAM image remains in use until its decode ends,
+and a burst of requests queues one follow-up. Game Boy reads remain synchronous on the game thread.
+Android retains its frame-based cadence and dispatches results through the engine queue; iOS uses the
+same sampler with a coroutine timer and main-thread delivery. Closing prevents queued work or results
+from configuring another game. `TelemetryStore.deferredRefresh` binds an image to its original sampler
+and generation before queueing it, including when a worker starts after the next game has reset telemetry.
+
+`GameCheats` owns the per-game list, storage updates, enabled text and bounded import reader for
+both game hosts and Android's library cheat editor. Stores and formats remain `CheatStore`'s; imports
+stay off until enabled. The stream reader stops at 1 MiB plus one byte, including document providers
+with no size metadata, and rejects empty/oversized input before changing storage. Android retains its
+co-op vetoes and dirty-flag submission between frames; iOS submits only while its game is running.
+Library import completion is scoped to the selected session so a late result cannot replace another
+game's list. The iOS-only cheat class has been removed.
+
+`GameActions` dispatches the common hardware shortcuts and touch extras for both hosts, using
+`CompanionSettings` and `StateSlots`. It owns press/release policy, slot wrapping and touch FF's 300 ms tap
+threshold. Hosts receive hold effects with a hardware/touch source and retain their native input delivery
+and extra actions. Cancelling touch actions clears a pending FF tap before releasing holds. Android's
+slot adapter retains co-op refusal checks; native frame loops and input aggregation are unchanged.
+
+`StoredCompanionSettings` is the persisted-choice contract; `CompanionSettings` adds game actions and capabilities.
+`PrefsCompanionSettings` is a concrete persistence delegate, not a host superclass. Both hosts implement the full
+contract and use Kotlin interface delegation for stored choices. Android creates its adapter lazily after
+attachment and retains co-op/capability checks before delegating writes. iOS installs its playback/field-option
+change listener before exposing settings to the UI. Notifications observe committed values; ROM language and
+resume-disable permission are explicit providers. Shared speed choices serve UI and setter validation. The historical
+battle-style representations remain integer IDs on Android and names on iOS through the common Prefs codec;
+no installed value is rewritten merely by reading it.
+
+The follow-up ownership and host-reduction sequence is in [Shared host composition](specs/shared-host-composition.md).
+
+`Prefs` lives in `shared-ui/src/commonMain`. `PreferenceStore` is its primitive
+storage interface: Android keeps the existing `pokedaisy` SharedPreferences file through `PrefsAndroid`,
+and iOS keeps its NSUserDefaults domain through `DefaultsPreferenceStore`. Existing Android `Prefs(context)`
+callers and file-name helpers stay source compatible. Shared getters, codecs and compound edits retain their
+keys and representations; host defaults preserve iOS's initial hotkey and companion-window choices.
+The device-performance default for DS CPU boost stays with Android. The iOS settings, touch preferences,
+theme store, NEW dates and learned fast-forward callbacks use this same implementation. Other settings
+orchestration and the library's historical format are consolidated separately, without resetting stored data.
+
+The shared companion screens, co-op model, manual reader, cheats and input badges live under
+`shared-ui/src/commonMain/kotlin`. Android and iOS link this module, and the desktop preview compiles
+the same sources. Android socket discovery, transport and platform libraries live in the Android app.
+Shared UI accesses platform services through a host set at start, as `EmulatorCore` does for the data code: `FontSource` (fonts), `PictureCodec` (images), `ThemeStore`,
+`DocsSources`, `CheatParser` (mGBA's code check), `DeviceDates` (the device's date format). A new host is set in
+`PokeDaisyApp`, ui-preview's `installPreviewHosts` and the screenshot tests' `installTestHosts`. CI's "iPad app (simulator
+build)" job compiles it for the iPad (`./gradlew :shared-ui:compileKotlinIosArm64`) and links it for the simulator, on a Mac
+since the core under `shared/` needs Xcode (advisory for now).
+
+On iOS the hosts are `shared-ui/src/iosMain` (`IosHosts`: fonts from the app bundle, pictures through Skia, THEME / DARK
+MODE in NSUserDefaults, the manual kept in Application Support, NSDateFormatter's dates; CheatParser stays unset until the
+iOS core has mGBA's parser), and `PokeDaisyHost` is what Swift calls: `start()` once, then `companionViewController()`.
+The module links into one static framework, `PokeDaisyUI`.
+
+### The iPad app (`iosApp/`)
+
+A SwiftUI shell over that framework: run `shared/native/fetch_angle_ios.sh` (fetches the pinned Metal-backed ANGLE xcframeworks for `DS RESOLUTION`) and then `xcodegen` in `iosApp/` to make `PokeDaisy.xcodeproj` from `project.yml` (the generated project stays out of git), whose build runs `:shared-ui:embedAndSignAppleFrameworkForXcode`. Swift switches
+between the shared full-window library and shared game-screen controllers. `PokeDaisyHost.gameScreenViewController`
+embeds one native Metal `GameViewController` in the common `GameScreen`; rotating, hiding and resizing panels move
+that controller without replacing it. Files-based games/saves, the shared library/setup/settings, touch editor and
+resume/state bridges live in the Kotlin hosts. Settings expose only supported capabilities. Fonts come from the app's
+own assets. CI generates and builds the simulator app without signing; `iosApp/README.md` describes local builds.
+
+`GameBattleInput` owns the battle controller, fast state polling, transition notifications and detected menu/party
+configuration on both hosts. Android keeps its elapsed-time poll cadence, native script-input channel, RAM writer and
+DS stylus driver; it requests another full sample while battle data is still arriving. iOS uses its frame-based poll
+cadence and key mixer: `GameViewController.frameKeys` runs it before every emulated frame after combining touch,
+controller and keyboard input. Scripted presses own those keys only while a sequence is active. Fast iOS checks run
+every four game frames and request a full companion sample on a transition. Detected cursor and party-menu addresses configure its closed-loop navigation;
+without memory writes it walks the cursors. Party switching uses `battleSwitchAddrsFor`, the Android activity's verified mappings shared in place, including each hack's structure size and grid layout. It is offered only where those mappings support it.
+The shared battle view, style, focus, info and one-tap settings persist in `NSUserDefaults`.
+
+`GameOptions` owns option discovery, desired patch state and field/auto-run policy for both hosts. Coroutine
+discovery runs off the UI thread; cancellation and a generation check discard results from a replaced, closed or
+blocked game. UI setters atomically publish desired state, and each host applies it at its existing frame boundary
+through `GameOptionPatches`. A setting changed during a patch remains pending for the next frame. Android retains
+its co-op battle gate and core field configuration; iOS retains its verified field adapters. The shared transaction
+owns rollback for their combined patch set. Both JNI and
+Kotlin/Native reach `pk_api_rom_patch` / `pk_api_rom_unpatch`; those functions own the core write lock, validate
+expected and replacement byte ranges, and preserve the existing co-op uninstall behavior. Identity reads still
+see the original file bytes. Fault-injection tests cover partial edits and failed restoration of the other feature.
+
+The iPad playback settings update `GameViewController` on the main thread: `FramePacer` scales emulated time for a
+capped speed, with real-time catch-up bounded before scaling; unlimited FF runs batches with an 8 ms budget.
+`pk_api_set_audio_rate` requests fewer samples per emulated frame during FF (pitched audio at the device's 48 kHz).
+`GameAudio` sets mixer volume for GAME VOLUME / MUTE GAME. Normal speed is per ROM path; FF and volume are app-wide.
+`GameRuntime` shares watcher setup, learned menu callbacks, telemetry-fed position learning, live speed settings,
+requested speed, SMART gating and field readability. Both hosts use it with the existing `PlaybackPolicy`.
+Android retains its frame order, DS holds, rewind and scenic-flight overrides; iOS drives the same session from
+its display callbacks and maps common infinity to its native pacing sentinel. Learned menu callbacks stay under
+the existing per-CRC v2 key. Closing an older owner cannot remove the next game's callback or region-map watch;
+the stored callback captures preferences without retaining the old game host. A stale map scan cannot publish
+into the next game either. The iOS-only playback class has been removed.
+`pk_api_field_configure` and `pk_api_field_state` expose the existing GBA field tables for observation with game patches
+disabled. Unknown CRCs and Game Boy return no field state, so TEXT / BIKE / SURF rows remain N/A there. Bike/surf
+become available after a trustworthy avatar read. No new ROM address tables are maintained by iOS.
+`GameViewController.frameSpeed` resolves speed at a display callback, and `afterFrame` updates observations after
+each game frame. A scene change ends the current batch immediately, including uncapped FF, so a newly opened menu
+does not consume the remaining fast frames. Steady music and speed hotkeys are still unavailable on iOS.
+
+The GBA field options use `pk_api_field_wild` to bind the shared finder's verified EWRAM switch, then
+`pk_api_field_step` once per frame for the existing indoor/encounter policy. JNI delegates the same operations to
+that API; the DS path stays separate. Field stepping owns the core write lock. `pk_field_observe` reads flags
+without changing the encounter switch, ownership or RNG. A resumed OFF state keeps the original ownership rule.
+`AutoRunPolicy` lives in the shared core and runs on manual keys before battle scripts. The native
+table and field-callback guards remain required; Game Boy's separate field routines have not been wired on iOS.
+
+Both STATES bridges use common `StateSlotController` over `StateFiles`: slot saves, loads, delete and both
+undos, using the existing screen. Android services it on the emulator thread; iOS uses
+`GameViewController.withState`. Hosts supply native read/write callbacks, a thumbnail and a cached companion
+snapshot. Android's `.ra` achievement progress travels with the same staged state, previous-slot copy, undo load
+and delete transaction. A failed partial core write preserves the previous slot and clears staged sidecars.
+Android retains its co-op load and save restrictions and HUD result callbacks. `GameViewController.withState`
+stops queued audio, finishes a battery save, releases scripted input, then
+runs the operation between display callbacks. Loads require a battery backup and an undo snapshot before changing
+memory. Files live in Documents/states/<ROM SHA-256>, so a reinstall's new container path does not lose their identity.
+
+`StateResume` handles automatic capture and restore on both hosts. Android stages manual fallback with its
+companion cache and achievement progress, consumes only the automatic state and retains its distinct background
+sleep behavior. Other-core DS snapshots use a host rejection callback to park their entire bundle for that core.
+Initial core startup restores only a snapshot whose embedded
+battery data matches the live save; mismatched/unverifiable automatic snapshots are parked. Pausing captures before
+the core is closed, while a foreground return retains the in-memory core. Import, restart and disabling resume write
+`boot_fresh` before removing the old resume. That marker blocks even matching manual-slot fallback across crashes,
+and is cleared only after a new resume snapshot commits successfully, including on Android. Android's restart and
+RESUME GAMES-off launch use that same fresh marker; same-process sleep still retains the running core.
+The iPad's APP group exposes RESUME GAMES. Explicit close/restart first pauses and captures;
+failure resumes the running core and leaves the UI open rather than discarding the unsaved moment.
+
+## Windows UWP host (`windows/uwp/`)
+
+The Windows SDL host also builds as a UWP app for Xbox Dev Mode. It is the same `linux/main.c`, `linux/library.c` and `3ds/core` companion as the desktop host, compiled with MSVC. `PD_UWP` switches the data root to the package's LocalState, loads the cores with `LoadPackagedLibrary`, and finds the install folder through `pd_install_dir`. The package is not a Microsoft Store package; it is sideloaded in Dev Mode. The player steps are a draft until an Xbox build ships: [Install on Xbox](manual-drafts/xbox-install.md).
+
+`windows/uwp/build.bat` builds the three core DLLs from `build/PokeDaisy-windows-x64`, SDL2's UWP target and the host, then packs `build/uwp/PokeDaisyUwpHost.appx`. It needs Visual Studio 2022, Windows SDK 10.0.22621, MSYS2 MinGW gcc for `pd_guide_gen.c`, and SDL2 2.30.5 built for UWP (`windows/uwp/sdl2/README.md`; `gen_sdl2_uwp.py` builds it with `cl.exe` when the Visual Studio UWP workload is absent). `windows/uwp/README.md` has the install and signing steps.
+
+The package identity is `PokeDaisy.UwpHost_5wqf515wt4wy6`, publisher `CN=PokeDaisyHost`, x64. A build keeps the same identity and certificate so LocalState (`roms`, `saves`, `states`, `host.ini`) survives an update. Nothing under `build/` is committed; the host's own sources and manifest are in `windows/uwp/`.
 
 ## ScreenScraper and the dual-screen launcher
 
@@ -4067,6 +4840,68 @@ Its manual page is a draft, `docs/manual-drafts/coop.md` (its top note says what
 - **Message types** (`CoopWire`): 0x0001-0x00FF the link's own (HELLO, PAIR_ACCEPT, PAIR_DENY, BYE); 0x0100-0x01FF plan 3,
   0x0200-0x02FF plan 4, 0x0300-0x03FF plan 5; others are dropped on receipt.
 
+## Cloud sync (`FeatureFlags.cloudSync`, on; invite only)
+
+Every game's save (any platform) synced through the project's Firebase, with older versions, by **tier** (`PLANS` in `functions/cloud-limits.js`: **Free** and **Basic**, $0 / $5 a month in `PLAN_PRICES`; nothing
+is charged yet; the old Plus is `RETIRED_PLANS`' and reads as Basic): cloud space, **saves stored in all** (every game's
+current save and older ones together: a new game needs room for one more, and past the total the oldest older versions of
+any game go, never a current or pinned one), devices and **days** (how long the tier lasts, 0 = no end; Free's
+30). A tier with an end runs from the later of the account's first sign-in (`cloudMembers/{uid}.startedAt`) and the day it
+was moved to that tier (`cloudAccess/{email}.planSince`), into the gate as `until` (`functions/gate.js`' `planEnd`). Past
+it the rules take nothing new (`inTime` in firestore.rules on a game's head and a version; `room` in
+storage.rules), every read stays allowed, `cloudStatus` says `expired` and the app shows PLAN ENDED (its PLAN row, and
+`CloudException.Reason.PLAN_ENDED` for a refused upload). Moving the member to Basic on the admin page lets them sync again. A member's own override goes on top (the admin dashboard). The player's BACKUPS PER GAME (1-50) only trims
+a game within that. Off unless the flag is on (`-Ppokedaisy.cloudSync=true`, local.properties, or the
+marker `files/features/cloudsync`) **and** the build has the project's keys (`firebase.apiKey`, `firebase.bucket`,
+`google.webClientId` in local.properties, or the release's `FIREBASE_API_KEY` / `FIREBASE_BUCKET` / `GOOGLE_WEB_CLIENT_ID`
+secrets). The flag only hides the screens: **the server is the gate** (the repo is public and the key ships in every APK).
+**Saves only, never games** (the owner's call, 2026-11-24, to keep the project far from hosting games): there were cloud
+ROM slots once; the rules have no ROM path now and `cloudDaily` deletes whatever an account uploaded before
+(`dropOldRoms`). Don't bring them back.
+
+**The app** (`app/src/main/kotlin/com/pokedaisy/app/cloud/`, REST only, no Firebase SDK):
+- `SyncPlanner` is the whole rule, pure: a baseline per game (`SyncState`: the rev + SHA-1 this device last matched), local
+  changed / cloud moved, upload / download / conflict; a blank save is never progress, an unreadable Gen 3 save never goes
+  up, a save that looks older than the cloud's (a lower Gen 3 save counter for the same trainer, or an older version's
+  bytes) asks first. `SaveFacts.sha1` leaves out the 16-byte clock footer, which changes on every flush.
+- `CloudSync` carries it out against a `CloudApi` (`FirebaseCloudApi`; `FakeCloud` for tests and ui-preview): backup before
+  any write (`SaveBackups.snapshot(force = true)`, no backup = no write), tmp + fsync + atomic rename + read-back, then
+  `StateResume.startFresh` (the resume point holds the old save).
+- `Cloud` (the app's singleton) runs everything on one worker thread: `beforeLaunch` (from `PokeDaisyActivity.cloudGate`,
+  at most 4 s, SKIP), `afterPlay` (`EmulatorEngine.onSaveSettled`: after `pkDeinit`, after a sleep's finishSave, and every
+  10 min between frames when `pkSaveDirty()` is false, from a copy read there), `syncLibrary` (library resume), the lease
+  ("open on <device>") and `movedSince` (a woken game played elsewhere: CLOSE AND LOAD).
+- Sign-in (`CloudAuth`): every way ends in a custom token our functions mint with a device id (`did`): Google =
+  Credential Manager's ID token -> `accounts:signInWithIdp` -> `registerDevice` -> `signInWithCustomToken`; a code =
+  `startLink` here, approved on pokedaisy.com/link or another device's ADD A DEVICE, `pollLink` with a secret only this
+  device has. The refresh token is in `CloudTokenStore` (AES-GCM, Android Keystore key).
+- Screens: `CloudSettingsPages` (Settings > ONLINE > CLOUD SYNC), `CloudWindows` (the conflict / older-save / checking
+  windows over the game), the library's CONFLICT / NOT SYNCED tags. ui-preview: `gradle render -Ponly=cloud`.
+
+**The server and the web pages** live in a private repo (`pokedaisy-cloud`, gitlab.com/pokedaisy, since 2026-11-27): the
+Cloud Functions (their own codebase, `cloud`), Firestore's and Storage's rules (Firestore takes one rules file: the cloud repo
+puts its block in at `website/firestore.rules`' `// @cloud-rules` line and deploys the whole file, so never deploy
+Firestore's rules from here), the admin page and the players' pages on `cloud.pokedaisy.com` (a hosting site of the same
+project; `website/firebase.json` redirects `/cloud/`, `/link/` and `/admin/cloud/` there, the `#hash` kept). This repo is
+that one's submodule. What the app must keep in step with it: the REST calls and Firestore paths in `FirebaseCloudApi`
+(and `FakeCloud`'s copy of the rules), `CloudLimits` (the cloud repo's test reads this file and fails when its
+`cloud-limits.js` differs), the rules sheet (`Gen3WebSheet.VERSION`; its JavaScript readers are tested there against
+`Gen3WebSheetTest`'s output, `WEB_SHEET_OUT`), the sprite sheets (`CloudArt`) and the trades' steps (`CloudTrades`,
+`Gen3CloudTrade`, `CloudTradeSave`). A change to any of them goes in both repos, the server's first (it must still take
+the released apps' calls).
+
+**Also in the app**: FIRST SYNC (`SyncState.confirmed`: nothing syncs on a device until the player saw the dry run,
+`CloudSync.preview`, and pressed START SYNC); one synced copy per game per device (`SyncState.Game.path`, SYNC THIS COPY);
+DON'T SYNC THIS GAME (`off`); a same-named game's cloud save offered at launch (`SyncPlanner.titleFamily`,
+`CloudSync.syncOrSuggest` / `copyInto`) and USE FOR ANOTHER GAME; SAVE TO DOWNLOADS (`CloudFiles`); MOBILE DATA OFF keeps
+saves on Wi-Fi (`Cloud.allowedNow`). Co-op needs nothing of its own: it starts after the launch check and stops before the
+game closes, and the cloud never writes a save while the game runs.
+
+**Not done yet**: no save states (save files only, the user's call); a big DS cart with no save here isn't hashed by the
+library sync (its key is worked out when it starts); the web pages are English only; DOWNLOAD EVERYTHING (a zip) on the web; a summary for saves uploaded from
+the website (no JS Gen 3 reader yet); emulator tests for the functions (only the rules have them); the 3DS / Linux ports
+(the same REST).
+
 ## Releasing
 
 See [RELEASING.md](RELEASING.md): `make bump V=x.y.z`, merge, `make release` (tags
@@ -4110,12 +4945,316 @@ pushing a different file (only one at a time for now). SRAM persists to
 | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `third_party/mgba/`                                     | mGBA source, git submodule @ `0.10.5`                                                                                                                              |
 | `third_party/rcheevos/`                                 | RetroAchievements' rcheevos, git submodule @ `v12.5.0`                                                                                                             |
-| `app/src/main/cpp/`                                     | `CMakeLists.txt` + JNI bridge                                                                                                                                      |
-| `app/src/main/kotlin/com/pokedaisy/app/`               | app code                                                                                                                                                           |
+| `app/src/main/cpp/` | Android CMake, JNI bindings and DS integration. |
+| `app/src/main/kotlin/` | Android Activities, services and platform adapters. |
+| `shared/src/commonMain/kotlin/` | Game rules, ROM decoding, save operations and emulator contracts. |
+| `shared/src/commonMain/cpp/` | Portable emulator engine, C API and generated tables. |
+| `shared-ui/src/commonMain/kotlin/` | Common Compose UI, settings and loaded-game coordination. |
+| `shared/src/iosMain/`, `shared-ui/src/iosMain/`, `iosApp/` | Apple core bindings, platform adapters and Swift entry point. |
 | `gamedata/gen3/`                                        | Per-ROM `NativeConfig` address tables (TOML, `gamedata/README.md`) — start here for "how is game X read" (each config has an extensive comment on how its addresses were found); `make gamedata` writes `NativeConfigsGen.kt` from them. |
 | `.../companion/data/NativeReader.kt`                    | The `NativeConfig` data class + the decode logic.                                                                                                                  |
 | `.../companion/data/ActiveTables.kt`                    | Picks which species/item/map-name tables and sprite source apply for the currently-detected `GameKind`.                                                            |
 | `.../companion/data/SpeciesNames*.kt`, `Poller.kt`      | Per-hack species tables and the SHA1 detection constants, respectively.                                                                                            |
 | `scripts/capture_fixture.sh`, `scripts/roms.conf`       | Captures a live EWRAM+IWRAM memory fixture for one ROM off the device.                                                                                             |
-| `app/src/test/resources/fixtures/<key>/`                | Captured `{ewram,iwram}.bin` + `README.txt` per ROM — replayed by the JVM decode tests, not committed ROMs/saves themselves.                                       |
-| `app/src/test/kotlin/.../companion/data/*DecodeTest.kt` | One regression test per supported ROM, decoding its fixture and asserting the known-real values.                                                                   |
+| `test-fixtures/resources/fixtures/<key>/`                | Captured `{ewram,iwram}.bin` + `README.txt` per ROM — replayed by the JVM decode tests, not committed ROMs/saves themselves.                                       |
+| `shared/src/androidUnitTest/kotlin/.../companion/data/*DecodeTest.kt` | One regression test per supported ROM, decoding its fixture and asserting the known-real values.                                                                   |
+
+### Shared touch-control preferences
+
+`TouchStyleCodec` reads and writes the existing Android touch keys through small typed storage callbacks. It keeps
+legacy vibration and extra-button migrations in one place, including the per-orientation custom layouts. Android
+`Prefs` supplies SharedPreferences callbacks and batches writes in one editor; other hosts can use their native
+preferences without duplicating the settings model or inventing a second encoding.
+
+The iPad's IosTouchPreferences supplies native storage, controller discovery and haptics to the shared model.
+IosTouchControls hosts the shared pad and layout editor; it measures the real pad's window coordinates rather than
+inventing a second layout. Editing blocks foreground resume, releases held keys and restores normal playback on DONE.
+The shared settings accept a host's supported buttons without dropping stored choices for unsupported actions.
+
+### Shared library presentation
+
+`companion/ui/LibraryScreen.kt` contains the library frame/rail, header buttons, list/grid layout, game cards, cover
+well and game menus extracted from LibraryActivity. The Android activity supplies LibraryGame data, asynchronously
+decoded covers and native action callbacks. Its external-screen launcher uses the same cards and menus. Native files,
+media fetching, permissions, scanning and launches stay outside shared UI. Both grid and list retain stable item keys
+and their existing UP-to-header focus behavior.
+
+`AppPages.kt` also shares Android's setup frame, ROM/save/button pages, progress bar and searchable app-settings home.
+Android retains its setup state, pickers and optional media services; the shared pages receive portable display models
+and callbacks. Hosts that copy picked games rather than linking folders can select that capability without presenting
+Android permission instructions. The settings host retains focus ownership and row actions while sharing the presenter.
+
+`LibraryScreen` is the shared presenter as well as the widgets: its display model, actions and focus record drive the
+header, quick views, empty states, search strip and collection. Hosts supply data and card/menu callbacks. App-settings
+title chrome and the about footer are shared too. Application-mode settings use the companion's page catalog and
+searchable home; hosts can omit game-only controls when no core is open.
+
+`GameScreen(GameScreenState, ...)` owns Android's one-screen composition: portrait/tabletop companion sizing,
+landscape/book/window placement, resize grips, open/close tabs, animation and layer order. It reuses `PortraitLayout`,
+`SidePanelState` and `PanelResizeHandle`; a hidden companion remains composed at a positive size without placement,
+so closing/reopening preserves navigation and does not feed zero dimensions into window typography.
+`GameScreenState` owns interaction and calls host callbacks for saved choices and modal input ownership. Renderer,
+controls and optional underlay/HUD/key-capture slots keep their identity while geometry changes. The root composes the
+existing HUD, DS window and performance presenters directly, avoiding full-screen native overlay interop views that
+would obscure the common chrome's accessibility semantics.
+
+Android's `GameScreenView` is an adapter around this shared root; the old `GameStageLayout` is removed. `SidePanel` and `PortraitPanel` retain only
+preferences, DS content, hardware keys and native focus/shader isolation; they contain no panel measurement, placement
+or resize implementation. `GameViewportView` fits the native GL surface/status strip and DS/skin pictures within the
+assigned renderer viewport. It measures each nested Compose leaf once per pass; measuring it full-size and then fitted
+inside interop causes repeated outer-layout invalidation. Its picture rectangle positions the shared HUD and key
+capture. Touch editing converts native view locations to stage pixels rather than assuming direct FrameLayout children.
+
+The Compose root and isolated companion views use the activity's recomposer and lifecycle, surviving a display swap
+or temporary window detach. The Android touch pad remains `TouchControlsView`, including its native urgent-thread
+`TouchInputWindows` and Samsung fallback. Common chrome reserves its actual minimum touch-target bounds; the adapter
+translates those into window coordinates. The pad windows also follow the anchor display and its manager across SWAP and display removal. `excludeTouchRegions` removes them from pad windows, and the common hit model
+releases held game keys when a finger enters a reserved area. `CompanionColors` applies the same shader to Compose-owned
+HUD/chrome layers while leaving native game rendering and controls independent.
+
+Tests cover state/input ownership, saved choices, viewport exclusions, folds and portrait grip/strip geometry in
+`GameScreenStateTest`, `SidePanelStateTest`, `GamePanelLayoutTest` and `PortraitLayoutTest`. The targeted
+`GameScreenScreenshotTest` renders the real shared root with a stand-in game surface. `GamePicture` shares intrinsic
+picture fitting between the Android renderer adapter and the native UIKit controller slot. `GamePanelLayout` remains
+only the stand-in geometry helper for application settings before a game is running; the legacy three-slot screen is removed.
+`LibraryPreferences` owns library choices, favorites, play history, ordering, quick views and search for both hosts.
+Android uses common `Prefs` over SharedPreferences and `LibraryAddedDates` over the existing `rom-added.tsv`;
+iOS uses the same model and preferences through a compatibility codec for its installed `library_preferences`
+JSON. No data migration is required. Initial-library NEW suppression, 24-hour arrival tags, recent-list fallback
+and favorites-first sorting share one policy. Platform discovery, game metadata, pickers and launches remain
+host adapters. JSON writes complete before observable choices change, and unknown JSON fields are retained.
+
+`DocsCache` owns manual refresh, conditional ETags, validated atomic publication, versioned image storage, nested
+image pruning and background prefetch for both platforms. Installed `docs/docs.json`, `docs.etag` and hashed image
+paths remain readable. Ktor supplies the HTTP client with Android and Darwin engines; connection/socket/request
+budgets are shared, with a request budget bounding Darwin's unsupported connection-timeout option. Hosts provide
+the cache directory, app version and native image decoder. Recreated hosts reuse one cache owner per directory
+and version. Invalid responses and network failures keep the previous manual, and a corrupt cache cannot claim
+its stale ETag. No UI source contains an HTTP implementation.
+
+The iPad uses these presenters for its full-window library, Files-based setup and application settings. Its native
+adapter supplies file operations, preferences and launch actions; Swift only switches application/game controllers.
+`IosGameScreen` supplies preferences and input/focus callbacks to the same `GameScreenState` and `GameScreen` used by
+Android, including modal/docked/unlocked/hidden landscape panels, portrait hiding/sizing and common chrome. Choices
+initialize and persist through `GameScreenState(Prefs)`, retaining the established iOS docked default and Android's
+separate DS portrait ratio. `PrefsThemeStore` is the same THEME/DARK MODE adapter on both platforms. Controller
+repeat timing uses Kotlin's monotonic clock; library key-capture polling uses a lifecycle-bound coroutine instead
+of an Apple timer. `ManualInputGate` independently captures
+window/editor owners and quarantines held keys until released; the native input poll applies it before scripted battle
+input. Controller buttons steer common companion keys/focus actions, while keyboard letters remain text input. Pointer
+ownership changes restart only the controls' gesture tracker. The native Metal controller is never replaced by a panel
+change. The open tab remains available because iOS has no hardware BACK recovery route. Layout and editor
+bounds are safe-area pixels throughout; there is no UIKit window-coordinate conversion or separate GAMES toolbar.
+Both global and in-game touch editing use the shared editor, with a settings revision published
+after layout writes so the preview and rows refresh when the editor closes.
+
+Hosts can supply touchStageInOtherOrientation when their rotated layout differs from the phone stand-in. The iPad
+uses its saved common panel state and measured screen/grip dimensions there too, so the rotated in-game preview matches the current layout.
+
+`TouchEditorState` owns the in-game/Apple library editor session, orientation-aware publication, shared back handling
+and full-screen Compose overlay. Android hosts it in the existing game root instead of adding a ComposeView;
+iOS hosts it in the current game/library composition instead of presenting another view controller. Hosts retain
+only native input release and their established pause/resume effects. Closing a game discards its unfinished edit
+without resuming that game. Saving keeps the other orientation and positions for controls unavailable in the
+current game or host. A callback from a replaced editor request cannot publish over its successor.
+
+
+### iOS game-button bindings
+
+`GameInput` converts GameController buttons and keyboard key codes to the shared `KeyCodes`; it takes one hardware
+snapshot per display refresh, even when slow-motion pacing owes no game frame. Fast batches reuse it; turbo and
+battle scripts still advance per game frame. `PolledGameKeys` turns the snapshot into events for the existing
+`GbaInput` and `KeyCapture`.
+Raw-key quarantine runs at both modal edges, including edges between frames, and capture callbacks invalidate the
+current poll. Touch and axes retain independent `ManualInputGate` owners. Turbo is filtered as a sustained hold
+before its frame pulse. The companion's controller navigation uses the player's mappings; keyboard letters stay
+with text fields while it owns input. App suspension cancels capture and quarantines held input on return.
+
+`IosGameInputBindings` seeds only the old iOS defaults, in `Documents/bindings/controls.properties`, then delegates
+reading, conflict removal and persistence to `GbaControls`. Existing files are never reseeded. The shared settings
+and capture popup are used in the game; library settings poll only while capture is active and stop on disposal.
+`Hotkeys.forActions` filters unavailable shortcuts out of both rows and consumption. `releaseAll` clears active
+holds, chord prefixes and deferred taps at ownership boundaries. `PolledGameKeys` feeds the existing `gameKey`
+policy, with an epoch guard after actions which can replace or pause the core. `GameActions` binds common actions
+to the existing settings and slot controller on both hosts. Playback speed priorities and the cycle order are shared with Android.
+The master switch starts off on iOS to preserve its legacy triggers; enabling it is explicit.
+
+`OptionTextField` reports focus through `TextInputFocus`; the iOS game host suppresses keyboard polling while a
+field owns it. Tokens keep a late disposal from releasing another field's keyboard. Entry/exit quarantines held
+keys and ends hotkey holds; controllers and touch retain their own channels. Key capture explicitly takes keyboard
+polling back while its prompt waits. Hotkey callbacks which release touch during a state operation are reflected
+in the current manual snapshot before the next core frame.
+
+
+### Shared rewind control
+
+`pk_api_set_rewind` / `pk_api_set_rewinding` expose the existing `pk_rewind.c` ring to JNI and Kotlin/Native.
+Configuration changes release the hold; successful manual/automatic state loads clear the old timeline while
+retaining the chosen capacity. Failed loads leave it alone. Controls and frames stay on the game thread; state
+loads already hold the core lock. No game addresses, state format or diff algorithm are duplicated.
+
+The native `pk_rewind_api` test uses original GB/GBA diagnostics to verify backwards frames, ring wrap/exhaustion,
+resume, resizing/off/no-core behavior and timeline resets. The Game Boy check changes its battery RAM after
+history capture, then checks both current RAM and the file retain the newer byte through rewind and close.
+iOS connects the shared REWIND row, the existing touch extra and REWIND HOLD to these controls. `RewindPolicy`
+keeps Android/iOS capacity identical. `GameViewController` owns transport: normal pace, no scripted keys, fresh
+picture uploads and muted/flushed sound while rewinding. It cancels queued battle commands on both edges.
+Touch and hardware holds have separate owners; state operations release both before changing the timeline, and
+background/editor transitions quarantine input. Starting rewind avoids `withState`, whose touch release would
+cancel the initiating finger. When rewind is off, its hold shows the existing translated settings hint through
+the shared confirmation UI. Chord holds stay active until their last alias releases, including capture cleanup.
+
+
+### iOS touch X/Y
+
+The shared touch controls' X/Y actions feed canonical `BUTTON_X` / `BUTTON_Y` keys into `GameInput`, alongside
+hardware keys. They reach the existing `PolledGameKeys`, `GbaInput`, key capture and hotkey chord engine rather
+than reimplementing their meaning in the touch host. The hardware and touch key sets are combined before edge
+detection, so releasing one source cannot release an alias held by the other. Text focus filters only the keyboard.
+Existing iOS bindings, including deliberately empty START 2 / SELECT 2, remain unchanged.
+
+Ownership changes quarantine virtual keys too. Touch release clears the virtual set; if a state/hotkey callback
+clears it mid-poll, a second edge pass releases it before the next core frame. Four native tests exercise mapped
+buttons, hotkey precedence, ownership, capture and callback-driven release through the real native poller.
+
+
+### Shared cheat parser and live apply
+
+`pk_api_cheats_check` exposes the existing GBA parser without a running core. Its malloc-owned ASCII answer keeps
+the directive/newline/per-line flags protocol used by `CheatCheck`; JNI and Kotlin/Native free it after copying.
+`pk_api_cheats_apply` owns the same write lock as the previous JNI body and delegates to `pk_cheats_apply`, including
+its separate cheat/game-option patch bookkeeping and original-ROM overlay for readers. No code parser, opcode
+rules or patch engine are copied. The current cheat engine is GBA-only; GB/no-core application is a no-op.
+
+The original-diagnostic `pk_cheats_api` test checks parser results, live RAM writes, replacement/clear, restoration
+of a cheated ROM byte, original-byte reads and preservation of a separate game-option patch. `PkApiCoreTest`
+checks parser/apply through cinterop. `CheatAddForm` is extracted from Android Settings and called there and by the shared companion's editable CHEATS
+page. Validation, normalization, code types, directives and import-result wording remain single implementations.
+Android's existing companion stays toggle-only; iOS exposes add/remove/import for a running GBA game. New codes
+start enabled, imports disabled, and the master switch controls native application.
+
+`GameCheats` stores `CheatStore` files by the ROM's original CRC under app support on iOS, applies enabled code text
+between frames and leaves the native lock/patch ownership to pk_api. `IosHosts` installs the stateless parser for
+`CheatCheck`. The Files picker reuses `RomPicker.pickData`, pauses input/frames, bounds imports to 1 MiB and binds
+its callback to the same running game. Shared text fields own keyboard input while typing codes.
+
+
+### Shared held-action ownership
+
+`GameActions` combines hardware and touch ownership for FF, slow motion and rewind before notifying native
+effects. Native adapters receive only aggregate edges. Touch cancellation releases touch; binding reloads release
+hardware before replacing the parser. Capture/close can clear every owner, and state changes can quarantine rewind
+without turning a cancelled FF tap into a toggle. Input delivery, capability gates and frame pacing stay native.
+The controller runs on each host's existing input thread and adds no work to the rendering path.
+
+
+### Shared observation lifetime
+
+`GameRuntime` now owns the playback watchers and sampler together. Both hosts configure sampling once with their
+core-thread dispatcher and current-game predicate; common delivery updates playback and battle metadata before
+host-specific sample effects. Android requests samples from its existing frame cadence, and iOS supplies its
+500 ms period. Capture, worker decode and generation checks remain in `GameSampler` and `TelemetryStore`.
+
+Closing stops sampling before cancelling battle commands and closing queued session work/watchers. It is
+idempotent, and delayed startup/sample triggers cannot restart a closed owner or replace a newer game's watcher.
+A native core may still stop and restart for the same loaded ROM without closing the owner. iOS core-start
+callbacks capture their own controllers and check game identity before startup. Native patch cleanup retains
+its existing between-frame ordering.
+
+`GameRuntime.options` creates the shared option controller from the host's native patch adapter. Quiescing stops
+sampling and invalidates option discovery before native shutdown. Final close retires the option controller and
+restores its patches, then cancels battle commands and closes queued work/watchers even if patch cleanup throws.
+Android retires portable option work without native unpatching: its engine owns core destruction, and a
+bounded stop wait may leave that thread alive. iOS restores option patches between frames. Native patch
+adapters own the core write lock. Core pause/restart keeps the loaded-game owner and desired settings alive.
+
+
+### Shared binding edits
+
+The shared input actions and binding editor live in `shared-ui/src/commonMain`.
+`GameBindings` validates supported hotkey actions and publishes reloads only after a successful edit. Both game
+hosts use it for shared settings. `GbaControls` and `Hotkeys` keep their installed properties formats and return
+write success; each file is replaced atomically. Invalid key names never reach disk. A D-pad edit also removes
+its single-key hotkey conflict; if that write fails, the controls edit is rolled back and no reload is published.
+The shared tests inject failed writes through blocked temporary paths and verify persisted files and publication.
+Android's adapter reloads game buttons and hotkeys together; iOS reloads its native poller. Runtime held actions
+are released before replacing their parser, while independent touch extras retain their ownership.
+
+
+### Runtime-owned actions and cheats
+
+`GameRuntime.bindActions` and `bindCheats` create one controller per loaded game. Both hosts use them, replacing
+Android's separate cheat-session key/cache and the iOS cheat owner. Close releases held actions and retires cheat
+edits/imports before patch/battle/watcher cleanup; every resource is visited even if an earlier cleanup throws.
+Delayed callbacks cannot save/load, toggle playback or edit a retired game's cheat file. Standalone library
+cheat editors can still use `GameCheats` directly. Android's input path reads the cached controller.
+
+iOS settings retain their own runtime provider; live effects no longer look up a replacement game's settings or
+controllers. Close/restart/editor callbacks check native game identity. Renderer, input delivery, file pickers
+and native core cleanup remain platform adapters.
+
+
+### Runtime-owned state slots
+
+Both native hosts bind their existing `StateSlotController` through `GameRuntime.bindStates`. The controller
+retains its native state transport and backup/achievement adapters; the shared runtime owns its loaded-game
+lifetime. Closing rejects new disk/core requests and slot selection, rechecks after entering the core transport,
+and suppresses late loaded/result/error callbacks. An in-progress state transaction may finish. Atomic binding
+also retires a controller first created after runtime close. The existing slot/undo tests now run from common
+tests on JVM and Native, with added delayed-close checks.
+
+`StateResume` remains a synchronous transaction helper rather than a background resource. Android creates it
+with each core-thread operation's rejection adapter; iOS retains it behind `withState`. Neither needs a second
+loaded-game lifecycle or a factory wrapper. The native exit save can finish after manual slots are retired.
+
+Android's REWIND setting also quarantines the common held-action ownership before changing ring capacity,
+matching iOS. A newly pressed input source can then start a fresh hold after the setting changes.
+
+The default Make unit-test targets and CI's JVM step include `shared-ui` alongside `app` and `shared`; failure
+reports include all three. Use `make test-quick MODULE=shared-ui T='*GameRuntimeTest'` for a focused common UI
+model check. Native CI already runs both shared modules' simulator tests.
+
+
+### Shared library coordination
+
+`LibraryCoordinator` owns section/help routing, query, search/sort modal selection and library preference actions
+for Android and iOS. Its optional Settings launcher supplies Android's external Activity effect; iOS presents
+the same destinations inline. Native launcher refresh effects run after shared preference writes. Preferences
+are supplied lazily so constructor-time preview/navigation state does not access an unattached Activity.
+`LibraryNavigationDialogs` renders both modals from that controller. Section/action contracts live with the
+common model; UI package aliases preserve existing Kotlin callers and the desktop data module's independence.
+
+`SetupFlow` owns one setup run's supported steps, progression, busy navigation guards and exactly-once exit.
+Both hosts capture its current visit when presenting a page; callbacks from earlier visits or retired runs are
+inert. Android's setup state composes the flow with its permissions, scans, button capture and optional media
+steps. iOS supplies ROM/save steps and retains Files-based import. Native exit effects preserve RUN SETUP return
+behavior and each platform's completion preference policy. Replacing or destroying Android setup retires its flow;
+save-folder suggestions only publish to their original active visit.
+
+`LibraryProjection` splits an ordered library into quick views for Android's library and launcher and for iOS.
+It shares counts, overlapping console/HACKS membership and fallback to ALL when a view disappears. Hosts supply
+cached platform/category metadata and apply their hidden/unsupported/search filters before projection. Its
+optional availability list preserves iOS's console pills while searching; Android retains pills for matching games.
+
+`SaveImportFlow` owns picker/read identity, bounded confirmation bytes and one accepted import at a time. Both
+hosts discard stale picker/read/dialog callbacks, retire the flow with the library host, and gate game launch
+while a confirmed transaction runs. `GameSaves.readPicked` closes native sources after a bounded read; Android URI
+and backup reads and iOS Files imports reuse it. `GameSaves.load` remains the shared backup/fresh-boot/rollback
+transaction. Android keeps its background thread and backup browser; iOS executes confirmed writes off the UI
+thread and lets an accepted transaction finish if its Compose host is disposed, without publishing a stale result.
+
+The library/setup follow-up plan is in `docs/specs/shared-library-setup-coordination.md`. Android permissions,
+picker effects and launcher media remain native adapters.
+
+### Shared quick-menu actions
+
+`GameQuickActions` connects the existing `QuickMenuState` and ring/grid UI to `ItemUse`, `FlyAction`, settings and
+the hosts' state/speed shortcuts. Android and iOS use this same dispatch and availability policy for PC, healing,
+classic FLY, Repel, encounters and state/FF actions. Platform extras retain Android's flight, FLASH, registered
+items and extra screens; iOS omits capabilities it has not ported. Delayed destinations belong to one menu visit,
+and retired hosts cannot publish a result into a later game. Existing queued field transactions remain unchanged.
+
+Menu choices use `PrefsCompanionSettings` and the installed keys. On iOS the native poller reuses a second
+`PolledGameKeys` view filtered to QUICK MENU while the menu owns input. Opening/closing, capture, editing and
+background transitions quarantine held keys. Other actions' releases still reach the shared held-action owner.
+The common screen's overlay slot renders the menu; UIKit continues to own only the game surface and native input.

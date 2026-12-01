@@ -2,6 +2,7 @@ package com.pokedaisy.app.n3ds
 
 import android.content.Context
 import android.util.Log
+import com.pokedaisy.app.AppStorage
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -30,11 +31,20 @@ object N3dsSaves {
     private val FORMATS = mapOf(
         N3dsCart.POKEMON_X_USA to Format(0x40000, 1, 1, true),
         N3dsCart.POKEMON_Y_USA to Format(0x40000, 1, 1, true),
+        // X Legacy's own new save (headless, 2026-11-28, the game PATCH A ROM built): X's format under its own title id.
+        N3dsCart.POKEMON_X_LEGACY to Format(0x40000, 1, 1, true),
+        N3dsCart.POKEMON_Y_LEGACY to Format(0x40000, 1, 1, true),
+        // Omega Ruby's own new save (headless, 2026-11-17): X's format; Alpha Sapphire's the same.
+        N3dsCart.POKEMON_OR_USA to Format(0x40000, 1, 1, true),
+        N3dsCart.POKEMON_AS_USA to Format(0x40000, 1, 1, true),
+        // Sun's own new save (headless, 2026-11-17): X's format again; Moon the same.
+        N3dsCart.POKEMON_SUN_USA to Format(0x40000, 1, 1, true),
+        N3dsCart.POKEMON_MOON_USA to Format(0x40000, 1, 1, true),
     )
 
     /** Azahar's user folder: its SD card, NAND, config and shader caches. On the shared storage, so a save can be put
      * in or copied out over USB. */
-    fun root(context: Context): File = File(context.getExternalFilesDir(null) ?: context.filesDir, "n3ds")
+    fun root(context: Context): File = File(AppStorage.root(context), "n3ds")
 
     fun saveFolder(context: Context, titleId: Long): File {
         val high = String.format(Locale.US, "%08x", (titleId ushr 32).toInt())

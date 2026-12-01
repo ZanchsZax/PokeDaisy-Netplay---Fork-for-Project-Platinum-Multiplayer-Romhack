@@ -47,6 +47,16 @@ class RomFolderTest {
         root.deleteRecursively()
     }
 
+    /** macOS's "._" metadata files beside each game on a card are never listed as games of their own. */
+    @Test fun macMetadataFilesAreNotGames() {
+        assertTrue(RomFolder.listsName("Pokemon - FireRed Version (USA).gba"))
+        assertTrue(RomFolder.listsName("Pokemon - HeartGold Version.nds"))
+        assertFalse(RomFolder.listsName("._Pokemon - FireRed Version (USA).gba"))
+        assertFalse(RomFolder.listsName("._Pokemon - HeartGold Version.nds"))
+        assertFalse(RomFolder.listsName(".hidden.gba"))
+        assertFalse(RomFolder.listsName("notes.txt"))
+    }
+
     /** A 1.5.x scan cache (no #blocked line) after the update: its games stay listed, only a file the size of a blocked
      * game is checked again. 1.6.0 dropped the whole cache and the library stood empty until a full rescan finished. */
     @Test fun anUpdateKeepsTheScanCache() {

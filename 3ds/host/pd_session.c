@@ -4,6 +4,7 @@
 #include "../core/pd_tables.h"
 #include "../../linux/gb_field.h"
 #include "pd_mixer.h"
+#include "pd_writer.h"
 #include "../emu/pd_armgba.h"
 #include "../emu/pd_gpsp.h"
 
@@ -20,10 +21,10 @@
 #include <mgba/internal/gb/gb.h>
 #include <mgba/internal/gb/memory.h>
 
-#include "../../app/src/main/cpp/pk_call.h"
-#include "../../app/src/main/cpp/pk_cheats.h"
-#include "../../app/src/main/cpp/pk_host.h"
-#include "../../app/src/main/cpp/pk_wide.h"
+#include "../../shared/src/commonMain/cpp/pk_call.h"
+#include "../../shared/src/commonMain/cpp/pk_cheats.h"
+#include "../../shared/src/commonMain/cpp/pk_host.h"
+#include "../../shared/src/commonMain/cpp/pk_wide.h"
 #include "../../linux/field_items.h"
 #include "../../linux/flash.h"
 #include "../../linux/tm_teach.h"
@@ -200,10 +201,14 @@ static void read_slot(struct pd_session* s, int slot) {
     struct stat st;
     out->used = !stat(path, &st);
     out->thumb = NULL;
+    thumb_path(path, thumb, sizeof(thumb));
+    if (pd_writer_has(path) || pd_writer_has(thumb)) {
+        pd_writer_drain();
+        out->used = !stat(path, &st);
+    }
     if (!out->used) return;
     struct tm* t = localtime(&st.st_mtime);
     if (t) strftime(out->when, sizeof(out->when), "%m-%d %H:%M", t);
-    thumb_path(path, thumb, sizeof(thumb));
     FILE* f = fopen(thumb, "rb");
     if (!f) return;
     size_t want = sizeof(s->thumbs[slot]);
@@ -219,29 +224,19 @@ static void undo_path(const struct pd_session* s, const char* name, char* vf, si
     snprintf(path, pathLen, "%s.%s", p, name);
 }
 
-static void copy_file(const char* from, const char* to) {
-    FILE* in = fopen(from, "rb");
-    if (!in) return;
-    FILE* out = fopen(to, "wb");
-    if (out) {
-        static uint8_t chunk[8192];
-        size_t n;
-        while ((n = fread(chunk, 1, sizeof(chunk), in)) > 0) fwrite(chunk, 1, n, out);
-        fclose(out);
-    }
-    fclose(in);
-}
+static bool write_mgba_state(struct pd_session* s, const char* path);
 
 bool pd_session_save_state(struct pd_session* s, int slot) {
+    bool wantUndo = false;
     {
         char vf0[512], path0[512], undoVf[512], undo[512];
         state_paths(s, slot, vf0, sizeof(vf0), path0, sizeof(path0));
         undo_path(s, "undosave", undoVf, sizeof(undoVf), undo, sizeof(undo));
         struct stat st;
+        // The slot's file goes aside as the undo by the writer's own job, in the same step as the new one comes in.
         if (!stat(path0, &st)) {
-            copy_file(path0, undo);
-            s->undoSaveSlot = slot;
-            s->host.undoSave = true;
+            pd_writer_aside_next(path0, undo);
+            wantUndo = true;
         }
     }
     char vfPath[512], path[512], thumb[520];
@@ -253,10 +248,12 @@ bool pd_session_save_state(struct pd_session* s, int slot) {
     } else if (pd_gpsp_is(s->core)) {
         ok = pd_gpsp_save_state(path);
     } else {
-        struct VFile* vf = VFileOpen(vfPath, O_CREAT | O_TRUNC | O_RDWR);
-        if (!vf) return false;
-        ok = mCoreSaveStateNamed(s->core, vf, STATE_FLAGS);
-        vf->close(vf);
+        ok = write_mgba_state(s, path);
+    }
+    pd_writer_aside_next(NULL, NULL);
+    if (ok && wantUndo) {
+        s->undoSaveSlot = slot;
+        s->host.undoSave = true;
     }
     uint32_t* px = s->thumbs[slot];
     unsigned gw = 240, gh = 160;
@@ -267,15 +264,45 @@ bool pd_session_save_state(struct pd_session* s, int slot) {
             px[y * PD_STATE_THUMB_W + x] = (p & 0xFF) << 16 | (p & 0xFF00) | (p >> 16 & 0xFF);
         }
     }
-    thumb_path(path, thumb, sizeof(thumb));
-    FILE* f = fopen(thumb, "wb");
-    if (f) {
-        fwrite(px, 1, sizeof(s->thumbs[slot]), f);
-        fclose(f);
+    if (ok) {
+        // The files are on their way: the slot shows as saved now, its picture from memory.
+        thumb_path(path, thumb, sizeof(thumb));
+        uint8_t* copy = malloc(sizeof(s->thumbs[slot]));
+        if (copy) {
+            memcpy(copy, px, sizeof(s->thumbs[slot]));
+            pd_writer_write(thumb, copy, sizeof(s->thumbs[slot]), NULL);
+        }
+        struct pd_state_slot* out = &s->host.slots[slot];
+        time_t nowT = time(NULL);
+        struct tm* t = localtime(&nowT);
+        out->used = true;
+        if (t) strftime(out->when, sizeof(out->when), "%m-%d %H:%M", t);
+        out->thumb = copy ? px : NULL;
+    } else {
+        read_slot(s, slot);
     }
-    read_slot(s, slot);
     s->redraw = true;
     return ok;
+}
+
+// mGBA's state is made in memory and handed to the writer like the others.
+static bool write_mgba_state(struct pd_session* s, const char* path) {
+    struct VFile* vf = VFileMemChunk(NULL, 0);
+    if (!vf) return false;
+    bool ok = mCoreSaveStateNamed(s->core, vf, STATE_FLAGS);
+    ssize_t size = ok ? vf->size(vf) : 0;
+    uint8_t* buf = size > 0 ? malloc((size_t) size) : NULL;
+    if (buf) {
+        vf->seek(vf, 0, SEEK_SET);
+        if (vf->read(vf, buf, (size_t) size) != size) {
+            free(buf);
+            buf = NULL;
+        }
+    }
+    vf->close(vf);
+    if (!buf) return false;
+    pd_writer_write(path, buf, (size_t) size, NULL);
+    return true;
 }
 
 static void write_state(struct pd_session* s, const char* vfPath, const char* path) {
@@ -288,11 +315,9 @@ static void write_state(struct pd_session* s, const char* vfPath, const char* pa
         pd_gpsp_save_state(path);
         return;
     }
-    struct VFile* vf = VFileOpen(vfPath, O_CREAT | O_TRUNC | O_RDWR);
-    if (!vf) return;
+    (void) vfPath;
     pd_mixer_release(s->core);
-    mCoreSaveStateNamed(s->core, vf, STATE_FLAGS);
-    vf->close(vf);
+    write_mgba_state(s, path);
 }
 
 bool pd_session_undo_save(struct pd_session* s) {
@@ -300,7 +325,7 @@ bool pd_session_undo_save(struct pd_session* s) {
     char vf[512], path[512], undo[512], undoVf[512];
     state_paths(s, s->undoSaveSlot, vf, sizeof(vf), path, sizeof(path));
     undo_path(s, "undosave", undoVf, sizeof(undoVf), undo, sizeof(undo));
-    copy_file(undo, path);
+    pd_writer_rename(undo, path);
     read_slot(s, s->undoSaveSlot);
     s->undoSaveSlot = -1;
     // The HUD: the 3DS's compact one, no buttons (the top screen has no touch; X opens the companion).
@@ -327,6 +352,7 @@ static bool load_state_file(struct pd_session* s, const char* vfPath, const char
         else if (r == PD_GPSP_STATE_BAD) pd_session_show(s, "THAT STATE DIDN'T LOAD");
         return r == PD_GPSP_STATE_OK;
     }
+    if (pd_writer_has(path)) pd_writer_drain();
     struct VFile* vf = VFileOpen(vfPath, O_RDONLY);
     if (!vf) return false;
     bool ok = mCoreLoadStateNamed(s->core, vf, STATE_FLAGS);
@@ -638,6 +664,11 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
                 pd_romart_fact_set(&s->game, "flash1", (uint32_t) start);
                 pd_romart_fact_set(&s->game, "flash2", (uint32_t) stop);
             }
+            // The Wireless Adapter check's place, kept the same way.
+            bool keptCheck = pd_romart_fact_get(&s->game, "rfucheck", &a);
+            long check = keptCheck ? (long) (int32_t) a : -2;
+            pd_armgba_fast_adapter_check(&check);
+            if (!keptCheck) pd_romart_fact_set(&s->game, "rfucheck", (uint32_t) check);
         }
     }
 
@@ -721,12 +752,13 @@ void pd_session_start(struct pd_session* s, struct mCore* core, const uint32_t* 
     s->host.itemCanGive = pd_items_can_give;
 
     START_MARK("items+boxes");
-    // What the companion shows: read once now (RAM still blank: an empty party), then every PD_SNAPSHOT_EVERY frames.
+    // What the companion shows: read once now, then on its wall-time schedule.
     pd_snapshot_read(&s->shown, &s->game, pd_session_read, s);
     START_MARK("snapshot");
 #undef START_MARK
     s->shown.frame = 0;
     s->frame = 0;
+    pd_refresh_mark(&s->snapshotTimer, s->companionMs);
     s->redraw = true;
 }
 
@@ -948,9 +980,14 @@ void pd_session_run_frame(struct pd_session* s, uint32_t playerKeys, bool last) 
     s->core->setKeys(s->core, keys);
     // Fast-forward's frames that aren't shown: armGBA and gpSP needn't draw them.
     if (pd_armgba_is(s->core)) pd_armgba_skip_video(!last);
-    else if (pd_gpsp_is(s->core)) pd_gpsp_skip_video(!last);
+    else if (pd_gpsp_is(s->core)) {
+        // The plan's undrawn frames, and the drawn one whose picture is collected later.
+        pd_gpsp_skip_video(!last || s->drawPlan == PD_DRAW_SKIP || s->drawPlan == PD_DRAW_SKIP_LAST);
+        if (last && s->drawPlan == PD_DRAW_LATE) pd_gpsp_draw_late();
+    }
     uint64_t start = s->files.clock ? s->files.clock() : 0;
     s->core->runFrame(s->core);
+    if (last && s->drawPlan == PD_DRAW_SKIP_LAST && pd_gpsp_is(s->core)) pd_gpsp_collect();
     uint64_t ran = s->files.clock ? s->files.clock() : 0;
     s->prof.run += ran - start;
     if (s->game.kind != PD_GAME_GB) pk_wide_after_frame(s->core);
@@ -958,8 +995,12 @@ void pd_session_run_frame(struct pd_session* s, uint32_t playerKeys, bool last) 
         pk_rest_note(s->core);
         pd_mixer_frame(s->core);
     }
-    if (s->fieldKnown)
+    bool battleTransition = false;
+    if (s->fieldKnown) {
+        int oldFlags = s->fieldFlags;
         s->fieldFlags = pk_field_state(s->core, s->settings->runIndoors, s->wildSwitch && s->settings->wildOff ? 0 : 100);
+        battleTransition = ((oldFlags ^ s->fieldFlags) & PK_FIELD_BATTLE) != 0;
+    }
     s->framePending = last;
     if (s->flightCfg) {
         // FREE FLIGHT's next step, then its shadow and bird into the finished frame (before EXPAND reads it).
@@ -991,10 +1032,22 @@ void pd_session_run_frame(struct pd_session* s, uint32_t playerKeys, bool last) 
         pd_boxes_read(&s->boxes, &s->game, pd_session_read, s, s->ui.boxShown);
         if (memcmp(&before, &s->boxes, sizeof(before))) s->redraw = true;
     }
-    if ((stateChanged || s->frame % PD_SNAPSHOT_EVERY == 0) && (s->game.kind == PD_GAME_GB || (s->ewram && s->iwram))) {
+    bool urgent = stateChanged || battleTransition || s->snapshotRequested;
+    bool displayRead = s->files.companionIntervalMs
+        ? pd_refresh_due(&s->snapshotTimer, s->companionMs, s->files.companionIntervalMs, urgent)
+        : urgent || s->frame % PD_SNAPSHOT_EVERY == 0;
+    bool trackingRead = s->nuzOn && s->nuzSupported && s->frame % PD_SNAPSHOT_EVERY == 0;
+    if ((displayRead || trackingRead) && (s->game.kind == PD_GAME_GB || (s->ewram && s->iwram))) {
         pd_snapshot_read(&s->snap, &s->game, pd_session_read, s);
+        if (trackingRead || stateChanged || battleTransition || !s->nuzOn) nuz_feed(s);
+        if (!displayRead) {
+            if (s->files.clock) s->prof.snap += s->files.clock() - wideEnd;
+            return;
+        }
+        pd_refresh_mark(&s->snapshotTimer, s->companionMs);
+        s->snapshotRequested = false;
+        if (stateChanged || battleTransition) s->redrawUrgent = true;
         pd_ui_update(&s->ui, &s->snap);
-        nuz_feed(s);
         // Only a change the companion shows is worth a redraw (not the frame counter).
         s->snap.frame = 0;
         if (memcmp(&s->snap, &s->shown, sizeof(s->snap))) {
@@ -1012,7 +1065,27 @@ void pd_session_run_frame(struct pd_session* s, uint32_t playerKeys, bool last) 
                 memcpy(seen.bankFlags, s->shown.bankFlags, sizeof(seen.bankFlags));
                 memcpy(seen.bankVars, s->shown.bankVars, sizeof(seen.bankVars));
             }
-            if (s->ui.tab != PD_TAB_CARD) memcpy(seen.gameStats, s->shown.gameStats, sizeof(seen.gameStats));
+            if (s->ui.tab != PD_TAB_CARD) {
+                // The clock and the card's own reads tick on by themselves: only the CARD shows them.
+                memcpy(seen.gameStats, s->shown.gameStats, sizeof(seen.gameStats));
+                seen.playHours = s->shown.playHours;
+                seen.playMinutes = s->shown.playMinutes;
+                seen.battlePoints = s->shown.battlePoints;
+                memcpy(seen.museumWinners, s->shown.museumWinners, sizeof(seen.museumWinners));
+                memcpy(seen.cardFlags, s->shown.cardFlags, sizeof(seen.cardFlags));
+                memcpy(seen.cardVars, s->shown.cardVars, sizeof(seen.cardVars));
+                seen.cardMagic = s->shown.cardMagic;
+                if (s->ui.tab != PD_TAB_ACHIEVEMENTS) {
+                    memcpy(seen.achievements, s->shown.achievements, sizeof(seen.achievements));
+                    seen.frontierRecordHigh = s->shown.frontierRecordHigh;
+                }
+            }
+            // The Pokedex's marks: the DEX, GUIDE's "N of M caught here" and BATTLE's caught ball.
+            if (s->ui.tab != PD_TAB_DEX && s->ui.tab != PD_TAB_GUIDE && s->ui.tab != PD_TAB_BATTLE) {
+                memcpy(seen.dexSeen, s->shown.dexSeen, sizeof(seen.dexSeen));
+                memcpy(seen.dexCaught, s->shown.dexCaught, sizeof(seen.dexCaught));
+            }
+            if (s->ui.tab != PD_TAB_GUIDE) seen.hour = s->shown.hour;
             if (memcmp(&seen, &s->shown, sizeof(seen))) s->redraw = true;
             s->shown = s->snap;
         }
@@ -1837,6 +1910,7 @@ static void overlay_update(struct pd_session* s) {
 }
 
 void pd_session_tick(struct pd_session* s, const struct pd_input* in, unsigned ms) {
+    s->companionMs += ms;
     quick_items(s);
     bool menuWasOpen = s->quickOpen;
     if (in->quickMenu) {
@@ -1869,6 +1943,8 @@ void pd_session_tick(struct pd_session* s, const struct pd_input* in, unsigned m
     s->speedDebt += quarter;
     int count = s->speedDebt / 4;
     s->speedDebt %= 4;
+    // At 1x the plan is the loop's last frame's: catching up runs its frames undrawn before it, as ever.
+    s->drawPlan = count == 1 && quarter == 4 ? in->drawPlan : PD_DRAW_NOW;
     if (count == 1 && quarter == 4 && in->catchUp > 0) {
         count += in->catchUp;
         s->catchUpFrames += (unsigned) in->catchUp;
@@ -1899,8 +1975,11 @@ void pd_session_draw(struct pd_session* s, struct pd_canvas* bottom) {
         pd_ui_warm(&s->ui, bottom, &s->game);
         s->uiWarm = true;
     }
-    pd_ui_draw(&s->ui, bottom, &s->game, &s->shown, &s->host);
+    if (!s->redraw && s->redrawScroll) pd_ui_draw_scrolled(&s->ui, bottom, &s->game, &s->shown, &s->host);
+    else pd_ui_draw(&s->ui, bottom, &s->game, &s->shown, &s->host);
     s->redraw = false;
+    s->redrawScroll = false;
+    s->redrawUrgent = false;
 }
 
 bool pd_session_action(struct pd_session* s, enum pd_action action) {

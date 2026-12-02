@@ -271,17 +271,18 @@ TRADE EVOS and the party summary's EVOLVE use the common FieldTradeSupport/Field
 
 Co-op is off until it ships, as on Android: build with the Xcode setting `POKEDAISY_FEATURE_COOP=YES`, or create an empty `features/coop` file in the app's Application Support / PokeDaisy folder. Then the library's SETTINGS > CO-OP uses the shared PAIR, PARTNERS and RELAY pages. Choose a retail English Emerald save to share an invite or join a room. Tapped `pokedaisy://coop/` invites open the save picker when the library is available. To supply a built-in relay, set the Xcode build setting `POKEDAISY_COOP_RELAY_URL` to its HTTPS base URL. A relay can also be entered in the app.
 
-## Install with AltStore Classic
+## Install with AltStore Classic or SideStore
 
-In AltStore Classic, open **Browse → Sources → +** and add:
+In AltStore Classic or SideStore, open **Browse → Sources → +** and add:
 
 ```text
 https://pokedaisy.com/downloads/latest/source.json
 ```
 
-Install **PokeDaisy** from **PokeDaisy Builds**. AltStore Classic handles signing
+Install **PokeDaisy** from **PokeDaisy Builds**. AltStore Classic and SideStore handle signing
 and refresh. Back up saves in Files before switching from an Xcode-installed copy.
 
-The AltStore source is a file on the latest stable GitHub release, so it follows each
-stable release and never a beta. The app is an unsigned build that AltStore Classic signs
-during installation.
+The AltStore source is published beside `PokeDaisy.ipa` on each release and served through
+`pokedaisy.com` (backed by Cloudflare R2). `/downloads/latest/source.json` follows each stable
+release and never a beta; pre-releases expose their own `source.json` at `/dl/<tag>/source.json`.
+The app is an unsigned build that AltStore Classic or SideStore signs during installation.

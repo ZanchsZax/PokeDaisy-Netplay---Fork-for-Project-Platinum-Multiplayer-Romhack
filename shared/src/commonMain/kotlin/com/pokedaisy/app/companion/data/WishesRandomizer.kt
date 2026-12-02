@@ -115,7 +115,7 @@ object GuideRandomizer {
             .groupBy { it.species }.map { (s, g) -> EncounterSlot(s, g.minOf { it.minLevel }, g.maxOf { it.maxLevel }, g.sumOf { it.percent }) }
             .sortedByDescending { it.percent }
         return e.copy(grass = swap(e.grass), water = swap(e.water), rockSmash = swap(e.rockSmash), oldRod = swap(e.oldRod),
-            goodRod = swap(e.goodRod), superRod = swap(e.superRod))
+            goodRod = swap(e.goodRod), superRod = swap(e.superRod), dive = swap(e.dive))
     }
 
     private fun speciesInfo(): SpeciesInfoView? {

@@ -1,14 +1,14 @@
 ---
 title: Install on iPhone and iPad
-summary: Put PokeDaisy on an iPhone or iPad with AltStore or SideStore, add your games through the Files app, and keep it running.
+summary: Add PokeDaisy's AltStore or SideStore source on an iPhone or iPad, add your games through the Files app, and keep it running.
 section: start
 order: 87
-keywords: [ios, iphone, ipad, apple, ipa, sideload, sideloading, altstore, sidestore, sideloadly, apple id, developer mode, files app, refresh, expired, seven days, 7 days, app expired, untrusted developer]
+keywords: [ios, iphone, ipad, apple, ipa, source, source.json, sideload, sideloading, altstore, sidestore, sideloadly, apple id, developer mode, files app, refresh, expired, seven days, 7 days, app expired, untrusted developer]
 ---
 
 PokeDaisy runs on iPhone and iPad too: Game Boy, Game Boy Color, Game Boy Advance and DS games, with the same library,
-companion, `SETTINGS` and touch controls as on Android. It isn't on the App Store, so you install it yourself from its
-`.ipa` file with a sideloading app. This page takes you from the download to your first game.
+companion, `SETTINGS` and touch controls as on Android. It isn't on the App Store, so you install it through PokeDaisy's
+AltStore and SideStore source (or directly from `PokeDaisy.ipa`). This page takes you from setup to your first game.
 
 > [!WARNING]
 > The iPhone and iPad version is new and in the betas for now, and some of Android's features aren't on it yet, 3DS
@@ -22,27 +22,30 @@ companion, `SETTINGS` and touch controls as on Android. It isn't on the App Stor
 - **Your own games.** PokeDaisy comes with no games. Use ROMs you dumped yourself from cartridges you own: `.gba`, `.gb`,
   `.gbc` or `.nds` files.
 
-## Download it
+## Install with AltStore or SideStore
 
-Download `PokeDaisy.ipa` from the [release page](https://pokedaisy.com/releases/) of the version you want. Betas carry it
-on their own page; once a version is out for everyone it's also on the [download section](https://pokedaisy.com/#download-ios).
+An app from outside the App Store has to be signed with your own Apple ID before the device runs it. AltStore Classic
+and SideStore do that for you, renew it, and deliver new releases from PokeDaisy's source:
 
-## Install it with AltStore or SideStore
-
-An app from outside the App Store has to be signed with your own Apple ID before the device runs it. AltStore and
-SideStore do that for you, and renew it:
-
-1. Install AltStore (altstore.io) or SideStore (sidestore.io) on your device, following its own guide. AltStore needs
-   AltServer running on your computer; SideStore needs a computer only for its first setup.
-2. Put `PokeDaisy.ipa` on the device, in the Files app (AirDrop it, or download it on the device in Safari).
-3. In AltStore or SideStore, open **My Apps**, tap **+** and pick `PokeDaisy.ipa`. Sign in with your Apple ID when it
-   asks. PokeDaisy appears on your Home Screen when it's done.
+1. Install AltStore Classic (altstore.io) or SideStore (sidestore.io) on your device, following its own guide. AltStore
+   needs AltServer running on your computer; SideStore needs a computer only for its first setup.
+2. In AltStore Classic or SideStore, open **Browse > Sources > +** and add `https://pokedaisy.com/downloads/latest/source.json`.
+   That source follows every stable release. While PokeDaisy for iOS is in beta, use the `source.json` link on the
+   beta's [release page](https://pokedaisy.com/releases/) instead.
+3. Open **PokeDaisy Builds**, install **PokeDaisy**, and sign in with your Apple ID when it asks. PokeDaisy appears on
+   your Home Screen when it's done.
 4. On iOS 16 or newer, the first time you open an app installed this way, iOS asks for **Developer Mode**: turn it on
    in **Settings > Privacy & Security > Developer Mode**, and restart when it asks.
 
-Sideloadly (on a Windows PC or a Mac) installs an `.ipa` too: plug the device in, drop `PokeDaisy.ipa` on Sideloadly,
-enter your Apple ID and press **Start**. If iOS then says the developer isn't trusted, go to **Settings > General > VPN &
-Device Management**, tap your Apple ID and **Trust**.
+### Install from the `.ipa` file
+
+If you prefer to sideload the file directly, download `PokeDaisy.ipa` from the [release page](https://pokedaisy.com/releases/)
+(or the [download section](https://pokedaisy.com/#download-ios) once a stable release carries it):
+
+- **AltStore or SideStore:** put `PokeDaisy.ipa` in the Files app, open **My Apps**, tap **+** and pick `PokeDaisy.ipa`.
+- **Sideloadly (Windows or Mac):** plug the device in, drop `PokeDaisy.ipa` on Sideloadly, enter your Apple ID and press
+  **Start**. If iOS then says the developer isn't trusted, go to **Settings > General > VPN & Device Management**, tap
+  your Apple ID and **Trust**.
 
 ## Keep it running
 
@@ -68,7 +71,11 @@ in `PokeDaisy/states`.
 
 ## Updates
 
-Install the new version's `PokeDaisy.ipa` the same way, over the one you have: your games, saves and settings stay.
+When installed from the AltStore or SideStore source, updates appear in **My Apps** automatically when a new release is
+published. Tap **Update**; your games, saves and settings stay. Back up your saves in Files before switching from an
+Xcode-installed copy.
+
+If you installed directly from `PokeDaisy.ipa`, install the new version's `.ipa` the same way over the one you have.
 
 ## Controls
 

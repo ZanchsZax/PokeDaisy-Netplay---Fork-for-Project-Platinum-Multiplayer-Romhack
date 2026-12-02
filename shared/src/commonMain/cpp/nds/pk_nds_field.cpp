@@ -374,6 +374,52 @@ static std::unordered_map<uint32_t, std::pair<uint32_t, uint32_t>> cartRates;
 static uint32_t checkedData, checkedMap;
 static int checked;
 
+// OTHER VERSION (pk_nds_field_set_other_version): by map header id, the loaded EncounterData's slots that differ between
+// the two versions, (offset, this game's species, the other's); the frames until the next roll.
+struct OtherSlot { uint32_t offset; uint16_t own, other; };
+static std::unordered_map<uint32_t, std::vector<OtherSlot>> otherSlots;
+static int otherRollIn;
+static uint32_t otherRng = 0x9E3779B9u;
+
+void pk_nds_field_set_other_version(const int32_t* quads, int n)
+{
+    otherSlots.clear();
+    for (int i = 0; i < n; i++)
+        otherSlots[(uint32_t) quads[4 * i]].push_back({ (uint32_t) quads[4 * i + 1], (uint16_t) quads[4 * i + 2], (uint16_t) quads[4 * i + 3] });
+    otherRollIn = 0;
+}
+
+// A u16 in RAM, through the aligned word.
+static uint16_t read16(uint32_t (*read32)(uint32_t), uint32_t a)
+{
+    return (uint16_t) (read32(a & ~3u) >> ((a & 2) * 8));
+}
+
+static void write16(uint32_t (*read32)(uint32_t), void (*write32)(uint32_t, uint32_t), uint32_t a, uint16_t v)
+{
+    int shift = (a & 2) * 8;
+    uint32_t w = read32(a & ~3u);
+    write32(a & ~3u, (w & ~(0xFFFFu << shift)) | ((uint32_t) v << shift));
+}
+
+// Every ~2 s on the free field: each differing slot of the loaded table set to one version's species or the other's, a
+// coin flip each, so an encounter's slot is either game's about half the time. Only a slot holding one of the two is
+// touched (the table is that map's), and a new map loads its own table anyway.
+static void rollOtherVersion(uint32_t (*read32)(uint32_t), void (*write32)(uint32_t, uint32_t), uint32_t table, uint32_t map)
+{
+    if (otherSlots.empty() || --otherRollIn > 0) return;
+    otherRollIn = 120;
+    auto it = otherSlots.find(map);
+    if (it == otherSlots.end()) return;
+    for (const OtherSlot& s : it->second) {
+        uint16_t now = read16(read32, table + s.offset);
+        if (now != s.own && now != s.other) continue;
+        otherRng = otherRng * 1664525u + 1013904223u;
+        uint16_t want = (otherRng >> 31) ? s.other : s.own;
+        if (now != want) write16(read32, write32, table + s.offset, want);
+    }
+}
+
 void pk_nds_field_set_rates(const int32_t* triples, int n)
 {
     cartRates.clear();
@@ -1358,13 +1404,23 @@ bool pk_nds_exp_share_tick(const PkNdsFieldGame* g, int mode, uint32_t mask, boo
     return mode == 2 && ours;
 }
 
+/** The battle's app is past its battle and on to evolution: its state (OverlayManager +0x14) is 13 or 14 - Platinum's
+ * BATTLE_STATE_CHECK_EVOLUTION / WAIT_FOR_EVOLUTION, HeartGold's BSTATE_EVOLUTION_INIT / MAIN (the same numbers). The
+ * evolution scene runs in the battle's app after its BattleSystem is freed: read as a battle, EXPAND carried the battle's
+ * background out beside it (a player's Platinum report, 1.7.0 beta 1) and the battle reads went through the freed data. */
+static bool battleEvolving(uint32_t (*read32)(uint32_t), uint32_t child)
+{
+    uint32_t st = read32(child + 0x14);
+    return st == 13 || st == 14;
+}
+
 uint32_t pk_nds_battle_context(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t))
 {
     if (!g || g->gen == 5 || g->battleManagerPtr || !g->offBattleContext) return 0;
     uint32_t fs = read32(g->fieldSystemPtr);
     uint32_t pm = inMainRam(fs) ? read32(fs + g->offProcessManager) : 0;
     uint32_t child = inMainRam(pm) ? read32(pm + 4) : 0;
-    if (!inMainRam(child) || read32(child) != read32(g->battleTemplate)) return 0;
+    if (!inMainRam(child) || read32(child) != read32(g->battleTemplate) || battleEvolving(read32, child)) return 0;
     uint32_t bs = read32(child + 0x1C);   // the battle's OverlayManager: its data is the BattleSystem
     uint32_t ctx = inMainRam(bs) ? read32(bs + g->offBattleContext) : 0;
     return inMainRam(ctx) ? ctx : 0;
@@ -1386,7 +1442,7 @@ int pk_nds_battle_command(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t))
     uint32_t pm = read32(fs + g->offProcessManager);
     if (!inMainRam(pm)) return -1;
     uint32_t child = read32(pm + 4);
-    if (!inMainRam(child) || read32(child) != read32(g->battleTemplate)) return -1;
+    if (!inMainRam(child) || read32(child) != read32(g->battleTemplate) || battleEvolving(read32, child)) return -1;
     // The battle's OverlayManager: its data (+0x1C) is the BattleSystem.
     uint32_t bs = read32(child + 0x1C);
     if (!inMainRam(bs)) return -1;
@@ -1412,7 +1468,7 @@ int pk_nds_field_state(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), vo
     const PkNdsTouchRules* touch = touchRules(g);
     if (inMainRam(child)) {
         // The battle's child process starts from gBattleApplicationTemplate (its template is copied in whole).
-        int battle = read32(child) == read32(g->battleTemplate);
+        int battle = read32(child) == read32(g->battleTemplate) && !battleEvolving(read32, child);
         bits |= battle ? PK_NDS_FIELD_BATTLE : PK_NDS_FIELD_MENU;
         // (A top-screen page wants no touch screen: the game alone, not side by side.)
         if (touch) bits |= battle ? battleTouch(g, touch, read32, child)
@@ -1470,6 +1526,8 @@ int pk_nds_field_state(const PkNdsFieldGame* g, uint32_t (*read32)(uint32_t), vo
             }
         }
         if (holding) bits |= PK_NDS_FIELD_WILD_HELD;
+        // OTHER VERSION: the loaded table (HeartGold / SoulSilver's EncounterData, its walking rate first).
+        else if (g->rateBytes) rollOtherVersion(read32, write32, data + g->offGrassRate, map);
     }
     uint32_t avatar = read32(fs + g->offPlayerAvatar);
     if (inMainRam(avatar)) {

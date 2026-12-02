@@ -210,6 +210,11 @@ int pk_nds_bgm_settle(const PkNdsFieldGame* game, uint32_t (*read32)(uint32_t ad
  * process no longer remembers, from a resume state taken while it was off. Emu thread. */
 void pk_nds_field_set_rates(const int32_t* triples, int n);
 
+/** OTHER VERSION (HeartGold / SoulSilver): [map header id, offset, this game's species, the other's] quads (n of them,
+ * Gen4World.otherVersionSlots; 0 = off). While on, every ~2 s on the free field each such slot of the loaded wild table
+ * gets one version's species or the other's at random, so wild Pokémon can be either game's. Emu thread. */
+void pk_nds_field_set_other_version(const int32_t* quads, int n);
+
 /** Forget the previous RAM image's held rates after reset or state load. Emu thread. */
 void pk_nds_field_reset_wild(void);
 

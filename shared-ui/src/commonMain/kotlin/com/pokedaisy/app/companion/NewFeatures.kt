@@ -115,6 +115,9 @@ object NewFeatures {
     /** The BAG's PC button on Crystal / Gold / Silver and Red / Blue / Yellow: the PC's items, WITHDRAW / DEPOSIT (GbPcItems.kt). */
     const val PC_ITEMS = "pc_items"
 
+    /** PC fan games (PcGameActivity): a card per game under the library's TOOLS, the companion and the HUD over them. */
+    const val PC_GAMES = "pc_games"
+
     /** MOVE on a box Pokémon's summary (BOXES): from one box to another, Gold / Silver / Crystal. */
     const val BOX_TO_BOX = "box_to_box"
 
@@ -176,6 +179,8 @@ object NewFeatures {
 
     /** SETTINGS > SHINY ODDS: a wild foe shiny at the odds picked (companion.data.ShinyOdds). */
     const val SHINY_ODDS = "shiny_odds"
+    /** SHINY ODDS counting starters and gifts too, in the retail GBA games (ShinyOdds.GiftWatch). */
+    const val SHINY_ODDS_GIFTS = "shiny_odds_gifts"
 
     /** SETTINGS > SHADERS > UNLIT SCREEN: the GBA's screen with no light of its own (ScreenShaders.UNLIT). */
     const val UNLIT_SCREEN = "unlit_screen"
@@ -251,6 +256,10 @@ object NewFeatures {
 
     /** Settings > FOLDERS > SAVE BACKUPS: turn the start's save backups off, keep more or fewer, one folder for all. */
     const val SAVE_BACKUPS = "save_backups"
+    const val BACKUPS_WHILE_PLAYING = "backups_while_playing"
+    const val AUTO_STATE = "auto_state"
+    const val OTHER_VERSION = "other_version"
+    const val BUILT_IN_CHEATS = "built_in_cheats"
 
     /** SETTINGS > DISCORD: PokeDaisy's Discord server, for help, bug reports, ideas and chat (companion.Discord). */
     const val DISCORD = "discord"
@@ -288,6 +297,10 @@ object NewFeatures {
     const val SAVE_EDITOR_DP = "save_editor_dp"
     /** The QUICK MENU's TURBO A tile: holding A mashes it until it's tapped again (GbaInput.turboLatch). */
     const val QUICK_TURBO = "quick_turbo"
+    /** The QUICK MENU's SOFT RESET tile (the SOFT RESET hotkey's, asked first): a touch or Steam Deck player's way. */
+    const val QUICK_SOFT_RESET = "quick_soft_reset"
+    /** SHINY HUNT's OPTIONS > STEP: + and - count 2 to 6 at a time. */
+    const val HUNT_STEP = "hunt_step"
 
     /** SETTINGS > DS LAYOUT: a DS game's two screens on one (companion.DsLayout), its touch screen floating in over the
      * game when wanted; the TOUCH SCREEN hotkey and the HUD's TOUCH button open it by hand. */
@@ -339,6 +352,8 @@ object NewFeatures {
     const val INSTANT_TEXT = "instant_text"
     /** SETTINGS > LOOK AROUND: EXPAND's right stick switched off. */
     const val LOOK_AROUND = "look_around"
+    /** SETTINGS > EXPAND MENUS: menu screens wide again (off: plain bars beside them, the default since 1.7.0). */
+    const val EXPAND_MENUS = "expand_menus"
     /** SETTINGS > BATTLE STYLE: the Gen 5 battle buttons (companion.ui.BattleControlsGen5). */
     const val BATTLE_STYLE = "battle_style"
     /** QUICK MENU > FLASH: the field move from the quick menu (companion.data.Flash); the QUICK MENU row carries it too. */
@@ -363,6 +378,8 @@ object NewFeatures {
     const val SIDE_BARS = "side_bars"
     /** The companion's HOME tab and SETTINGS > HOME TAB (docs/plans/companion-home.md). */
     const val HOME_TAB = "home_tab"
+    /** SETTINGS > MAP OPENS ON (AreaMapChoice.mode): AREA map, region map or each place's own default. */
+    const val MAP_OPENS_ON = "map_opens_on"
     /** TAB BAR > SHOW AS: the companion's tabs as icons. */
     const val TAB_ICONS = "tab_icons"
     /** TAB BAR > POSITION / SIZE and the library's MENU BAR / MENU BAR SIZE. */
@@ -470,7 +487,7 @@ object NewFeatures {
         IPAD_PLAYBACK,
         HUD, BATTLE_BUTTONS, GAME_HOTKEYS, COMPANION_WINDOW, HUD_PC, QUICK_MENU, HUD_REPEL, SINGLE_SCREEN, MORE_TAB, TOUCH_CONTROLS,
         COMPANION_TAB, REUSABLE_TMS, SHINY_ODDS, UNLIT_SCREEN, LIGHT_COMPANION, X_COMPANION, PLAYER_LOOK, RIVAL_LOOK, TEXT_LOOK, DAY_NIGHT,
-        FOLLOWER, COMPANION_HOTKEY, NUZLOCKE, GBA_BUTTONS, DS_RESOLUTION, TIPS, ROMS_FOLDERS, SAVE_BACKUPS, DISCORD, BOXES_TAB, BOX_TO_BOX,
+        FOLLOWER, COMPANION_HOTKEY, NUZLOCKE, GBA_BUTTONS, DS_RESOLUTION, TIPS, ROMS_FOLDERS, SAVE_BACKUPS, BACKUPS_WHILE_PLAYING, AUTO_STATE, OTHER_VERSION, BUILT_IN_CHEATS, DISCORD, BOXES_TAB, BOX_TO_BOX,
         GAME_VOLUME, ROM_PATCH, TRADE_EVOLUTIONS, LEVEL_UP_ALL, DS_LAYOUT, DS_CPU_BOOST, DS_FRAME_SKIP, LINK_PLAY, BATTLE_FOCUS, THEMES, SAVE_TRADE, SAVE_EDITOR_PLUS, RESET_CONTROLS, FOLD_LAYOUT, TABLETOP_CONTROLS, TOUCH_STYLES, TOUCH_SKINS,
         AUDIO_EFFECTS, BATTLE_INFO, BATTLE_VIEW, GAME_NAMES, GAME_PATHS, SUPPORTED_ONLY, GAME_KITS, LOOK_AROUND, INSTANT_TEXT, BATTLE_STYLE,
         QUICK_FLASH, ZOOM_SETTING, TOUCH_VIBRATION, TOUCH_MORE_BUTTONS, FREE_FLIGHT, SCENIC_FLY, FLIGHT_AREA, FLY_ON, RIDE_ON,
@@ -480,7 +497,8 @@ object NewFeatures {
         THEME_EDITOR, CUSTOMIZE, MOVING_BACKGROUNDS, SIDE_BARS, TAB_ICONS, HUD_EDITOR, TOUCH_LAYOUTS, LIBRARY_VIEWS,
         TAB_BAR_PLACE, THEME_COLORS, SETTINGS_FILE, STATES_FOLDER, GAME_SETTINGS, SHINY_HUNT, SPOILER_FREE,
         WILD_PIN, QUICK_HATCH, FOLLOWER_GOLD_SILVER, FOLLOWER_RED_BLUE, HOME_TAB, MISSIONS_TAB,
-        CLOUD_SYNC, BUG_REPORTS, RA_PROXY, PC_ITEMS,
+        CLOUD_SYNC, BUG_REPORTS, RA_PROXY, PC_ITEMS, MAP_OPENS_ON, QUICK_SOFT_RESET, HUNT_STEP, PC_GAMES,
+        SHINY_ODDS_GIFTS, EXPAND_MENUS,
     )
 
     private const val DAYS = 7

@@ -164,6 +164,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "ASPECT" to "stretch ratio fullscreen full screen size scale 3:2 wide widescreen 16:9 expand zoom",
     "ZOOM" to "expand wide zoom out see further map farther camera distance no right stick r3 touch",
     "AUTO ZOOM IN" to "expand wide zoom close-up closeup dialogue conversation sign menu text box pull in automatic",
+    "EXPAND MENUS" to "expand wide menu menus bag pokedex trainer card black bars stripes edges glitch",
     "DS TOUCH SCREEN" to "bottom screen touch screen stretch fill full fullscreen bar black bar companion button game screen dual screen thor nintendo ds",
     "DS CORE" to "emulator core engine melonds dsperate bananads banana bananaos weak slow slower old cheap low end budget performance speed faster lag laggy stutter 32-bit 32bit armv7 tablet retroid pocket duo lite anbernic rg ds nintendo ds heartgold soulsilver platinum black white",
     "DS CPU BOOST" to "overclock cpu clock speed boost faster lag slowdown slow stutter stuttering smooth smoother frame rate fps 30fps 60fps choppy laggy nintendo ds heartgold soulsilver platinum black white",
@@ -195,6 +196,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "COMPANION BACKGROUND" to "companion background wallpaper picture photo image custom my picture behind tabs",
     "VIEW" to "view look style modern retro smooth pixel design ui interface appearance new rounded",
     "RESUME GAMES" to "auto resume continue launch boot",
+    "AUTO STATE" to "auto save state autosave periodic every minute crash battery snapshot resume",
     "FOLDERS" to "roms folder folders multiple add link saves directory path location storage retroarch syncthing save states backup backups restore",
     "COVER ART" to "box art boxart covers steamgriddb images thumbnails api key",
     "HIDDEN GAMES" to "hide unhide library show",
@@ -213,6 +215,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "TAB BAR" to "tabs layout bar order",
     "HOME TAB" to "home dashboard overview shortcuts cards widgets start page",
     "BATTLE HINTS" to "suggestions recommendations best move tips",
+    "MAP OPENS ON" to "area map region map town map cave map building map default start first",
     "BATTLE STYLE" to "battle screen look theme gen 4 gen 5 platinum black white buttons design",
     "BATTLE INFO" to "hide battle info suggestions ratings effectiveness buttons only clean",
     "ACHIEVEMENT POPUPS" to "retroachievements cheevos achievements notifications notices popup unlock fanfare sound quiet hide",
@@ -267,6 +270,7 @@ val SETTING_KEYWORDS: Map<String, String> = mapOf(
     "QUICK HATCH" to "quick hatch egg eggs hatching hatch now instant fast faster breed breeding daycare day care steps walk",
     "REUSABLE TMS" to "reusable tm tms technical machine machines reuse infinite unlimited keep tm single use consumed used up teach moves",
     "SHINY ALERT" to "shiny alert hunt hunting counter encounters count chain notify notification warn sparkle stop fast forward found",
+    "OTHER VERSION" to "other version exclusive exclusives heartgold soulsilver both versions wild encounters trade only missing",
     "WILD PIN" to "wild pin pinned unpin pick choose target hunt hunting rare slot next encounter guaranteed grass cave surf surfing water rock smash fishing fish rod here wild list chain",
     "SHINY HUNT" to "shiny hunt hunting counter tracker hud count encounters resets soft reset eggs odds phase",
     "SHINY ODDS" to "shiny shinies shiny odds shiny rate shiny hunting hunt shiny charm sparkle rare color colour chance",
@@ -288,7 +292,7 @@ val SETTINGS_GROUPS: List<Pair<String, List<String>>> = listOf(
     "FF / SPEED" to emptyList(),
     "SOUND" to emptyList(),
     "GAMEPLAY" to listOf(QOL_PAGE, "FLY STYLE", "FLIGHT AREA", "NUZLOCKE", "CHEATS"),
-    "GAME SCREEN" to listOf("ASPECT", "SIDE BARS", "ZOOM", "AUTO ZOOM IN", "LOOK AROUND", "DISPLAY OPTIONS", "FPS / CPU"),
+    "GAME SCREEN" to listOf("ASPECT", "SIDE BARS", "ZOOM", "AUTO ZOOM IN", "EXPAND MENUS", "LOOK AROUND", "DISPLAY OPTIONS", "FPS / CPU"),
     "ON THE GAME" to listOf("HUD", "BATTLE BUTTONS", "HIDE BATTLE MENU"),
     "SCREENS" to listOf("COMPANION VIEW", "COMPANION BUTTON", "SWAP SCREENS", "SINGLE SCREEN", "FOLD LAYOUT", "TABLETOP CONTROLS"),
     "DS" to listOf("DS LAYOUT", "DS TOUCH SCREEN", "DS RESOLUTION", "DS CPU BOOST", "DS CORE"),
@@ -296,7 +300,7 @@ val SETTINGS_GROUPS: List<Pair<String, List<String>>> = listOf(
     "BATTLE" to listOf(
         "BATTLE INFO", "BATTLE HINTS", "BATTLE VIEW", "BATTLE STYLE", "ONE-TAP MOVES", "LAST BALL", "FOE IVS", "BATTLE FOCUS",
     ),
-    "COMPANION" to listOf(BATTLE_PAGE, "SPOILERS", "TAB BAR", "HOME TAB", "CLICK SOUND", "POKéMON PICTURES", "ITEM POPUPS", "TWEAKS"),
+    "COMPANION" to listOf(BATTLE_PAGE, "SPOILERS", "TAB BAR", "HOME TAB", "MAP OPENS ON", "CLICK SOUND", "POKéMON PICTURES", "ITEM POPUPS", "TWEAKS"),
     "ACHIEVEMENTS" to listOf("RetroAchievements", "CHALLENGE ICONS", "ACHIEVEMENT POPUPS", "PROGRESS POPUPS", "RAOfflineProxy"),
     "LIBRARY" to emptyList(),
     "CONTROLS" to emptyList(),
@@ -315,7 +319,7 @@ val SETTINGS_PAGES: Map<String, List<String>> = mapOf(
     // helper of that kind goes here.
     QOL_PAGE to listOf(
         "WILD ENCOUNTERS", "INSTANT TEXT", "AUTO-RUN", "RUN INDOORS", "AUTO REFILL", "REUSABLE TMS", "NO HMS NEEDED",
-        "EXP SHARE", "LEVEL CAP", "LEVEL UP ALL", "TRADE EVOS", "QUICK HATCH", "WILD PIN", "SHINY ODDS", "SHINY ALERT", "BOSS RETRY", "LOW HP BEEP",
+        "EXP SHARE", "LEVEL CAP", "LEVEL UP ALL", "TRADE EVOS", "QUICK HATCH", "WILD PIN", "OTHER VERSION", "SHINY ODDS", "SHINY ALERT", "BOSS RETRY", "LOW HP BEEP",
         "FIELD POISON",
     ),
 )
@@ -1013,6 +1017,13 @@ fun settingsLookRows(changed: () -> Unit): List<SettingRow> {
         ) { SettingsLook.set(tabs = !SettingsLook.tabs); changed() },
     )
 }
+
+/** COMPANION > MAP OPENS ON, on both screens ([AreaMapChoice.mode]): a tap opens [pick], the screen's pick-list of
+ *  [MapOpensOn]. */
+fun mapOpensOnRow(pick: () -> Unit): SettingRow = SettingRow(
+    tk("MAP OPENS ON"), AreaMapChoice.mode.label, subtitle = "The MAP tab's first map in caves, buildings and towns",
+    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.MAP_OPENS_ON),
+) { pick() }
 
 /** APP > TIPS, on both screens ([com.pokedaisy.app.companion.FeatureTips]): now and then a card about a feature the
  *  player hasn't found yet. */

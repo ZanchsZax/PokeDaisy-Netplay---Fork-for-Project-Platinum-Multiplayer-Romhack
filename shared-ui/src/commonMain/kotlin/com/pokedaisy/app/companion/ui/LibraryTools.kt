@@ -325,6 +325,45 @@ internal object ToolIcons {
     private val OUTLINE = Color(0xFF303038)
     private val WHITE = Color(0xFFF8F8F8)
 
+    /** A PC fan game: a desktop screen with a hill on it. */
+    private val pcGame = TabIcons.TabIcon(
+        listOf(
+            "................................",
+            "................................",
+            "................................",
+            "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+            ".khhhhhhhhhhhhhhhhhhhhhhhhhhhhk.",
+            ".khkkkkkkkkkkkkkkkkkkkkkkkkkkhk.",
+            ".khkbbbbbbbbbbbbbbbbbbbbbbbbkhk.",
+            ".khkbllbbbbbbbbbbbbbbbbbbbbbkhk.",
+            ".khkbllbbbbbbbbbbbbbbbbbbbbbkhk.",
+            ".khkbbbbbbbbbbbbbbbbbbbbbbbbkhk.",
+            ".khkbbbbbbbbbggbbbbbbbbbbbbbkhk.",
+            ".khkbbbbbbbbggggbbbbbbbbbbbbkhk.",
+            ".khkbbbbbbbggggggbbbbbbbbbbbkhk.",
+            ".khkbbbbbbggggggggbbbbbbbbbbkhk.",
+            ".khkbbbbbggggggggggbbbbbbbbbkhk.",
+            ".khkbbbbggggggggggggbbbbbbbbkhk.",
+            ".khkggggggggggggggggggggggggkhk.",
+            ".khkggggggggggggggggggggggggkhk.",
+            ".khkggggggggggggggggggggggggkhk.",
+            ".khkkkkkkkkkkkkkkkkkkkkkkkkkkhk.",
+            ".khhhhhhhhhhhhhhhhhhhhhhhhhhhhk.",
+            ".khhhhhhhhhhhhhrrhhhhhhhhhhhhhk.",
+            ".kssssssssssssssssssssssssssssk.",
+            "..kkkkkkkkkkkkkkkkkkkkkkkkkkkk..",
+            "............kssssssk............",
+            "............kssssssk............",
+            "............kssssssk............",
+            ".........kkkkkkkkkkkkkk.........",
+            "........khhhhhhhhhhhhhhk........",
+            "........kssssssssssssssk........",
+            ".........kkkkkkkkkkkkkk.........",
+            "................................",
+        ),
+        mapOf('k' to OUTLINE, 'h' to Color(0xFFD8E0EC), 's' to Color(0xFFA4AEC0), 'b' to Color(0xFF6A9BF4), 'l' to WHITE, 'g' to Color(0xFF5ED49A), 'r' to Color(0xFFE05A5A)),
+    )
+
     /** PATCH A ROM: a grey cartridge with a green plus on its label. */
     private val patch = TabIcons.TabIcon(
         listOf(
@@ -606,6 +645,7 @@ internal object ToolIcons {
         "PALPARK" -> palPark
         "COLLECTION" -> collection
         "TRANSFER" -> transfer
+        "PC" -> pcGame
         else -> null
     }
 

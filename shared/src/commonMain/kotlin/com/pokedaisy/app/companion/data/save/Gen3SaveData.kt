@@ -704,6 +704,11 @@ class Gen3SaveEditor(val file: Gen3SaveFile) : MonSaveEditor, TrainerBagEditor {
     override val money: Long get() = data.money
     override val maxMoney: Long get() = Gen3SaveData.MAX_MONEY
     override val playTime: String get() = data.playTime
+    // The game's own badge flags, where the layout's are known (Gen3WebSheet.badgeFlag, as the cloud page reads them).
+    override val badges: Pair<Int, Int>? get() = Gen3WebSheet.badgeFlag(file.format)?.let { first ->
+        val d = data
+        (0 until 8).count { d.flag(first + it) } to 8
+    }
     override val pockets: List<SavePocket> get() {
         val d = data
         return POCKETS.map { (kind, p) -> SavePocket(kind, f.pocket(p).slots, d.pocket(p)) }

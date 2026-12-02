@@ -678,6 +678,10 @@ int nextSeq = 1;
 PkNdsItem5Effect item5Effect = {};
 Pending pending = {};
 int lastDone = 0, lastFailed = 0;
+// The hack's own ITCM bytes to put back (pk_nds_call_keep_itcm) and whether to check them on the next free frame.
+static std::vector<u8> keepBytes;
+static u32 keepAddr = 0;
+static bool keepCheck = false;
 uint32_t lastResults[PK_NDS_MAX_RESULTS];
 
 // The language ports' functions (pk_nds_ports_gen.h): HeartGold's and Black's tables with each port's addresses. Black 2's
@@ -1458,17 +1462,56 @@ static void unhookPending(const PkNdsCallMemory& mem, const PkNdsFieldGame* game
     }
     pending.state = -1;
     lastFailed = pending.seq;
+    keepCheck = true;
+}
+
+// A hack's own code in the ITCM our hook borrows (Boundless Black 2's runs up to 0x01FFFDA0, where retail Black 2's
+// ends at 0x01FF9400): its bytes from the cart, put back whenever no job of ours is in there. Left written over, its
+// battle bag and party screens jumped into our job's arguments (headless, after one PC and one FLY: a data abort).
+
+void pk_nds_call_keep_itcm(uint32_t addr, const uint8_t* bytes, uint32_t len)
+{
+    if (!bytes || !len || addr < 0x01FF8000u || addr + len > 0x02000000u) {
+        keepBytes.clear();
+        keepCheck = false;
+        return;
+    }
+    keepBytes.assign(bytes, bytes + len);
+    keepAddr = addr;
+    keepCheck = true;   // a resume state may hold an older build's leftovers
+}
+
+static void restoreKept(const PkNdsCallMemory& mem, const PkNdsFieldGame* game)
+{
+    keepCheck = false;
+    if (keepBytes.empty()) return;
+    // Never under a hook the game can still call (a state loaded with one armed: pk_nds_call_disarm_loaded's case).
+    if (const Gen5Fns* g5 = gen5FnsFor(game)) {
+        u32 gs = rd32(mem, g5->gameSystemPtr);
+        if (inMain(gs) && rd32(mem, gs + (u32) g5->offEventCheck) == PK_NDS_HOOK_ADDR) {
+            keepCheck = true;
+            return;
+        }
+    }
+    std::vector<u8> have(keepBytes.size());
+    itcmRead(mem, keepAddr, have.data(), (u32) have.size());
+    // Only when it differs: rewriting the ITCM drops the JIT's blocks.
+    if (have != keepBytes) itcmWrite(mem, keepAddr, keepBytes.data(), (u32) keepBytes.size());
 }
 
 void pk_nds_call_frame(const PkNdsCallMemory& mem, const PkNdsFieldGame* game)
 {
-    if (!pending.seq || pending.state != 0) return;
+    if (!pending.seq || pending.state != 0) {
+        if (keepCheck) restoreKept(mem, game);
+        return;
+    }
     u32 done;
     itcmRead(mem, PK_NDS_JOB + offsetof(PkNdsJob, done), &done, 4);
     if (done == (u32) pending.seq) {
         pending.state = 1;
         lastDone = pending.seq;
         itcmRead(mem, PK_NDS_JOB + offsetof(PkNdsJob, res), lastResults, sizeof(lastResults));
+        keepCheck = true;
         return;
     }
     if (++pending.frames < 8) return;
@@ -1482,6 +1525,7 @@ void pk_nds_call_cancel(const PkNdsCallMemory& mem, const PkNdsFieldGame* game)
     // already entered the hook prologue before restoring the callback.
     if (pending.state == 0) unhookPending(mem, game);
     pending = {};
+    keepCheck = true;
 }
 
 bool pk_nds_call_disarm_loaded(const PkNdsCallMemory& mem, const PkNdsFieldGame* game)
@@ -1559,6 +1603,7 @@ void pk_nds_call_itcm_write(const PkNdsCallMemory& mem, uint32_t addr, const voi
 void pk_nds_call_reset(void)
 {
     pending = {};
+    keepCheck = true;   // a state just loaded may hold our hook's bytes in a hack's code (pk_nds_call_keep_itcm)
 }
 
 void pk_nds_call_item5_effect(const PkNdsItem5Effect& effect)

@@ -34,6 +34,8 @@ enum class QuickAction(val label: String) {
     TOUCH_SCREEN(tk("TOUCH SCREEN")),
     /** One screen: opens the companion (its window or side panel). */
     COMPANION(tk("COMPANION")),
+    /** The game's own soft reset (the SOFT RESET hotkey's A + B + START + SELECT), asked first: a GBA or Game Boy game. */
+    SOFT_RESET(tk("SOFT RESET")),
 }
 
 /** How the QUICK MENU lays its tiles out (SETTINGS > QUICK MENU > STYLE, [com.pokedaisy.app.Prefs.quickMenuStyle]): a tap

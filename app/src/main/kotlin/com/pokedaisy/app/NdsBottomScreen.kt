@@ -245,6 +245,12 @@ class NdsBottomHost(
         onSwitch(on)
     }
 
+    /** The same switch made by the app for a moment (a battle's bag / party up on the touch screen): the player's pick
+     * ([onSwitch], Prefs.dsBottomCompanion) is left as it is. */
+    fun showForNow(on: Boolean) {
+        if (on != showingCompanion) apply(on)
+    }
+
     private fun apply(on: Boolean) {
         showingCompanion = on
         label = on
@@ -343,4 +349,28 @@ fun DsTouchPane(showCompanion: Boolean, onSwitch: (Boolean) -> Unit, switchShown
         sideways = sideways,
         onReleaseTouch = { MgbaCore.pkNdsTouch(false, 0, 0) },
     )
+}
+
+/**
+ * Two screens, a DS / 3DS game: while a battle's bag or party (the game's own screen, on its touch screen) is up, the
+ * second display shows the touch screen instead of the companion, and the companion again once it closes (a Retroid
+ * Duo report: Platinum / Black's party showed a BACK that did nothing, the game's screen hidden under it). It acts only
+ * when that changes, so a switch the player makes while it's up stays, and it gives the companion back only if it took
+ * it away.
+ */
+class DsBottomBattle {
+    private var up = false
+    private var tookIt = false
+
+    /** [screenUp]: the game's bag / party is up now; [showingCompanion]: what the display shows. The companion's
+     * new visibility for [NdsBottomHost.showForNow], or null to leave it. */
+    fun next(screenUp: Boolean, showingCompanion: Boolean): Boolean? {
+        if (screenUp == up) return null
+        up = screenUp
+        return when {
+            screenUp && showingCompanion -> { tookIt = true; false }
+            !screenUp && tookIt -> { tookIt = false; true.takeIf { !showingCompanion } }
+            else -> null
+        }
+    }
 }

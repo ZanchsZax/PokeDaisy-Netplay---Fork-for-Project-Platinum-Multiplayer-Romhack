@@ -68,19 +68,19 @@ change to any of the places listed under "Where it's decided" updates its rows h
 | White (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | — | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | ✅ ⁵⁴ | — | — | — ³⁶ | — |
 | White (DS) | France | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
 | White (DS) | Germany, Spain, Italy, Japan, Korea ³¹ | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
-| Black 2 (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | — | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | ✅ ⁵⁴ | — | — | — ³⁶ | — |
-| Black 2 (DS) | France, Germany, Spain, Italy, Korea; Japan rev 1 ³¹ | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
-| White 2 (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | — | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | ✅ ⁵⁴ | — | — | — ³⁶ | — |
-| White 2 (DS) | France, Germany, Spain, Italy, Korea; Japan rev 1 ³¹ | ✅ ¹⁴ | ✅ ²⁷ | — | — | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
+| Black 2 (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | ✅ ⁷⁵ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | ✅ ⁵⁴ | — | — | — ³⁶ | — |
+| Black 2 (DS) | France, Germany, Spain, Italy, Korea; Japan rev 1 ³¹ | ✅ ¹⁴ | ✅ ²⁷ | — | ✅ ⁷⁵ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
+| White 2 (DS) | USA/Europe | ✅ ¹⁴ | ✅ ²⁷ | — | ✅ ⁷⁵ | ✅ ⁶¹ | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | ✅ ⁵⁴ | — | — | — ³⁶ | — |
+| White 2 (DS) | France, Germany, Spain, Italy, Korea; Japan rev 1 ³¹ | ✅ ¹⁴ | ✅ ²⁷ | — | ✅ ⁷⁵ | — | ✅ ¹⁴ | — | ✅ ¹⁴ | ◐ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁴ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
 | Mystery Dungeon: Explorers of Sky (DS) | USA | — | n/a | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Mystery Dungeon: Explorers of Time / Darkness (DS) | USA, Europe | — | n/a | n/a | n/a | n/a | n/a | n/a | — | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a | n/a |
 | Origin HeartGold (DS) | 4.0.3 English 1.0.0 | ✅ ¹⁴ | ✅ ²⁹ | — | — | — | ✅ ²⁹ | — | ✅ ²⁹ | ✅ ¹⁴ | ✅ ²⁹ | ✅ ²⁹ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
 | Heartfelt Gold (DS) | 1.0.15 (+ Zoomed In) | ✅ ³⁷ | ✅ ³⁷ | — | — | — | ✅ ³⁷ | — | ✅ ³⁷ | — | ✅ ³⁷ | ✅ ³⁷ | — | n/a | — | — | — | — ³⁶ | — |
 | Sacred Gold (DS), Storm Silver (DS) | 1.05 (Sacred Gold's Classic too) | ✅ ⁴³ | ◐ ⁴³ | — | — | — | ◐ ⁴³ | — | ✅ ⁴³ | ◐ ⁴³ | ◐ ⁴³ | ◐ ⁴³ | — | n/a | — | — | — | — ³⁶ | — |
 | Renegade Platinum (DS) | 1.3.0 (+ Classic, shiny rate, Speed Up), 1.2.0 | ✅ ³² | ✅ ³² | — | — | — | ✅ ³² | — | ✅ ³² | ◐ ³² | ◐ ³² | ✅ ³² | — | n/a | — | — | — | — ³⁶ | — |
-| Blaze Black 2 Redux (DS) | 1.4.1, + Classic / EVless / Classic EVless | ✅ ³⁵ | ✅ ³⁵ | — | — | — | ✅ ³⁵ | — | ✅ ³⁵ | ◐ ¹⁴ | ✅ ³⁵ | ✅ ³⁵ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
-| Volt White 2 Redux (DS) | 1.4.1, + Classic / EVless / Classic EVless | ✅ ³⁵ | ✅ ³⁵ | — | — | — | ✅ ³⁵ | — | ✅ ³⁵ | ◐ ¹⁴ | ✅ ³⁵ | ✅ ³⁵ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
-| Boundless Black 2 (DS) | 1.0 | ✅ ⁷¹ | ◐ ⁷¹ | — | — | — | ✅ ⁷¹ | — | ✅ ⁷¹ | — | ✅ ⁷¹ | ✅ ⁷¹ | — | n/a | — | — | — | — | — |
+| Blaze Black 2 Redux (DS) | 1.4.1, + Classic / EVless / Classic EVless | ✅ ³⁵ | ✅ ³⁵ | — | ✅ ⁷⁵ | — | ✅ ³⁵ | — | ✅ ³⁵ | ◐ ¹⁴ | ✅ ³⁵ | ✅ ³⁵ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
+| Volt White 2 Redux (DS) | 1.4.1, + Classic / EVless / Classic EVless | ✅ ³⁵ | ✅ ³⁵ | — | ✅ ⁷⁵ | — | ✅ ³⁵ | — | ✅ ³⁵ | ◐ ¹⁴ | ✅ ³⁵ | ✅ ³⁵ | ✅ ¹⁶ | n/a | — | — | — | — ³⁶ | — |
+| Boundless Black 2 (DS) | 1.0, 1.0.8 | ✅ ⁷¹ | ✅ ⁷¹ | — | ✅ ⁷⁵ | — | ✅ ⁷¹ | — | ✅ ⁷¹ | — | ✅ ⁷¹ | ✅ ⁷¹ | — | n/a | — | — | — | — | — |
 | X / Y (3DS, Android only) | USA | — | ✅ ⁷² | n/a | n/a | — | — | — | ✅ ⁷² | n/a | — | — | n/a | n/a | — | — | n/a | — | — |
 | Omega Ruby / Alpha Sapphire (3DS, Android only) | USA rev 2 | — | ✅ ⁷² | n/a | n/a | — | — | — | ✅ ⁷² | n/a | — | — | n/a | n/a | — | — | n/a | — | — |
 | Sun / Moon (3DS, Android only) | USA | — | ✅ ⁷² | n/a | n/a | — | — | — | ✅ ⁷² | n/a | — | — | n/a | n/a | — | — | n/a | — | — |
@@ -375,7 +375,17 @@ change to any of the places listed under "Where it's decided" updates its rows h
     trainers' never match) on the frames between its creation and the battle (nothing once gMain.inBattle is set), once
     its record reads the same two frames running (a frame can end mid-CreateMon: on the RP6 every new foe did): a
     personality shiny for the player's ID keeping the nature, the low byte (gender, ability bit), UNOWN's letter and
-    WURMPLE's branch, the substructs reordered and encrypted again (`Gen3BoxMon.withPersonality`). By the Poller's retail
+    WURMPLE's branch, the substructs reordered and encrypted again (`Gen3BoxMon.withPersonality`). Starters and gifts
+    (`ShinyOdds.GiftWatch`, retail carts only: `targetFor(gifts = retailRom)`): ScriptGiveMon puts them straight into
+    gPlayerParty, so the party is watched too and a new record rolled the same way - one whose personality + OT ID was
+    never seen this session (party, foes, the daycare's two at SaveBlock1 0x2F80 / 0x3030 / 0x2F9C on the Western carts,
+    the PC re-read every 5 s), the player's OT, no EVs, met at its level (an egg at 0), out of a battle, alone, and either
+    turned up with the field up (gMain.callback2 = the learned field's) or after the party was seen empty on the field
+    (Emerald's starter screen); a state load or turning it on looks at everything again. Checked by
+    `scripts/verify_shiny_gifts.py` (headless `givemon`, then a battle led by the gift, with and without the rewrite): English
+    FireRed rev 0 / 1, LeafGreen rev 1, Ruby rev 1 and Emerald, and with `--languages` all 37 other carts (2026-11-30: every
+    Japanese / German / French / Italian / Spanish FireRed, LeafGreen, Ruby, Sapphire and Emerald, all passed).
+    By the Poller's retail
     hash only (`knownShinyTarget`; English FireRed / Emerald the Poller's own, the other 45 retail versions
     `ShinyOdds.RETAIL_SHA1S`): hacks on retail's RAM keep other box formats (CFRU's plaintext). Every retail version was
     checked by `scripts/verify_shiny.py` (headless: a scripted wild battle with and without the rewrite, the foe found
@@ -432,6 +442,9 @@ change to any of the places listed under "Where it's decided" updates its rows h
     player's objects, the bag, the field lock and gPartyMenu sit 4 bytes later, the battle globals don't. v1.0's save loads in
     it; the same checks headless (the handlers, the switch, a move's PP 19 -> 18, BAG, the PC through `FIELD_ITEMS_MONOMYTH_V1_2`,
     verify_wide.py map 440/440, battle 1079/1079 exact). Its tables are v1.0's but LIFTOFF's power (150, `moveDataMonomythV1_2`).
+    GUIDE > HERE on v1.2 also lists each area's item balls, hidden items and gifts, ticked by their flags, and WHERE IS is
+    built from them (`GuideId.MONOMYTH_V1_2`, from the ROM by `scripts/gen_guide_areas_monomyth.py`: docs/DEVELOPMENT.md);
+    v1.0 and v1.1 keep HERE's wild Pokémon only. The 3DS build lists them too.
 
 23. Retail FireRed / Emerald run through Universal Pokémon Randomizer ZX 4.6.1 (`RandomizedRetail.kt`, docs/DEVELOPMENT.md's
     "Randomized ROMs"): retail's code and RAM, so retail's row. EXPAND and the field reads look it up by retail's CRC
@@ -716,6 +729,10 @@ change to any of the places listed under "Where it's decided" updates its rows h
     area is the indoor maps joined by warps with the same town map name or tileset, floors named by map id (Mt. Moon 1F, B1F,
     B2F ... Silph Co. 1F-11F). Celadon Mart keeps the region map (a shop). French / Italian / Spanish Yellow likely read the
     same way but weren't tried (no cart here). `Gen1AreaMapTest`.
+    Towns and routes too on both (2026-11-28): the current map stitched with the maps its header connects (pret's
+    `connection` macro: the neighbour's scroll byte is -2 x the offset), each neighbour cut to a band of 5 blocks and dimmed,
+    one floor whose `originX` / `originY` place the player; `Area.outdoor` keeps the region map first (`opensOn` false) under
+    MAP OPENS ON's AUTO.
 37. Heartfelt Gold (1.0.15, and its Zoomed In camera patch; 2026-11-16) is hg-engine over the US HeartGold, its header the
     retail cart's (`IPKE` rev 0), so the native side runs it as HeartGold: told apart by its header's ARM9 size and overlay
     count (`HeartfeltGold.matches`). Its RAM is the US cart's (sSaveDataPtr, sFieldSysPtr), each column checked headless on
@@ -1372,7 +1389,16 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     is erased by it, so a new game was played headless (`boundless_black2`, `boundless_black2_battle`): EXPAND's `widecheck`
     counts as retail Black 2's own do (about a fifth of the overlap within a texel on both), the field read and DS LAYOUT's
     touch rules are Black 2's, PC anywhere opened the game's PC, and in the first trainer battle a tap on FIGHT and on a
-    move (`NdsBattleTaps.GEN5`) played the turn. Battle buttons ◐: BAG, RUN and the POKéMON switch weren't tried. WILD
+    move (`NdsBattleTaps.GEN5`) played the turn. BAG, RUN and POKéMON (2026-11-30, the wild battle on Route 1): each tap
+    opened the game's own bag / ran ("Couldn't get away!" at Lv 6 against Lv 75) / opened its party screen, as on Black 2.
+    They first hung the battle: its own code fills the ITCM to 0x01FFFDA0 (retail Black 2's ends at 0x01FF9400), our PC /
+    FLY hook and its job were written over part of it (from 0x01FFC000) and left there, and the battle's bag and party
+    screens then jumped into the job's arguments (a data abort in the interpreter, the battle waiting on a screen that
+    never opened; retail Black 2 after the same FLY opened its party screen fine). The cart's own bytes (its ARM9 holds
+    the ITCM's image) now go to the core, which puts them back after every job and over a loaded state
+    (`pk_nds_call_keep_itcm`, `BoundlessBlack2.ITCM_KEEP_*`): the damaged state's battle opened both screens again, and
+    after PC anywhere and FLY with it on, the ITCM matched the cart byte for byte and the next wild battle's party opened.
+    The POKéMON switch is Black 2's (note 75). WILD
     ENCOUNTERS (2026-11-29): its 615 retail zones keep Black 2's encounter tables (135 of 135 the same) and it added 84;
     the rates come from its cart (`DsWildRates.resolver`). Walked headless on Route 1 (`boundless_black2_wild`'s game,
     after FLY's job flew it to Accumula Town): OFF 300 grass steps without a battle, the zone's rates zeroed in RAM and
@@ -1382,6 +1408,14 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     check passed there and it flew back to Aspertia City (`boundless_black2_johto`). Not tried, so off: the bag's USE,
     SHINY ODDS and the other game options. Its first save takes about a minute; saved and booted again headless,
     CONTINUE loads it. melonDS only: DSperate and BananaDS weren't tried with its 1 MB save.
+    v1.0.8 (2026-12-01, `BoundlessBlack2.V1_0_8`): the same header with its added code rebuilt (told apart by its
+    ARM9's CRC32), every table and buffer at its own place (`BoundlessBlack2.Build`). v1.0's save loaded in it with
+    CONTINUE and was played on headless (`boundless_black2_v108*`): the field read; EXPAND's `widecheck` counts the same
+    as v1.0's at the same spot; the rival's battle read and a tap on FIGHT and on a move played the turn; PC anywhere
+    opened the game's PC and the ITCM window held v1.0.8's own bytes after it; FLY flew to Accumula Town; WILD ENCOUNTERS
+    OFF walked 300 grass steps on Route 1 without a battle (the same walk on met one at the 13th step); an in-game save.
+    Not tried on v1.0.8: BAG, RUN and the POKéMON switch from the battle buttons (v1.0's checks run Black 2's code,
+    unchanged here), Johto's FLY.
 72. The 3DS games (Azahar, the `n3ds` module; Android only, not the Linux, Windows, iOS or 3DS homebrew builds;
     on for players in 1.7.0's beta, 2026-11-29; docs/3DS_GAMES_PLAN.md): Battle buttons = ONE SCREEN's corner buttons,
     which tap the game's own touch screen (`N3dsBattleTaps`: X / Y and the Legacy hacks, ORAS, Sun / Moon's column of
@@ -1402,3 +1436,13 @@ Hacks that are not in the table have no DEX, CARD or GUIDE yet. The MAP tab draw
     Heart and Soul Legends M8.1b shows the party, bag and place names. Generation 3 Evolved 1.0.0 and the German builds
     of Heart and Soul, Quetzal and SoulGold use their own in-game PC menus. The German Quetzal build shares Alpha 9 v1
     map support. See the compatibility table for the companion tabs.
+75. The POKéMON switch on Black 2 / White 2 (every language) and the hacks on them (Blaze Black 2 / Volt White 2 Redux,
+    Boundless Black 2), 2026-11-30: the companion's pick taps the game's own touch screen as HeartGold's does
+    (`NdsBattleTaps.GEN5`: POKéMON, the party screen's panel, the SHIFT it opens; their places are HeartGold's).
+    `gen5SwitchSlot` finds the panel: the battle's member list is the party screen's order, each member's +0x19 the
+    save's slot it came from (BATTLE_SETUP_PARAM's party). Headless on the player's Black 2 save (a wild WATCHOG on
+    Route 1): the third panel and SHIFT sent APPLE in, and the party screen then showed the battle's order
+    (`black2_switched`). The screen is reported up 11 frames after POKéMON, but a panel tapped at 65 / 66 frames was lost
+    or opened another Pokémon's page; from 72 on each took, so Gen 5 waits 75 frames (`Layout.partySettle`). Singles only
+    (a double's screen has two sides). White 2, the ports, the Redux builds and Boundless weren't switched headless: their
+    battle and party code is Black 2's (Boundless's new game has one Pokémon). Black / White: not yet.

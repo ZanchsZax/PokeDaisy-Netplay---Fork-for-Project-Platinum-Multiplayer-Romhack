@@ -60,10 +60,12 @@ internal fun HuntScreen(
     var picking by remember { mutableStateOf<HuntPick?>(null) }
     var confirm by remember { mutableStateOf<Triple<String, String, () -> Unit>?>(null) }
     val wildHere = rememberWildHere(snapshot)
-    // What a target can be: any shiny, the foes out now, this map's wild Pokémon (SPOILERS on HIDE: the ones seen).
+    // What a target can be: any shiny, the foes out now, this map's wild Pokémon (SPOILERS on HIDE: the ones seen), the
+    // party's (a starter or a gift reset for: it can't be met wild, a beta 1 report) and the one picked before.
     val hiding = com.pokedaisy.app.companion.Spoilers.hiding
-    val targets = remember(snapshot.battleOpponent, wildHere, hiding) {
-        (listOf(0) + snapshot.battleOpponent.map { it.species } + wildHere.orEmpty().filter { !hiding || it.seen }.map { it.species }).distinct()
+    val targets = remember(snapshot.battleOpponent, wildHere, hiding, snapshot.party, hunt?.target) {
+        (listOf(0) + snapshot.battleOpponent.map { it.species } + wildHere.orEmpty().filter { !hiding || it.seen }.map { it.species } +
+            snapshot.party.filter { !it.isEgg && it.species > 0 }.map { it.species } + listOfNotNull(hunt?.target?.takeIf { it != 0 })).distinct()
     }
     val gameOdds = ShinyHunts.gameOdds
     Box(modifier.fillMaxSize()) {
@@ -81,6 +83,8 @@ internal fun HuntScreen(
                 add(SettingRow(tk("METHOD"), methodLabel(hunt.method), subtitle = methodLine(hunt.method)) { picking = HuntPick.METHOD })
                 add(SettingRow(tk("ODDS"), oddsLabel(odds), subtitle = if (hunt.odds == 0) tk("The game's own") else null) { picking = HuntPick.ODDS })
                 add(SettingRow(tk("COUNT"), groupedNumber(hunt.count), subtitle = tk("Add or take away many at once")) { picking = HuntPick.COUNT })
+                add(SettingRow(tk("STEP"), "+${hunt.step}", subtitle = tk("What + and - count, for hordes or several at a time"),
+                    labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.HUNT_STEP)) { picking = HuntPick.STEP })
                 if (hunt.phases.isNotEmpty()) {
                     add(groupTitle(tr("PHASES ({0})", hunt.phases.size)))
                     hunt.phases.asReversed().forEach { p -> add(SettingRow(p.name, groupedNumber(p.count), labelIcon = icon(p.species)) {}) }
@@ -144,6 +148,10 @@ internal fun HuntScreen(
                 onPick = { picking = null; ShinyHunts.update(hunt.copy(odds = it)) }, onDismiss = { picking = null },
                 note = tk("A Shiny Charm, the Masuda method or a hack's own odds"),
             )
+            HuntPick.STEP -> if (hunt != null) OptionSelector(
+                tk("STEP"), HuntOdds.STEPS, hunt.step, { "+$it" }, m,
+                onPick = { picking = null; ShinyHunts.update(hunt.copy(step = it)) }, onDismiss = { picking = null },
+            )
             HuntPick.COUNT -> if (hunt != null) OptionSelector<Int?>(
                 tk("COUNT"), COUNT_STEPS, null, { n -> if (n == null) "" else if (n > 0) "+${groupedNumber(n)}" else "-${groupedNumber(-n)}" }, m,
                 onPick = { picking = null; if (it != null) ShinyHunts.add(it) }, onDismiss = { picking = null },
@@ -172,6 +180,7 @@ private sealed interface HuntPick {
     data object TARGET : HuntPick
     data object ODDS : HuntPick
     data object COUNT : HuntPick
+    data object STEP : HuntPick
     data class Earlier(val hunt: Hunt) : HuntPick
 }
 
@@ -227,9 +236,9 @@ private fun HuntDashboard(
                             }
                             Column(Modifier.width(m.rowHeight * 2.4f), verticalArrangement = Arrangement.spacedBy(u * 3)) {
                                 // Where the D-pad starts: +1 is what a counter is pressed for.
-                                OptionButton("+1", m, onClick = { ShinyHunts.add(1) }, emphasis = true, labelLift = 2,
+                                OptionButton("+${hunt.step}", m, onClick = { ShinyHunts.add(hunt.step) }, emphasis = true, labelLift = 2,
                                     modifier = Modifier.fillMaxWidth().height(buttonH).focusStart(true))
-                                OptionButton("-1", m, onClick = { ShinyHunts.add(-1) }, enabled = hunt.count > 0, labelLift = 2,
+                                OptionButton("-${hunt.step}", m, onClick = { ShinyHunts.add(-hunt.step) }, enabled = hunt.count > 0, labelLift = 2,
                                     modifier = Modifier.fillMaxWidth().height(m.rowHeight * 1.05f))
                             }
                         }

@@ -24,7 +24,38 @@ object GameSaves {
     fun readPicked(source: Source): ByteArray = source.buffer().use {
         val limit = MAX_BYTES + 1L
         it.request(limit)
-        it.buffer.readByteArray(minOf(it.buffer.size, limit))
+        unwrap(it.buffer.readByteArray(minOf(it.buffer.size, limit)))
+    }
+
+    /** The DS save chips' sizes (EEPROM, FLASH; Boundless Black 2's 1 MB), smallest first. */
+    private val DS_SIZES = listOf(512, 8192, 65536, 131072, 262144, 524288, 1048576)
+    private const val DESMUME_SNIP = "|<--Snip above here to create a raw sav by excluding this DeSmuME savedata footer:"
+    private const val DESMUME_END = "|-DESMUME SAVE-|"
+
+    /** Another emulator's or a cheat device's wrapping taken off a DS save, so it loads like a plain `.sav`:
+     *  DeSmuME's and DraStic's `.dsv` (the raw save, then a footer that starts with [DESMUME_SNIP] and ends with
+     *  [DESMUME_END]) and the Action Replay's `.duc` (a header starting "ARDS", then the raw save: whatever is left
+     *  after it is a DS chip's size). Anything else comes back as it was. */
+    fun unwrap(bytes: ByteArray): ByteArray {
+        if (bytes.size > DESMUME_END.length && bytes.copyOfRange(bytes.size - DESMUME_END.length, bytes.size)
+                .decodeToString() == DESMUME_END) {
+            val snip = indexOf(bytes, DESMUME_SNIP.encodeToByteArray())
+            if (snip > 0) return bytes.copyOfRange(0, snip)
+        }
+        if (bytes.size > 4 && bytes.copyOfRange(0, 4).decodeToString() == "ARDS") {
+            val size = DS_SIZES.lastOrNull { it < bytes.size && bytes.size - it <= 0x1000 }
+            if (size != null) return bytes.copyOfRange(bytes.size - size, bytes.size)
+        }
+        return bytes
+    }
+
+    private fun indexOf(bytes: ByteArray, needle: ByteArray): Int {
+        // The footer sits at the end: look from there back.
+        outer@ for (i in bytes.size - needle.size downTo 0) {
+            for (j in needle.indices) if (bytes[i + j] != needle[j]) continue@outer
+            return i
+        }
+        return -1
     }
 
     /** What a save of [size] bytes is, by the GBA's save chips. */

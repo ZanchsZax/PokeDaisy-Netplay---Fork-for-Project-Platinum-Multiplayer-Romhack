@@ -23,6 +23,9 @@ class GameShinyOdds(
     private val target = atomic<ShinyOdds.FoeTarget?>(null)
     private val selected = atomic(valid(prefs.shinyOdds))
     private var roller: ShinyOdds.FoeRoller? = null
+    // Whether the last tick ran: a roller off for a while (NORMAL odds, a menu) has to look at the party again, or a
+    // gift taken meanwhile would read as new once it's back on.
+    private var ticking = false
     private var revision by mutableIntStateOf(0)
     private fun valid(odds: Int) = odds.takeIf { it in choices } ?: ShinyOdds.NORMAL
     val odds: Int get() { revision; return selected.value }
@@ -48,11 +51,17 @@ class GameShinyOdds(
         if (updated) { revision++; changed() }
     }
 
+    /** A state was loaded (emu thread, between frames): what the roller knew of the party is stale. */
+    fun stateLoaded() {
+        roller?.reset()
+    }
+
     fun tick(): Int {
-        if (!active) return 0
+        if (!active) { ticking = false; return 0 }
+        if (!ticking) { ticking = true; roller?.reset() }
         return runCatching { roller?.tick(selected.value, core::read, core::write) ?: 0 }
             .onFailure { Logs.i("shiny odds failed: $it") }
-            .getOrDefault(0).also { n -> if (n > 0) Logs.i("shiny odds: foe made shiny (1 in ${selected.value})") }
+            .getOrDefault(0).also { n -> if (n > 0) Logs.i("shiny odds: $n made shiny (1 in ${selected.value})") }
     }
 
     fun close() {

@@ -24,6 +24,14 @@ private fun hgGym(world: Gen4World, title: String, where: String, key: String, b
 private fun hgLeague(world: Gen4World, title: String, key: String, flag: Int) =
     gen4Boss(world, title, "POKéMON LEAGUE", key, flag, doneIf = { p -> p.flag(HG_FLAG_GAME_CLEAR) || p.flag(flag) })
 
+/** The League's second teams (scripts/gen_gen4_rematch.py): its rooms start them while [HG_VAR_E4_REMATCH] is 8 or more.
+ *  Listed last, after RED: due from then until that trainer is beaten once (its own defeated flag); before, not offered. */
+private fun hgRematch(world: Gen4World, title: String, key: String): Boss {
+    val id = world.trainer("${key}_2")
+    return Boss(title, "POKéMON LEAGUE REMATCH", HG_TRAINER_FLAGS + id,
+        doneIf = { p -> p.variable(HG_VAR_E4_REMATCH) < 8 || p.flag(HG_TRAINER_FLAGS + id) }) { id }
+}
+
 private fun hgBosses(w: Gen4World) = listOf(
     hgGym(w, "LEADER FALKNER", "VIOLET CITY GYM", "FALKNER", 0),
     hgGym(w, "LEADER BUGSY", "AZALEA TOWN GYM", "BUGSY", 1),
@@ -47,6 +55,11 @@ private fun hgBosses(w: Gen4World) = listOf(
     hgGym(w, "LEADER BLAINE", "SEAFOAM ISLANDS", "BLAINE", 14),
     hgGym(w, "LEADER BLUE", "VIRIDIAN CITY GYM", "BLUE", 15),
     gen4Boss(w, "RED", "MT. SILVER", "RED", HG_TRAINER_FLAGS + w.trainer("RED")),
+    hgRematch(w, "ELITE FOUR WILL", "WILL"),
+    hgRematch(w, "ELITE FOUR KOGA", "KOGA"),
+    hgRematch(w, "ELITE FOUR BRUNO", "BRUNO"),
+    hgRematch(w, "ELITE FOUR KAREN", "KAREN"),
+    hgRematch(w, "CHAMPION LANCE", "LANCE"),
 )
 
 private const val HG_HM01 = 420

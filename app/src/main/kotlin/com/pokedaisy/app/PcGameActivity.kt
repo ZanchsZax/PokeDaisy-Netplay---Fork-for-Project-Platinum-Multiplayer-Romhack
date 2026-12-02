@@ -5,6 +5,7 @@ import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
 import android.opengl.GLSurfaceView
+import android.content.Intent
 import android.os.Bundle
 import android.os.SystemClock
 import android.util.Log
@@ -103,6 +104,9 @@ class PcGameActivity : ComponentActivity() {
     private var ini: File? = null
     /** The state to load after the first frame (GL thread), or null. */
     @Volatile private var pendingResume: File? = null
+    /** EXPAND's aspect for this run (PcGames.wideAspectFor), null = the game's own 4:3. Set once, as the game starts:
+     * the preload makes the game's screen this wide as it boots. */
+    private var wideAspect: Float? = null
 
     /** What the overlay says (loading, an error), null once the game shows. */
     private var notice by mutableStateOf<String?>(tr("LOADING..."))
@@ -113,6 +117,42 @@ class PcGameActivity : ComponentActivity() {
     /** The companion's battle buttons: picks sent to the game's own menus ([PcBattleInput]). */
     private val battleInput = PcBattleInput()
 
+    // ---- the HUD over the game (SETTINGS > HUD, as the other games') ----
+    private var hudOn by mutableStateOf(true)
+    private var hudStyle by mutableStateOf(com.pokedaisy.app.companion.FieldHudStyle())
+    private var touchStyle by mutableStateOf(com.pokedaisy.app.companion.TouchControlsStyle())
+    /** The player walks the map with nothing in the way ([PcCompanion.onField]): the HUD shows only then. */
+    private var onField by mutableStateOf(false)
+    /** The map's wild Pokémon, the HUD's WILD ([PcCompanion.hudWild]). */
+    private var hudWild by mutableStateOf<List<com.pokedaisy.app.companion.ui.HudWild>?>(null)
+    /** Where the game's picture is in the view (px; [PcCore.pcPicture]): the HUD keeps to it. */
+    private var picture by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+    /** The on-screen controls' buttons (px): the HUD's corners move off them. */
+    private var touchRects by mutableStateOf<List<androidx.compose.ui.geometry.Rect>>(emptyList())
+    /** A HUD panel (BAG, MAP, WILD, a summary) is open: BACK closes it first, the game's buttons wait. */
+    private var hudPanelOpen by mutableStateOf(false)
+    private val hudBack = CompanionBack()
+
+    // ---- ZOOM (R3) and the QUICK MENU (L3) ----
+    /** ZOOM's level (R3 steps it: off, then the next whole-number scales); shown on the field only ([applyZoom]). */
+    private var zoomLevel = 0
+    /** A button the QUICK MENU presses for a moment (FF: the game's speed-up). */
+    private var pulseMask = 0
+    private val quickMenu = com.pokedaisy.app.companion.ui.QuickMenuState().also { q ->
+        q.onRun = { action -> runQuick(action) }
+    }
+    private val quickActions = object : com.pokedaisy.app.companion.ui.QuickActions {
+        override fun offered(action: com.pokedaisy.app.companion.QuickAction) = when (action) {
+            com.pokedaisy.app.companion.QuickAction.FF, com.pokedaisy.app.companion.QuickAction.SAVE_STATE -> true
+            com.pokedaisy.app.companion.QuickAction.LOAD_STATE -> ini?.let { PcGames.quickState(this@PcGameActivity, it).isFile } == true
+            com.pokedaisy.app.companion.QuickAction.COMPANION -> !secondScreen
+            else -> false
+        }
+
+        override fun run(action: com.pokedaisy.app.companion.QuickAction) = runQuick(action)
+    }
+    private var quickShown by mutableStateOf<Set<com.pokedaisy.app.companion.QuickAction>>(emptySet())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -122,6 +162,8 @@ class PcGameActivity : ComponentActivity() {
         val root = FrameLayout(this)
         // The app's own touch controls over the game (TOUCH CONTROLS' style and layout), then the notice over both.
         root.addView(ComposeView(this).apply { setContent { AppTheme { Touch() } } })
+        // The HUD over both (its parts step off the touch controls' buttons); untouched spots fall through to them.
+        root.addView(CompanionColors.track(ComposeView(this)).apply { setContent { AppTheme { Hud() } } })
         // One screen: the companion's window over the game, and the tab that opens it.
         root.addView(CompanionColors.track(ComposeView(this)).also { windowView = it }.apply { setContent { AppTheme { Window() } } })
         root.addView(ComposeView(this).apply { setContent { AppTheme { Notice() } } })
@@ -130,9 +172,16 @@ class PcGameActivity : ComponentActivity() {
             notice = tr("NO GAME FOUND")
             return
         }
+        // The whole screen (the game runs immersive): displayMetrics leaves the navigation bar out, 1920 x 1025 on the
+        // Thor, which made the game wider than the screen and left bars round it.
+        val screen = android.util.DisplayMetrics().also { @Suppress("DEPRECATION") windowManager.defaultDisplay.getRealMetrics(it) }
+        wideAspect = if (screen.widthPixels > screen.heightPixels)
+            PcGames.wideAspectFor(Prefs(this).gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE, screen.widthPixels, screen.heightPixels)
+        else null
+        val wide = wideAspect
         thread(name = "pc-prepare") {
             val core = runCatching { PcGames.installCore(this) }.getOrNull()
-            val sys = runCatching { PcGames.installPreloads(this) }.getOrNull()
+            val sys = runCatching { PcGames.installPreloads(this, wide) }.getOrNull()
             val saves = PcGames.saveDir(this).apply { mkdirs() }
             val backedUp = PcGames.backupSaves(this)
             pendingResume = if (backedUp) resumeToLoad(ini) else null
@@ -215,17 +264,33 @@ class PcGameActivity : ComponentActivity() {
             .also { if (resumed) it.play() }
     }
 
-    /** The companion's data, about once a second while the game is in front. */
+    /** The companion's data, 4 times a second while the game is in front (the preload's rate: the HUD comes and goes
+     * with the field). The companion redraws only when something besides the frame count changed. */
     private fun startMailbox() {
         thread(name = "pc-mailbox", isDaemon = true) {
             while (!closing && !isDestroyed) {
                 if (resumed && started) {
                     val c = companion
                     PcCore.pcMailbox()?.let { bytes ->
-                        c?.snapshot(String(bytes, Charsets.UTF_8))?.let { view -> runOnUiThread { if (!isDestroyed) snapshot = view } }
+                        c?.snapshot(String(bytes, Charsets.UTF_8))?.let { view ->
+                            val field = c.onField
+                            val wild = c.hudWild
+                            runOnUiThread {
+                                if (isDestroyed) return@runOnUiThread
+                                if (view.copy(frameCounter = 0) != snapshot.copy(frameCounter = 0)) snapshot = view
+                                if (onField != field) { onField = field; applyZoom() }
+                                if (wild != hudWild) hudWild = wild
+                            }
+                        }
+                    }
+                    runOnUiThread { if (!isDestroyed) refreshPrefs() }
+                    val p = PcCore.pcPicture()
+                    if (p.size == 4 && p[2] > 0 && p[3] > 0) {
+                        val r = androidx.compose.ui.geometry.Rect(p[0].toFloat(), p[1].toFloat(), (p[0] + p[2]).toFloat(), (p[1] + p[3]).toFloat())
+                        runOnUiThread { if (r != picture) picture = r }
                     }
                 }
-                SystemClock.sleep(1000)
+                SystemClock.sleep(250)
             }
         }
     }
@@ -235,8 +300,15 @@ class PcGameActivity : ComponentActivity() {
         val state = PcGames.resumeState(this, ini)
         val sidecar = PcGames.sidecarFor(state)
         if (!state.isFile || !Prefs(this).autoResume) return null
-        val made = runCatching { JSONObject(sidecar.readText()).optString("saves") }.getOrNull()
+        val json = runCatching { JSONObject(sidecar.readText()) }.getOrNull()
+        val made = json?.optString("saves")
         val now = PcGames.savesFingerprint(this)
+        // A state holds the screen it was made on (EXPAND's width is the game's own, as it booted): another one
+        // doesn't load, and the game boots from its save. The state stays for when EXPAND is back as it was.
+        if (kotlin.math.abs((json?.optDouble("wide", 0.0) ?: 0.0) - (wideAspect ?: 0f)) > 0.001) {
+            Log.i(TAG, "resume state skipped: made with another EXPAND width")
+            return null
+        }
         if (made == now) return state
         // The saves changed since (played elsewhere, a save copied in): the state would bring older progress back.
         Log.w(TAG, "resume state set aside: the saves changed since it was made ($made -> $now)")
@@ -250,16 +322,20 @@ class PcGameActivity : ComponentActivity() {
         val game = ini ?: return
         if (!started || pendingResume != null) return // not running yet, or the resume hasn't even loaded
         val state = PcGames.resumeState(this, game)
-        val text = JSONObject().put("saves", PcGames.savesFingerprint(this)).put("game", game.path).toString()
+        val text = JSONObject().put("saves", PcGames.savesFingerprint(this)).put("game", game.path)
+            .put("wide", (wideAspect ?: 0f).toDouble()).toString()
         view.queueEvent { if (started) PcCore.pcSaveState(state.path, PcGames.sidecarFor(state).path, text) }
     }
 
-    private fun closeGame(saveState: Boolean = true) {
+    private fun closeGame(saveState: Boolean = true, thenRestart: Boolean = false) {
         if (closing) return
         closing = true
         PcCore.pcInput(0)
+        // The game again from its save once this one's core has stopped (one core at a time): RESTART GAME.
+        val again = { if (thenRestart) startActivity(Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NO_ANIMATION)) }
         val view = gl
         if (view == null || !started) {
+            again()
             finish()
             return
         }
@@ -267,9 +343,111 @@ class PcGameActivity : ComponentActivity() {
         view.queueEvent {
             PcCore.pcStop()
             started = false
-            runOnUiThread { finish() }
+            runOnUiThread {
+                again()
+                finish()
+            }
         }
     }
+
+    /** RESTART GAME: the game booted again from its save, the resume state dropped (it would bring the old run back). */
+    private fun restartGame() {
+        ini?.let { game ->
+            val state = PcGames.resumeState(this, game)
+            state.delete()
+            PcGames.sidecarFor(state).delete()
+        }
+        closeGame(saveState = false, thenRestart = true)
+    }
+
+    /**
+     * The companion's SETTINGS in a PC game: the app's own settings (Prefs, as the GBA games' companion keeps them),
+     * only the rows that do something here ([PC_SETTINGS]); HUD and TOUCH CONTROLS show at once ([refreshPrefs]), ASPECT
+     * (EXPAND) from the game's next start. No game buttons or hotkeys to rebind: the pad goes to the game as a PC
+     * keyboard ([pcGameMask]).
+     */
+    private val pcSettings: com.pokedaisy.app.companion.CompanionSettings by lazy {
+        val stored = com.pokedaisy.app.companion.PrefsCompanionSettings(Prefs(this))
+        object : com.pokedaisy.app.companion.CompanionSettings, com.pokedaisy.app.companion.StoredCompanionSettings by stored {
+            override val shownRows get() = PC_SETTINGS
+            override val gameName get() = ini?.let { PcGames.displayTitle(PcGames.titleOf(it) ?: it.parentFile?.name.orEmpty()) }.orEmpty()
+            override val romFileName get() = ini?.parentFile?.name.orEmpty()
+            override val wideSupported get() = true
+            override fun gbaControlBindings(): Map<GbaControls.Btn, List<String>> = emptyMap()
+            override fun setGbaControlBinding(btn: GbaControls.Btn, keyName: String) {}
+            override fun hotkeyBindings(): Map<Hotkeys.Action, List<String>> = emptyMap()
+            override fun setHotkeyBinding(
+                action: Hotkeys.Action, keyNames: List<String>?,
+                takeFrom: List<Hotkeys.Action>,
+            ) {}
+            override fun restartGame() = runOnUiThread { this@PcGameActivity.restartGame() }
+            override fun closeGame() = runOnUiThread { this@PcGameActivity.closeGame() }
+        }
+    }
+
+    /** HUD and TOUCH CONTROLS as Prefs has them now: SETTINGS changes them while the game runs. */
+    private fun refreshPrefs() {
+        val p = Prefs(this)
+        if (hudOn != p.fieldHud) hudOn = p.fieldHud
+        p.fieldHudStyle.let { if (it != hudStyle) hudStyle = it }
+        p.touchControlsStyle.let { if (it != touchStyle) touchStyle = it }
+        quickMenu.ring = p.quickMenuStyle == com.pokedaisy.app.companion.QuickMenuStyle.RING
+        quickMenu.labels = p.quickMenuLabels
+        p.quickMenuActions.let { if (it != quickShown) quickShown = it }
+        applyZoom()
+    }
+
+    /** ZOOM on the field only: menus, messages and battles get the whole picture back (as EXPAND's camera does). */
+    private fun applyZoom() {
+        if (started) PcCore.pcSetZoom(if (onField && !windowOpen && !hudPanelOpen && !quickMenu.open) zoomLevel else 0)
+    }
+
+    private fun stepZoom() {
+        zoomLevel = (zoomLevel + 1) % 3
+        applyZoom()
+    }
+
+    /** The QUICK MENU's tiles in a PC game. */
+    private fun runQuick(action: com.pokedaisy.app.companion.QuickAction) {
+        val game = ini ?: return
+        val view = gl ?: return
+        when (action) {
+            com.pokedaisy.app.companion.QuickAction.COMPANION -> openWindow()
+            // The game's own speed-up, as SELECT: pressed for a few frames.
+            com.pokedaisy.app.companion.QuickAction.FF -> {
+                pulseMask = 1 shl PcCore.SELECT
+                sendInput()
+                window.decorView.postDelayed({ pulseMask = 0; sendInput() }, 150)
+            }
+            com.pokedaisy.app.companion.QuickAction.SAVE_STATE -> {
+                if (!started) return
+                val state = PcGames.quickState(this, game)
+                val text = JSONObject().put("saves", PcGames.savesFingerprint(this)).put("game", game.path)
+                    .put("wide", (wideAspect ?: 0f).toDouble()).toString()
+                view.queueEvent {
+                    val ok = started && PcCore.pcSaveState(state.path, PcGames.sidecarFor(state).path, text)
+                    runOnUiThread { quickNotice(if (ok) tr("STATE SAVED") else tr("THE STATE WASN'T SAVED")) }
+                }
+            }
+            com.pokedaisy.app.companion.QuickAction.LOAD_STATE -> {
+                if (!started) return
+                val state = PcGames.quickState(this, game)
+                val made = runCatching { JSONObject(PcGames.sidecarFor(state).readText()).optDouble("wide", 0.0) }.getOrDefault(0.0)
+                // A state holds the screen it was made on: one made with EXPAND set another way doesn't fit this run.
+                if (kotlin.math.abs(made - (wideAspect ?: 0f)) > 0.001) {
+                    quickNotice(tr("This state was saved with EXPAND set another way"))
+                    return
+                }
+                view.queueEvent {
+                    val ok = started && PcCore.pcLoadState(state.path)
+                    runOnUiThread { quickNotice(if (ok) tr("STATE LOADED") else tr("THE STATE WASN'T LOADED")) }
+                }
+            }
+            else -> {}
+        }
+    }
+
+    private fun quickNotice(text: String) = android.widget.Toast.makeText(this, text, android.widget.Toast.LENGTH_SHORT).show()
 
     override fun onResume() {
         super.onResume()
@@ -278,6 +456,7 @@ class PcGameActivity : ComponentActivity() {
         activeGame = GameKind.ESSENTIALS
         OptionColors.inGame = true
         OwnItemNames.lookup = itemNames
+        refreshPrefs()
         goImmersive()
         gl?.onResume()
         audio?.play()
@@ -323,7 +502,7 @@ class PcGameActivity : ComponentActivity() {
         if (presentation != null) return
         val display = (if (Prefs(this).singleScreen) null else Screens.second(this)) ?: return
         presentation = DualScreenPresentation(this, display) { ctx: Context ->
-            ComposeView(ctx).apply { setContent { AppTheme { CompanionScreen(snapshot = snapshot, back = companionBack, battleInput = battleInput) } } }
+            ComposeView(ctx).apply { setContent { AppTheme { CompanionScreen(snapshot = snapshot, settings = pcSettings, back = companionBack, battleInput = battleInput) } } }
         }.also { runCatching { it.show() } }
         secondScreen = true
         closeWindow()
@@ -370,6 +549,11 @@ class PcGameActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (hudPanelOpen && !windowOpen && (event.keyCode == KeyEvent.KEYCODE_BACK || bitFor(event.keyCode) == PcCore.B)) {
+            // A HUD panel over the game: BACK (or B) closes it, nothing else.
+            if (event.action == KeyEvent.ACTION_UP) hudBack.back()
+            return true
+        }
         if (event.keyCode == KeyEvent.KEYCODE_BACK) {
             if (secondScreen || !started) {
                 // The companion on the other screen: BACK is its back, and twice closes the game.
@@ -403,8 +587,27 @@ class PcGameActivity : ComponentActivity() {
             if (event.action == KeyEvent.ACTION_DOWN) menuKeyFor(event.keyCode)?.let { menuKey(it, event.repeatCount > 0) }
             return bitFor(event.keyCode) >= 0 || super.dispatchKeyEvent(event)
         }
+        // L3 opens and closes the QUICK MENU, R3 steps ZOOM: the app's, not the game's (none of these games used them).
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBL || event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) {
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && !hudPanelOpen) {
+                if (event.keyCode == KeyEvent.KEYCODE_BUTTON_THUMBR) stepZoom()
+                else {
+                    if (!quickMenu.open) { keyMask = 0; stickMask = 0; sendInput() }
+                    quickMenu.trigger(true)
+                    applyZoom()
+                }
+            }
+            return true
+        }
+        if (quickMenu.open) {
+            if (event.action == KeyEvent.ACTION_DOWN) menuKeyFor(event.keyCode)?.let { quickMenu.key(it) }
+            if (!quickMenu.open) applyZoom()
+            return bitFor(event.keyCode) >= 0 || super.dispatchKeyEvent(event)
+        }
         val bit = bitFor(event.keyCode)
         if (bit < 0) return super.dispatchKeyEvent(event)
+        // A HUD panel is up: the D-pad and A move in it (Compose focus), the game waits.
+        if (hudPanelOpen) return super.dispatchKeyEvent(event)
         when (event.action) {
             KeyEvent.ACTION_DOWN -> keyMask = keyMask or (1 shl bit)
             KeyEvent.ACTION_UP -> keyMask = keyMask and (1 shl bit).inv()
@@ -417,6 +620,13 @@ class PcGameActivity : ComponentActivity() {
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         if (event.source and InputDevice.SOURCE_JOYSTICK != InputDevice.SOURCE_JOYSTICK || event.action != MotionEvent.ACTION_MOVE) {
             return super.dispatchGenericMotionEvent(event)
+        }
+        if (quickMenu.open) {
+            // The ring follows the left stick (pushed out past the dead zone).
+            val sx = event.getAxisValue(MotionEvent.AXIS_X)
+            val sy = event.getAxisValue(MotionEvent.AXIS_Y)
+            if (sx * sx + sy * sy > 0.36f) quickMenu.aim(sx, sy)
+            return true
         }
         val x = event.getAxisValue(MotionEvent.AXIS_X).takeIf { kotlin.math.abs(it) > 0.5f } ?: event.getAxisValue(MotionEvent.AXIS_HAT_X)
         val y = event.getAxisValue(MotionEvent.AXIS_Y).takeIf { kotlin.math.abs(it) > 0.5f } ?: event.getAxisValue(MotionEvent.AXIS_HAT_Y)
@@ -465,7 +675,7 @@ class PcGameActivity : ComponentActivity() {
         }
     }
 
-    private fun sendInput() = PcCore.pcInput(keyMask or stickMask or touchMask)
+    private fun sendInput() = PcCore.pcInput(pcGameMask(keyMask or stickMask or touchMask or pulseMask))
 
     /** The on-screen controls' GBA / DS buttons ([com.pokedaisy.app.companion.data.CoreKey]) as the core's RetroPad bits. */
     private fun touchBits(gba: Int): Int {
@@ -489,30 +699,92 @@ class PcGameActivity : ComponentActivity() {
      */
     @Composable
     private fun Touch() {
-        val style = androidx.compose.runtime.remember { Prefs(this).touchControlsStyle }
+        val style = touchStyle
         val shown = when (style.show) {
             com.pokedaisy.app.companion.TouchShow.ALWAYS -> true
             com.pokedaisy.app.companion.TouchShow.NEVER -> false
             com.pokedaisy.app.companion.TouchShow.AUTO -> !physicalPadUsed && !Controllers.anyConnected()
         }
+        androidx.compose.runtime.SideEffect { shownTouch = shown && notice == null }
         if (!shown || notice != null) return
         TouchControls(
             style = style,
             portrait = false,
             input = androidx.compose.runtime.remember {
                 TouchInput(onKeys = { gba, turbo ->
-                    touchMask = touchBits(gba or turbo)
+                    val bits = touchBits(gba or turbo)
+                    if (hudPanelOpen) {
+                        // A HUD panel is up: B closes it, as BACK does; the game waits.
+                        if (bits and (1 shl PcCore.B) != 0 && touchMask and (1 shl PcCore.B) == 0) runOnUiThread { hudBack.back() }
+                        touchMask = bits
+                        return@TouchInput
+                    }
+                    touchMask = bits
                     sendInput()
                 })
             },
             modifier = Modifier.fillMaxSize(),
-            gameAspect = 4f / 3f,
+            onPlaced = { placed ->
+                touchRects = placed.items.map { androidx.compose.ui.geometry.Rect(it.left, it.top, it.right, it.bottom) }
+            },
+            gameAspect = wideAspect ?: (4f / 3f),
             ds = true,
             unavailable = PC_UNAVAILABLE,
         )
     }
 
+    /** SETTINGS' rows in a PC game ([pcSettings]): those that do something here. */
+    private val PC_SETTINGS = setOf(
+            com.pokedaisy.app.companion.SharedSetting.THEME, com.pokedaisy.app.companion.SharedSetting.DARK_MODE,
+            com.pokedaisy.app.companion.SharedSetting.TAB_BAR, com.pokedaisy.app.companion.SharedSetting.HUD,
+            com.pokedaisy.app.companion.SharedSetting.TOUCH_CONTROLS, com.pokedaisy.app.companion.SharedSetting.ASPECT,
+            com.pokedaisy.app.companion.SharedSetting.BATTLE_HINTS, com.pokedaisy.app.companion.SharedSetting.BATTLE_STYLE,
+            com.pokedaisy.app.companion.SharedSetting.RESUME_GAMES, com.pokedaisy.app.companion.SharedSetting.CLICK_SOUND,
+            com.pokedaisy.app.companion.SharedSetting.LANGUAGE, com.pokedaisy.app.companion.SharedSetting.HELP,
+        )
+
     private val PC_UNAVAILABLE = com.pokedaisy.app.companion.TouchButton.entries.filter { it.extra }.toSet()
+
+    /**
+     * The HUD over the game, as the GBA and DS games have it (SETTINGS > HUD: its LAYOUT, LOOK, SIZE and parts): the
+     * party (a tap opens its summary), the Town Map round the player (a tap opens the MAP), the balls and the bag, WILD
+     * from the map's own encounters. Only while the player walks the map ([onField]); not in a battle, a menu, a
+     * message or the companion's window. One screen: its COMPANION button opens the window.
+     */
+    @Composable
+    private fun Hud() {
+        if (notice != null) return
+        val shown = com.pokedaisy.app.companion.ui.fieldHudShown(hudOn, false, onField, snapshot) && !windowOpen
+        androidx.compose.runtime.SideEffect { hudShown = shown }
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.pokedaisy.app.companion.ui.LocalCompanionBack provides hudBack,
+        ) {
+            com.pokedaisy.app.companion.ui.FieldHud(
+                snapshot, shown, hudStyle,
+                frame = picture,
+                avoid = if (shownTouch) touchRects else emptyList(),
+                wild = hudWild,
+                onOpenCompanion = if (!secondScreen) ({ openWindow() }) else null,
+                onPanel = { open ->
+                    hudPanelOpen = open
+                    // Nothing stays held in the game under a panel.
+                    if (open) {
+                        keyMask = 0
+                        stickMask = 0
+                        sendInput()
+                    }
+                    applyZoom()
+                },
+            )
+            com.pokedaisy.app.companion.ui.QuickMenu(quickMenu, snapshot, quickActions, quickShown, hudStyle.look)
+        }
+    }
+
+    /** The HUD is up (with its COMPANION button on one screen): the window's edge tab steps aside meanwhile. */
+    private var hudShown by mutableStateOf(false)
+
+    /** The on-screen controls are up ([Touch] says), so the HUD steps off them. */
+    private var shownTouch by mutableStateOf(false)
 
     /** One screen: [PcCompanionWindow] once the game shows (nothing on a second-screen device: the companion is there). */
     @Composable
@@ -521,11 +793,13 @@ class PcGameActivity : ComponentActivity() {
         val view = windowView ?: return
         val dm = resources.displayMetrics
         PcCompanionWindow(
+            settings = pcSettings,
             open = windowOpen, snapshot = snapshot, back = companionBack, keys = companionKeys, battleInput = battleInput,
             onOpen = ::openWindow, onClose = ::closeWindow, onCloseGame = { closeGame() },
             focusKeys = { key, repeat, start -> sendFocusKey(view, key, repeat, start) },
             // A big screen gets the companion's text a step smaller, as a GBA game's window does.
             compactText = minOf(view.width / dm.xdpi, view.height / dm.ydpi) >= com.pokedaisy.app.companion.ui.COMPACT_TEXT_INCHES,
+            tabShown = !hudShown,
         )
     }
 

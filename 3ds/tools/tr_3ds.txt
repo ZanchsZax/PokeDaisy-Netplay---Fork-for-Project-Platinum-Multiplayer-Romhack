@@ -185,7 +185,6 @@
 "Mark all of the %s Pokédex as %s?" to Tr(fr = "Marquer tout le Pokédex %s comme %s ?", de = "Den ganzen %s-Pokédex als %s markieren?", it = "Segnare tutto il Pokédex %s come %s?", es = "¿Marcar toda la Pokédex %s como %s?", br = "Marcar toda a Pokédex %s como %s?", pt = "Marcar toda a Pokédex %s como %s?"),
 "%d seen, %d caught" to Tr(fr = "%d vus, %d capturés", de = "%d gesehen, %d gefangen", it = "%d visti, %d catturati", es = "%d vistos, %d capturados", br = "%d vistos, %d capturados", pt = "%d vistos, %d capturados"),
 "not yet" to Tr(fr = "pas encore", de = "noch nicht", it = "non ancora", es = "aún no", br = "ainda não", pt = "ainda não"),
-"BADGES" to Tr(fr = "BADGES", de = "ORDEN", it = "MEDAGLIE", es = "MEDALLAS", br = "INSÍGNIAS", pt = "INSÍGNIAS"),
 "KANTO DEX" to Tr(fr = "DEX DE KANTO", de = "KANTO-DEX", it = "DEX DI KANTO", es = "DEX DE KANTO", br = "DEX DE KANTO", pt = "DEX DE KANTO"),
 "HOENN DEX" to Tr(fr = "DEX DE HOENN", de = "HOENN-DEX", it = "DEX DI HOENN", es = "DEX DE HOENN", br = "DEX DE HOENN", pt = "DEX DE HOENN"),
 "BALLS" to Tr(fr = "BALLS", de = "BÄLLE", it = "BALL", es = "BALLS", br = "BOLAS", pt = "BOLAS"),

@@ -31,6 +31,26 @@ class RomMonIconsTest {
     @Test
     fun emerald() = check(RomFileReader.EMERALD_PATH, "BPEE", 0)
 
+    /** The hacks the save editor reads that keep their icons elsewhere (pokeemerald-expansion's gSpeciesInfo, SoulGold's
+     * per-species palettes): their companion config's tables, by hash. Seaglass and Heart and Soul showed no icons in
+     * the editor and COLLECTION (a player's report, 1.7.0 beta 1): neither their hash nor Emerald's tables knew them. */
+    @Test
+    fun theHacksTheEditorReadsByTheirOwnTables() {
+        val dir = com.pokedaisy.app.companion.data.RETAIL_ROM_DIR
+        val roms = listOf("Pokemon Emerald Seaglass (v3.0).gba", "Pokemon Heart and Soul (v2.0.6).gba", "Pokemon Lazarus (v2.0).gba",
+            "Pokemon Dreamstone Mysteries.gba", "Pokemon Wishes of Tomorrow (v1.2.6).gba", "Pokemon Too Many Types 2 (v1.5.2).gba",
+            "Pokemon SoulGold (v1.1.4).gba", "Pokemon SoulGold (v1.2).gba")
+        val found = roms.map { File(dir + it) }.filter { it.isFile }
+        assumeTrue("none of the hacks' ROMs here", found.isNotEmpty())
+        val failed = found.filter { rom ->
+            val bytes = rom.readBytes()
+            val code = String(bytes, 0xAC, 4, Charsets.US_ASCII)
+            val tables = RomMonIcons.tablesFor(sha1(rom), code, bytes[0xBC].toInt() and 0xFF)
+            tables == null || tables != Gen3SaveReader.hackIconTables(sha1(rom)) || RomMonIcons.open(rom.toOkioPath(), tables) == null
+        }.map { it.name }
+        assertEquals(emptyList<String>(), failed)
+    }
+
     /** A FireRed / Emerald build nothing names (a trimmed dump, a randomized one, a hack edited in place) gets its base
      * game's tables, which [RomMonIcons.open] then checks against the file; another game's code gets none. */
     @Test

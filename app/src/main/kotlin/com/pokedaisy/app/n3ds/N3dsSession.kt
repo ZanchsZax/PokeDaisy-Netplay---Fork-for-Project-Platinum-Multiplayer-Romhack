@@ -59,10 +59,19 @@ class N3dsSession(
 
     val started get() = thread != null
 
+    /** Booted with the main surface alone ([wantsTouchSurface] false: a phone held upright): Azahar draws both screens on
+     * [topView], one over the other, and the touch screen is its lower part. Set as the game starts; fixed until it stops. */
+    @Volatile var oneSurface = false
+        private set
+
     init {
         topView.holder.addCallback(surfaceCallback(0) { topReady = it })
         touchView.holder.addCallback(surfaceCallback(1) { touchReady = it })
         touchView.setOnTouchListener { _, e -> touch(e); true }
+        // Both screens on the main surface: a tap there is the touch screen's where Azahar drew it (one elsewhere is
+        // ignored by Azahar). Until 1.7.0 beta 2 nothing took them: upright, the touch screen did nothing (a player's
+        // report). With two surfaces the touches go on through to the stage, as before.
+        topView.setOnTouchListener { _, e -> if (oneSurface) { touch(e, 0); true } else false }
     }
 
     private fun surfaceCallback(which: Int, ready: (Boolean) -> Unit) = object : SurfaceHolder.Callback {
@@ -98,6 +107,7 @@ class N3dsSession(
 
     private fun maybeStart() {
         if (!wanted || thread != null || !topReady || (wantsTouchSurface() && !touchReady)) return
+        oneSurface = !(wantsTouchSurface() && touchReady)
         running = true
         thread = Thread({
             // The game before this one may still be shutting down ([stop]): Azahar is one per process.
@@ -214,7 +224,7 @@ class N3dsSession(
         }
     }, "pokedaisy-n3ds-input")
 
-    private fun touch(e: MotionEvent) {
+    private fun touch(e: MotionEvent, which: Int = 1) {
         if (!started) return
         val action = when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> N3dsNative.TOUCH_DOWN
@@ -222,7 +232,7 @@ class N3dsSession(
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> N3dsNative.TOUCH_UP
             else -> return
         }
-        N3dsNative.touch(1, e.x.toInt(), e.y.toInt(), action)
+        N3dsNative.touch(which, e.x.toInt(), e.y.toInt(), action)
     }
 
     /** A finger left down on the touch screen when it went away would stay down in the game. */

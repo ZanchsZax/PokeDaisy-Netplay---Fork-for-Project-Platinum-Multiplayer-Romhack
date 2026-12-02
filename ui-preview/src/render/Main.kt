@@ -733,11 +733,12 @@ fun lastBallPreview(): com.pokedaisy.app.companion.data.ItemView =
 
 fun battle(state: Int): SnapshotView {
     val s = snapshot()
-    val foe = s.party[1].copy(moves = emptyList())
+    // Battle stats (Attack, Defense, Speed, Sp. Atk, Sp. Def) as gBattleMons has them: INFO's damage ranges.
+    val foe = s.party[1].copy(moves = emptyList(), battleStats = listOf(15, 14, 19, 13, 13), statStages = List(7) { 0 })
     val me = s.party[0].let { m ->
         m.copy(moves = m.moves.map { mv ->
             if (mv.power == 0) mv else mv.copy(vs = listOf(MoveVsFoe(foe.name, "1x", 100)))
-        })
+        }, battleStats = listOf(19, 17, 22, 21, 19), statStages = List(7) { 0 })
     }
     return s.copy(
         inBattle = true, battleInputState = state, battlePlayer = listOf(me), battleOpponent = listOf(foe),
@@ -1633,7 +1634,8 @@ private fun coopSteps(): Map<String, com.pokedaisy.app.companion.coop.CoopPairin
 
 /** The launcher (a second screen, Settings > DUAL-SCREEN LAUNCHER on): [swapped] = the list on the
  * second screen; [media] = stand-in ScreenScraper media for two games; [signedIn] = an account. */
-fun launcher(swapped: Boolean = false, media: Boolean = true, signedIn: Boolean = true, second: Boolean = false, grid: Boolean = false): () -> (@Composable () -> Unit) {
+fun launcher(swapped: Boolean = false, media: Boolean = true, signedIn: Boolean = true, second: Boolean = false, grid: Boolean = false,
+             save: Boolean = false): () -> (@Composable () -> Unit) {
     val main = activity(start = true) {
         val ctx = android.content.Context()
         val prefs = Prefs(ctx)
@@ -1643,10 +1645,23 @@ fun launcher(swapped: Boolean = false, media: Boolean = true, signedIn: Boolean 
         if (signedIn) { prefs.screenScraperUser = "preview"; prefs.screenScraperPassword = "x" }
         if (media) fakeMedia(ctx)
         // Media or an account only mean something with ScreenScraper on; without either, the launcher players get now.
-        if (media || signedIn) withScreenScraper { LibraryActivity() }.apply { launcherVideo = null }
-        else LibraryActivity().apply { launcherVideo = null }
+        (if (media || signedIn) withScreenScraper { LibraryActivity() } else LibraryActivity()).apply {
+            launcherVideo = null
+            if (save) launcherGlance = { fakeGlance() }
+        }
     }
     return if (!second) main else ({ main(); com.pokedaisy.app.CapturedSecond.content!! })
+}
+
+/** A stand-in save card (the launcher's SaveGlance): a made-up trainer and the docs' invented creatures, never a real game's. */
+fun fakeGlance(): com.pokedaisy.app.SaveGlance {
+    fun icon(species: Int) = creatureIcon(species)?.let { File(it) }?.takeIf { it.isFile }
+        ?.let { com.pokedaisy.app.companion.ui.decodeImage(it.readBytes()) }
+    return com.pokedaisy.app.SaveGlance(
+        trainer = "DAISY", trainerId = 4821, playTime = "23:47", money = 48_210, badges = 5 to 8, dexCaught = 87,
+        party = listOf(4 to 36, 25 to 33, 7 to 34, 1 to 31, 133 to 29, 16 to 30).map { (s, lv) -> com.pokedaisy.app.GlanceMon(icon(s), lv, false) },
+        tools = listOf(com.pokedaisy.app.SaveTool.EDITOR, com.pokedaisy.app.SaveTool.TRADE, com.pokedaisy.app.SaveTool.COLLECTION, com.pokedaisy.app.SaveTool.PAL_PARK),
+    )
 }
 
 /**
@@ -1787,7 +1802,7 @@ fun wearing(game: GameKind, content: () -> (@Composable () -> Unit)): () -> (@Co
 
 /** The game's home town, which its own region map shows (Emerald has no Pallet Town rect). */
 /** Where the AREA map shots stand ([areaMapSpot]): a map, a square on it, a floor chip to tap. */
-class AreaSpot(val group: Int, val num: Int, val x: Int, val y: Int, val otherFloor: String)
+class AreaSpot(val group: Int, val num: Int, val x: Int, val y: Int, val otherFloor: String, val name: String = "MT.MOON")
 
 /** The AREA map shots' spot for [game], with -Prom; null otherwise. */
 fun areaMapSpot(game: GameKind): AreaSpot? {
@@ -1801,21 +1816,33 @@ fun areaMapSpot(game: GameKind): AreaSpot? {
     }
 }
 
+/** A Game Boy town's AREA map shots' spot (-Prom): Viridian City, Violet City. */
+fun outdoorAreaSpot(game: GameKind): AreaSpot? {
+    if (System.getProperty("rom").isNullOrBlank()) return null
+    return when (game) {
+        GameKind.YELLOW, GameKind.RED, GameKind.BLUE -> AreaSpot(0, 0x01, 21, 28, "", "VIRIDIAN CITY")
+        GameKind.CRYSTAL, GameKind.GOLD, GameKind.SILVER -> AreaSpot(10, 5, 20, 18, "", "VIOLET CITY")
+        else -> null
+    }
+}
+
 /** The snapshot for an AREA map shot: [spot]'s map, read from -Prom by its CRC's row (areas and pictures loaded first, as
  * a player who walked in would have them), the AREA map chosen. */
-fun areaSnapshot(spot: AreaSpot): SnapshotView {
+fun areaSnapshot(spot: AreaSpot, pickArea: Boolean = false): SnapshotView {
     val bytes = File(System.getProperty("rom")).readBytes()
     PokedexSource.reader = RomFile(bytes)
     PokedexSource.romChanged()
-    val gen1 = activeGame == GameKind.YELLOW || activeGame == GameKind.RED || activeGame == GameKind.BLUE
+    val gen1 = activeGame == GameKind.YELLOW || activeGame == GameKind.RED || activeGame == GameKind.BLUE ||
+        activeGame == GameKind.CRYSTAL || activeGame == GameKind.GOLD || activeGame == GameKind.SILVER
     if (gen1) com.pokedaisy.app.companion.data.Gen1Dex.rom = bytes
     com.pokedaisy.app.companion.data.AreaMaps.romChanged()
     com.pokedaisy.app.companion.data.activeAreaMapCrc = java.util.zip.CRC32().apply { update(bytes) }.value
     val id = com.pokedaisy.app.companion.data.AreaMap.MapId(spot.group, spot.num)
     val area = com.pokedaisy.app.companion.data.AreaMaps.area(id)
     area?.floors?.forEach { com.pokedaisy.app.companion.data.AreaMaps.image(it.id) }
-    com.pokedaisy.app.companion.ui.AreaMapChoice.reset()
-    if (gen1) return snapshot().copy(mapGroup = spot.group, mapNum = spot.num, x = spot.x, y = spot.y, location = snapshot().location.copy(mapSecName = "MT.MOON"))
+    com.pokedaisy.app.companion.ui.AreaMapChoice.reset(); com.pokedaisy.app.companion.ui.AreaMapChoice.loadZoom(null)
+    if (pickArea && area != null) com.pokedaisy.app.companion.ui.AreaMapChoice.showArea(area)
+    if (gen1) return snapshot().copy(mapGroup = spot.group, mapNum = spot.num, x = spot.x, y = spot.y, location = snapshot().location.copy(mapSecName = spot.name))
     val sec = area?.mapsec ?: homeMapsec(activeGame)
     return snapshot().copy(
         mapGroup = spot.group, mapNum = spot.num, x = spot.x, y = spot.y, mapType = 4,
@@ -2340,6 +2367,8 @@ fun main(args: Array<String>) {
         Shot("$g-settings-rideon", bw, bh, bd, companion("SETTINGS", settingsRow = "RIDE ON")),
         Shot("$g-settings-battleview", bw, bh, bd, companion("SETTINGS", settingsRow = "BATTLE VIEW")),
         Shot("$g-settings-hidemenu", bw, bh, bd, companion("SETTINGS", settingsRow = "HIDE BATTLE MENU")),
+        Shot("$g-settings-mapopens", bw, bh, bd, companion("SETTINGS", settingsRow = "MAP OPENS ON")),
+        Shot("$g-settings-mapopens-pick", bw, bh, bd, companion("SETTINGS")) { onNodeWithText("MAP OPENS ON").performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
         Shot("$g-settings-ra-proxy", bw, bh, bd, companion("SETTINGS", settingsRow = "RAOfflineProxy")),
         Shot("$g-settings-battery-low", bw, bh, bd, companion("SETTINGS", battery = BatteryStatus(9, charging = false))),
         Shot("$g-settings-battery-charging", bw, bh, bd, companion("SETTINGS", battery = BatteryStatus(100, charging = true))),
@@ -2387,6 +2416,17 @@ fun main(args: Array<String>) {
                     onNodeWithText(spot.otherFloor).performClick()
                 },
                 Shot("$g-area-map-zoom", bw, bh, bd, companion("MAP") { areaSnapshot(spot) }) { onNodeWithContentDescription("ZOOM").performClick() },
+            )
+        } ?: emptyArray()),
+        // A Game Boy town's AREA map (-Prom): the region map with AREA MAP, then the town with the maps it joins, ZOOM.
+        *(outdoorAreaSpot(game)?.let { spot ->
+            arrayOf(
+                Shot("$g-area-town-region", bw, bh, bd, companion("MAP") { areaSnapshot(spot) }),
+                // AREA MAP picked (a Game Boy town map isn't drawn here: no button to tap).
+                Shot("$g-area-town", bw, bh, bd, companion("MAP") { areaSnapshot(spot, pickArea = true) }),
+                Shot("$g-area-town-zoom", bw, bh, bd, companion("MAP") { areaSnapshot(spot, pickArea = true) }) {
+                    onNodeWithContentDescription("ZOOM").performClick()
+                },
             )
         } ?: emptyArray()),
         *(if (activeRegionMap() != null) arrayOf(
@@ -3052,6 +3092,9 @@ fun main(args: Array<String>) {
         Shot("$g-guide-boss", bw, bh, bd, companion("GUIDE") { live?.invoke(snapshot()) ?: snapshot() }) {
             if (live != null) onNodeWithText("NEXT BOSS").performClick() // a live page: -Prom only
         },
+        Shot("$g-guide-all-bosses", bw, bh, bd, companion("GUIDE") { live?.invoke(snapshot()) ?: snapshot() }) {
+            if (live != null) onNodeWithText("ALL BOSSES").performClick() // a live page: -Prom only
+        },
         Shot("$g-guide-stuck", bw, bh, bd, companion("GUIDE") { live?.invoke(snapshot()) ?: snapshot() }) {
             onNodeWithText("STUCK?").performClick()
         },
@@ -3079,7 +3122,7 @@ fun main(args: Array<String>) {
         }.toTypedArray(),
         // The HUD's WILD (WildPins.preview): its panel with a PIN on every grass, surfing and rod row, one pinned (a grass
         // one, then a fishing one: both rods' rows), NUZLOCKE greyed (its reason once); and the WILD button wearing the pin.
-        *listOf("pin" to 0, "pinned" to 1, "pin-nuzlocke" to 2, "pinned-button" to 3, "pinned-rod" to 4).map { (name, mode) ->
+        *listOf("pin" to 0, "pinned" to 1, "pin-nuzlocke" to 2, "pinned-button" to 3, "pinned-rod" to 4, "dock" to 5).map { (name, mode) ->
             Shot("hud-wild-$name", tw, th, td, {
                 val wild = listOf(
                     com.pokedaisy.app.companion.ui.HudWild("GRASS / CAVE", 16, 2, 4, 45, seen = true, caught = true),
@@ -3101,9 +3144,55 @@ fun main(args: Array<String>) {
                             androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color(0xFF3A6A48)),
                         ) {
                             com.pokedaisy.app.companion.ui.FieldHud(
-                                s, shown = true, com.pokedaisy.app.companion.FieldHudStyle(), wild = wild,
+                                s, shown = true,
+                                // DOCK: WILD opens at the picture's left (not in the middle, over the player; the right is the minimap's).
+                                if (mode == 5) com.pokedaisy.app.companion.FieldHudStyle(layout = com.pokedaisy.app.companion.FieldHudLayout.DOCK)
+                                else com.pokedaisy.app.companion.FieldHudStyle(), wild = wild,
                                 initialPanel = if (mode == 3) null else com.pokedaisy.app.companion.ui.FieldHudPanel.WILD,
                             )
+                        }
+                    }
+                }
+                content
+            })
+        }.toTypedArray(),
+        // A PC fan game's HUD (PcGameActivity): the invented PC game's party, Town Map and bag over a 4:3 stand-in for the
+        // game's picture, its WILD from the game's own names and icons (HudWild.name / icon), then its panels.
+        *listOf("pc-hud" to null, "pc-hud-wild" to com.pokedaisy.app.companion.ui.FieldHudPanel.WILD,
+            "pc-hud-map" to com.pokedaisy.app.companion.ui.FieldHudPanel.MAP, "pc-hud-bag" to com.pokedaisy.app.companion.ui.FieldHudPanel.BAG,
+        ).map { (name, panel) ->
+            Shot(name, tw, th, td, {
+                com.pokedaisy.app.companion.ui.InventedCompanion.install()
+                val s = com.pokedaisy.app.companion.ui.InventedCompanion.snapshot()
+                val party = s.party
+                val wild = listOf(
+                    com.pokedaisy.app.companion.ui.HudWild("GRASS / CAVE", 1, 3, 5, 40, seen = true, caught = true, name = party.getOrNull(0)?.name, icon = party.getOrNull(0)?.iconAsset),
+                    com.pokedaisy.app.companion.ui.HudWild("GRASS / CAVE", 2, 3, 6, 35, seen = true, caught = false, name = party.getOrNull(1)?.name, icon = party.getOrNull(1)?.iconAsset),
+                    com.pokedaisy.app.companion.ui.HudWild("GRASS / CAVE", 3, 4, 4, 25, seen = false, caught = false, name = party.getOrNull(2)?.name, icon = party.getOrNull(2)?.iconAsset),
+                    com.pokedaisy.app.companion.ui.HudWild("SURFING", 4, 10, 20, 100, seen = true, caught = false, name = party.getOrNull(3)?.name, icon = party.getOrNull(3)?.iconAsset),
+                )
+                val content: @Composable () -> Unit = {
+                    com.pokedaisy.app.companion.ui.theme.AppTheme {
+                        androidx.compose.foundation.layout.BoxWithConstraints(
+                            androidx.compose.ui.Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Color.Black),
+                        ) {
+                            val dens = androidx.compose.ui.platform.LocalDensity.current
+                            val w = with(dens) { maxWidth.toPx() }
+                            val h = with(dens) { maxHeight.toPx() }
+                            val gw = minOf(w, h * 4f / 3f)
+                            val frame = androidx.compose.ui.geometry.Rect((w - gw) / 2, 0f, (w + gw) / 2, h)
+                            androidx.compose.foundation.layout.Box(
+                                androidx.compose.ui.Modifier.padding(start = with(dens) { frame.left.toDp() })
+                                    .size(with(dens) { gw.toDp() }, maxHeight).background(androidx.compose.ui.graphics.Color(0xFF3A6A48)),
+                            )
+                            androidx.compose.runtime.CompositionLocalProvider(
+                                com.pokedaisy.app.companion.ui.LocalItemNames provides com.pokedaisy.app.companion.ui.InventedCompanion.itemNames,
+                            ) {
+                                com.pokedaisy.app.companion.ui.FieldHud(
+                                    s, shown = true, com.pokedaisy.app.companion.FieldHudStyle(), frame = frame, wild = wild,
+                                    initialPanel = panel, onOpenCompanion = {},
+                                )
+                            }
                         }
                     }
                 }
@@ -3286,6 +3375,10 @@ fun main(args: Array<String>) {
         // The dual-screen launcher: the list on the top screen, the selected game's media on the bottom.
         Shot("launcher-main", tw, th, td, launcher()),
         Shot("launcher-second", bw, bh, bd, launcher(second = true)),
+        // A game with a save: its card (the trainer, the party, the save tools) in the story's place.
+        Shot("launcher-second-save", bw, bh, bd, launcher(second = true, save = true)),
+        // ... and on the wide top screen (SWAP): the card in the story's place.
+        Shot("launcher-main-swapped-save", tw, th, td, launcher(swapped = true, save = true)),
         Shot("launcher-second-down", bw, bh, bd, launcher(second = true)) { pressKey(android.view.KeyEvent.KEYCODE_DPAD_DOWN) },
         // Signed out, no media: the cover, the library's facts and how to get the rest.
         // ScreenScraper off (the release): the list alone on the main screen, no second screen and no SWAP.
@@ -3707,6 +3800,8 @@ fun main(args: Array<String>) {
             onNodeWithText("SPEED OPTIONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
         Shot("settings-hide-battle-menu", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("HIDE BATTLE MENU").performScrollTo() },
+        Shot("settings-map-opens-on", tw, th, td, activity { SettingsActivity() }) { onNodeWithText(com.pokedaisy.app.companion.i18n.tr("MAP OPENS ON")).performScrollTo() },
+        Shot("settings-map-opens-on-pick", tw, th, td, activity { SettingsActivity() }) { onNodeWithText(com.pokedaisy.app.companion.i18n.tr("MAP OPENS ON")).performScrollTo().performSemanticsAction(SemanticsActions.OnClick) },
         Shot("settings-display", tw, th, td, activity { SettingsActivity() }) {
             onNodeWithText("DISPLAY OPTIONS").performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
         },
@@ -3782,6 +3877,10 @@ fun main(args: Array<String>) {
         // A phone held upright: two columns sharing its width.
         Shot("library-list-menu-phone", 1080, 2400, 2.625f, activity { favoriteLibrary(); LibraryActivity() }) {
             onAllNodesWithText("Pokémon Radical Red")[0].performSemanticsAction(SemanticsActions.OnLongClick)
+        },
+        // A tap's read still going (INFO, RESTORE BACKUP, SET COVER): the loader's window over the library.
+        Shot("library-loading", tw, th, td, activity { favoriteLibrary(); LibraryActivity().apply { working = 1 } }) {
+            mainClock.advanceTimeBy(600)
         },
         // D-pad focus on a row: the orange ring around it, the row's own size and place unchanged.
         Shot("library-list-focus", tw, th, td, activity { favoriteLibrary(); LibraryActivity() }) {
@@ -4305,6 +4404,7 @@ fun main(args: Array<String>) {
         },
         Shot("library-seasonal-popup", tw, th, td, activity { seasonalLibrary("HALLOWEEN") }),
         Shot("library-seasonal-popup-phone", 1080, 2400, 2.625f, activity { seasonalLibrary("LUNAR NEW YEAR") }),
+        Shot("library-seasonal-popup-christmas", tw, th, td, activity { seasonalLibrary("CHRISTMAS") }),
         Shot("library-seasonal-popup-rgds", 640, 480, 1.5f, activity { seasonalLibrary("ST. PATRICK'S DAY") }),
         Shot("settings-hotkeys", tw, th, td, activity { SettingsActivity() }) { onNodeWithText("HOTKEYS").performScrollTo().performClick() },
         // A hotkey waiting for keys: CLEAR (unbind) / CANCEL over the list.

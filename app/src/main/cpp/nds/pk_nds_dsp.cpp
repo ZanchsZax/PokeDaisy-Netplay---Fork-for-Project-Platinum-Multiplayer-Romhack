@@ -390,7 +390,8 @@ int pk_ndsd_finish_save(int maxFrames)
     u32 keys = d->keys;
     u32 t = touch.exchange(0);
     d->keys = 0;
-    while (d->nds->cart->sram_dirty() && n < maxFrames) {
+    const auto start = std::chrono::steady_clock::now();
+    while (d->nds->cart->sram_dirty() && n < maxFrames && pk_nds_finish_save_in_time(start)) {
         pk_ndsd_run_frame();
         n++;
     }

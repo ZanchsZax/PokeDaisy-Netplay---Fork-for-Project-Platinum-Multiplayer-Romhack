@@ -73,23 +73,11 @@ const HERO_SIZES = {
 const ticker = ['GB · GBC · GBA · DS', msg('TWO SCREENS OR ONE'), msg('PARTY'), msg('BAG'), msg('BATTLE'), msg('MAP'), msg('DEX'), msg('GUIDE'), msg('TRAINER CARD'), msg('SAVE STATES'), msg('HUD'), msg('QUICK MENU'), msg('EXPAND'), msg('PC ANYWHERE'), msg('FREE FLIGHT'), msg('FAST-FORWARD'), msg('SHADERS'), msg('ACHIEVEMENTS')]
   .map((t) => tr(t)).concat(tr('{n} GAMES', { n: gameCount }));
 const title = 'POKEDAISY'.split('');
-// The thank-you bar under the header (100,000 downloads, November 2026): the number in the page's own digits, drawn apart.
-const milestone = (100000).toLocaleString(tr.locale);
-const [thanksBefore, thanksAfter] = tr('THANK YOU FOR {n} DOWNLOADS!', { n: milestone }).split(milestone);
 ---
 <Base
   title={tr('PokeDaisy: Game Boy Pokémon with a live companion')}
   description={tr('A free player for Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS Pokémon games on Android handhelds with two screens or one: the game, and a live companion with your party, battles, map, dex and guide on the second screen or right beside it, plus a HUD and a quick menu on the game screen.')}
 >
-  <!-- Thanks for 100,000 downloads: a strip between the header and the page. -->
-  <div class="thanks" role="note">
-    <div class="container thanks-in">
-      <span class="thanks-bloom" aria-hidden="true"><Pixel name="logo" scale={0.5} /></span>
-      <p class="thanks-text">{thanksBefore}<span class="thanks-num">{milestone}</span>{thanksAfter}</p>
-      <span class="thanks-heart" aria-hidden="true"><Pixel name="heart" scale={1} /></span>
-    </div>
-  </div>
-
   <!-- Hero -->
   <section class="hero container">
     <div class="hero-copy" data-track-where="hero">
@@ -364,27 +352,6 @@ const [thanksBefore, thanksAfter] = tr('THANK YOU FOR {n} DOWNLOADS!', { n: mile
 </Base>
 
 <style>
-  .thanks {
-    position: relative; overflow: hidden; color: #fff; background-color: #3d6fe0; /* PokeDaisy's blue in light and dark */
-    border-bottom: var(--px) solid var(--ink);
-    background-image: radial-gradient(rgba(255, 255, 255, 0.16) var(--px), transparent var(--px));
-    background-size: calc(var(--px) * 6) calc(var(--px) * 6);
-  }
-  .thanks-in { display: flex; align-items: center; justify-content: center; gap: 14px; min-height: 52px; padding: 8px 0; text-align: center; }
-  .thanks-text {
-    font-family: var(--font-pixel); font-size: var(--t-m); line-height: 1.15; letter-spacing: 0.0625em;
-    text-shadow: var(--bold), calc(var(--px) * 1) calc(var(--px) * 1) 0 rgba(29, 27, 38, 0.45);
-  }
-  .thanks-num { color: var(--yellow); }
-  .thanks-bloom, .thanks-heart { display: inline-flex; flex: none; animation: bob 1.2s var(--step) infinite; }
-  .thanks-heart { animation-delay: 0.6s; }
-  @media (max-width: 560px) {
-    .thanks-in { gap: 10px; }
-    .thanks-text { font-size: var(--t-s); }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    .thanks-bloom, .thanks-heart { animation: none; }
-  }
   /* Hero */
   .hero { display: grid; grid-template-columns: 1fr 1.05fr; gap: 48px; align-items: center; padding: 64px 0 56px; }
   /* Large screens: the words sit a little above the devices' middle (the margin lifts them half its height). */

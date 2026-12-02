@@ -317,7 +317,7 @@ class SettingsActivity : ComponentActivity() {
         setContent {
             // Settings' text a step smaller everywhere (the user's call: the Thor's top screen read it large), not only on
             // small windows (CompactTextOnSmallWindows): a font pixel down, so it stays crisp.
-            AppTheme { com.pokedaisy.app.companion.ui.CompactTextOnSmallWindows {
+            AppTheme { com.pokedaisy.app.companion.ui.SnowOver { com.pokedaisy.app.companion.ui.CompactTextOnSmallWindows {
                 val libraryStep = com.pokedaisy.app.companion.ui.LocalTextStep.current
                 SideEffect { navTextStep = libraryStep }
                 androidx.compose.runtime.CompositionLocalProvider(
@@ -325,7 +325,7 @@ class SettingsActivity : ComponentActivity() {
                     com.pokedaisy.app.companion.ui.LocalOverlayStack provides overlays,
                     com.pokedaisy.app.companion.ui.LocalGroupStep provides groupStep,
                 ) { Root() }
-            } }
+            } } }
         }
     }
 
@@ -1197,6 +1197,12 @@ class SettingsActivity : ComponentActivity() {
                 prefs.expandZoomOnText = !prefs.expandZoomOnText
                 revision++
             }.takeIf { prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE },
+            // EXPAND only: the game's menu screens wide too, or (off, the default) plain bars beside them.
+            SettingRow(tk("EXPAND MENUS"), onOff(prefs.expandMenus), subtitle = "Off: plain bars beside the game's menus",
+                       labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.EXPAND_MENUS)) {
+                prefs.expandMenus = !prefs.expandMenus
+                revision++
+            }.takeIf { prefs.gameAspect == com.pokedaisy.app.companion.GameAspect.WIDE },
             // EXPAND only: the right stick moves the view.
             SettingRow(
                 tk("LOOK AROUND"), onOff(prefs.lookAround), subtitle = "The right stick moves the view",
@@ -1414,6 +1420,20 @@ class SettingsActivity : ComponentActivity() {
                 prefs.autoResume = !prefs.autoResume
                 revision++
             },
+            // A resume snapshot every few minutes of play too, for a crash or a flat battery: off unless picked.
+            SettingRow(
+                tk("AUTO STATE"), if (prefs.autoStateMinutes <= 0) tk("OFF") else tr("EVERY {0} MIN", prefs.autoStateMinutes),
+                enabled = prefs.autoResume, subtitle = "A resume snapshot while you play, in case the app closes",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.AUTO_STATE),
+            ) {
+                val choices = listOf(0, 1, 5, 10)
+                val labels = choices.map { if (it <= 0) tk("OFF") else tr("EVERY {0} MIN", it) }
+                val now = prefs.autoStateMinutes
+                selector = Selector(tk("AUTO STATE"), labels, labels[choices.indexOf(now).coerceAtLeast(0)]) { picked ->
+                    prefs.autoStateMinutes = choices[labels.indexOf(picked).coerceAtLeast(0)]
+                    revision++
+                }
+            },
             // The library's names: the game's own, or the file's.
             SettingRow(
                 tk("GAME NAMES"), if (prefs.libraryFileNames) tk("FILE NAME") else tk("GAME TITLE"), subtitle = "How the library names your games",
@@ -1453,7 +1473,7 @@ class SettingsActivity : ComponentActivity() {
                 screen = Screen.SCREENSCRAPER
             }.takeIf { ScreenScraperClient.enabled },
             SettingRow(tk("FOLDERS"), null, opensPage = true, subtitle = "Where ROMs, saves and states live", labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.ROMS_FOLDERS)) { screen = Screen.FOLDERS },
-            SettingRow(tk("HIDDEN GAMES"), RomFolder.hiddenRoms(this@SettingsActivity, prefs).size.takeIf { it > 0 }?.toString() ?: tk("NONE"), opensPage = true) { screen = Screen.HIDDEN },
+            SettingRow(tk("HIDDEN GAMES"), prefs.hiddenRoms.count { File(it).isFile }.takeIf { it > 0 }?.toString() ?: tk("NONE"), opensPage = true) { screen = Screen.HIDDEN },
             // Files that teach the app a game it doesn't support yet (docs/plans/game-kits.md), behind their flag.
             SettingRow(
                 tk("GAME KITS"), gameKits.value(), opensPage = true, subtitle = "Add support for a game from a file",
@@ -1471,6 +1491,12 @@ class SettingsActivity : ComponentActivity() {
             ) { screen = Screen.ACHIEVEMENTS },
             *coopRows().toTypedArray(),
             *cloud.homeRows { screen = Screen.CLOUD }.toTypedArray(),
+            // Which map the companion's MAP and the HUD's minimap start on (AreaMapChoice.mode; regrouped under COMPANION).
+            com.pokedaisy.app.companion.ui.mapOpensOnRow {
+                val modes = com.pokedaisy.app.companion.ui.MapOpensOn.entries
+                val choice = com.pokedaisy.app.companion.ui.AreaMapChoice
+                selector = Selector(tk("MAP OPENS ON"), modes.map { it.label }, choice.mode.label) { l -> choice.pick(modes.first { it.label == l }) }
+            },
             groupTitle(tk("CONTROLS")),
             SettingRow(tk("GAME BUTTONS"), null, subtitle = "Key bindings: which button presses A, B, START...", opensPage = true) { screen = Screen.CONTROLS },
             SettingRow(tk("HOTKEYS"), onOff(prefs.hotkeysEnabled), opensPage = true, subtitle = "Button combos for states, FF and more") { screen = Screen.HOTKEYS },
@@ -1942,7 +1968,11 @@ class SettingsActivity : ComponentActivity() {
             cheatCrc = crc
             cheatSession = crc?.let { c -> withContext(Dispatchers.IO) {
                 com.pokedaisy.app.companion.GameCheats(true,
-                    openStore = { CheatStore.forCrc(filesDir.toOkioPath(), c) }, enabled = { false }, submit = {}).also { it.start() }
+                    openStore = { CheatStore.forCrc(filesDir.toOkioPath(), c) }, enabled = { false }, submit = {}).also {
+                    // A DS game: a cheat database (usrcheat.dat) imports this game's codes.
+                    if (cheatDs) it.dsCode = runCatching { RomIdentity.ndsGameCode(rom!!) }.getOrNull()?.takeIf { c2 -> c2.length == 4 }
+                    it.start()
+                }
             } }
         }
         val importFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -2324,11 +2354,29 @@ class SettingsActivity : ComponentActivity() {
                 subtitle = "Every game's states and their pictures",
                 labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.STATES_FOLDER),
             ) { screen = Screen.STATES_FOLDER }
-            else SettingRow(tk("SAVE STATES"), humanSize(statesDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }), opensPage = true) {
+            else SettingRow(tk("SAVE STATES"), statesSize()?.let(::humanSize).orEmpty(), opensPage = true) {
                 screen = Screen.STATES_FOLDER
             },
         )
     }
+
+    /** Every state's bytes, added up off the UI thread (one file stat each: FOLDERS froze on a big folder once), worked out
+     * again when FOLDERS changes ([folderTick]); null until then (the row's value blank). */
+    private var statesBytes by mutableStateOf<Pair<Int, Long>?>(null)
+    private fun statesSize(): Long? {
+        val tick = folderTick
+        val known = statesBytes
+        if (known == null || known.first != tick) {
+            if (statesSizing != tick) {
+                statesSizing = tick
+                UiWork.run({ statesDir.walkTopDown().filter { it.isFile }.sumOf { it.length() } }) { r ->
+                    r.getOrNull()?.let { statesBytes = tick to it }
+                }
+            }
+        }
+        return known?.second
+    }
+    private var statesSizing = -1
 
     /** The states folder in use (Settings > FOLDERS > SAVE STATES). */
     private val statesDir get() = SaveStates.root(this, prefs).apply { mkdirs() }
@@ -2597,11 +2645,24 @@ class SettingsActivity : ComponentActivity() {
         }
         val on = prefs.saveBackups
         val keep = prefs.saveBackupsKeep
+        val every = prefs.saveBackupsEvery
         val folder = remember(tick) { prefs.saveBackupsDir }
         val rows = listOf(
             SettingRow(tk("BACKUPS"), if (on) tk("ON") else tk("OFF"), subtitle = "A copy of the save each time a game starts") {
                 prefs.saveBackups = !on
                 backupsChanged()
+            },
+            SettingRow(
+                tk("WHILE PLAYING"), if (every <= 0) tk("OFF") else tr("EVERY {0} MIN", every), enabled = on,
+                subtitle = "Another copy every so many minutes of play",
+                labelBadge = com.pokedaisy.app.companion.NewFeatures.badge(com.pokedaisy.app.companion.NewFeatures.BACKUPS_WHILE_PLAYING),
+            ) {
+                val choices = SaveBackups.EVERY_CHOICES
+                val labels = choices.map { if (it <= 0) tk("OFF") else tr("EVERY {0} MIN", it) }
+                selector = Selector(tk("WHILE PLAYING"), labels, labels[choices.indexOf(every).coerceAtLeast(0)]) { picked ->
+                    prefs.saveBackupsEvery = choices[labels.indexOf(picked).coerceAtLeast(0)]
+                    backupsChanged()
+                }
             },
             SettingRow(tk("KEEP PER GAME"), keep.toString(), enabled = on, subtitle = "The oldest go when a new one is made") {
                 selector = Selector(tk("KEEP PER GAME"), SaveBackups.KEEP_CHOICES.map { it.toString() }, keep.toString()) {

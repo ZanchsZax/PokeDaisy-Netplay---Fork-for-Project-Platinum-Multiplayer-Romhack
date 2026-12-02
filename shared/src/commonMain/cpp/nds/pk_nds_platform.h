@@ -17,3 +17,8 @@ typedef void (*PkNdsLogFn)(int level, const char* message);
 
 // Where melonDS's log lines go (null: dropped).
 void pkNdsSetLog(PkNdsLogFn fn);
+
+// The player blows into the DS's microphone (L and R held together, pk_nds.cpp's runFrame): while on, the microphone
+// hears loud noise, which is what the games listen for (the Underground's fire trap in Diamond / Pearl / Platinum).
+// No device microphone is ever opened. Emu thread.
+void pkNdsSetBlowing(bool on);

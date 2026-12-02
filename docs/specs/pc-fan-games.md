@@ -557,3 +557,96 @@ Behind a feature flag (`FeatureFlags.pcGames`, off) when it reaches the app, lik
 - JoiPlay and mkxp-z for v19+: <https://www.pokecommunity.com/showthread.php?p=10620794>,
   <https://joiplay.net/forum/d/88-various-pokémon-essentials-issues>
 - Empo (mkxp-z on iOS): <https://awesome.ecosyste.ms/projects/github.com%2Fmateo-m%2Fempo-app>
+
+## The HUD, and on for players (2026-11-30)
+
+For 1.7.0 beta 2 (the user's call): `FeatureFlags.pcGames` on by default, the core hosted with beta 2's files
+(`NativePacks.PC_CORE`: `pokedaisy.com/dl/v1.7.0-beta.2/mkxp-z_libretro_android.so.gz`, the `dist/pc-core/` build), the manual
+page out of drafts. Checked in an arm64 Android emulator (API 32, SwiftShader GLES 3.1) on four games, each with a save on a
+route: Pokémon Insurgence 2.0.2 / 2.0.1, Reborn 19.5, Rejuvenation 14.0 and Infinite Fusion 6.4.5 (its repo's main branch), in
+`pc_probe` and in the app itself.
+
+- **The HUD** (`FieldHud` in `PcGameActivity`): party, the game's Town Map round the player (`PcTownMap`'s tile and origin in
+  the minimap), the balls, BAG (the game's own item names: the HUD's bag now asks `ownItemNames()` like the ITEMS tab), WILD from
+  the snapshot's `wild` (`HudWild.name` / `icon`: the game's names and party icons), COMPANION on one screen (the window's edge tab
+  steps aside meanwhile). It keeps to the picture (`PcCore.pcPicture`) and off the touch controls' buttons; a panel holds the game's
+  buttons back, BACK or the on-screen B closes it.
+- **When it shows**: the snapshot's `field` (VERSION 8): `$scene` is a Scene_Map, no battle, no `$game_temp.in_menu` /
+  `menu_calling` / `message_window_showing`, no transfer or transition, the map's interpreter not running, no forced move route,
+  and not inside `Scene_Map#call_menu` (wrapped by `hook_map_menu`: v16 / v17's pause menu runs inside it and sets none of the
+  flags). A state made before VERSION 8 carries the old preload (a state is the whole Ruby heap): the app falls back to the scene's
+  name there. The mailbox is read every 250 ms (the preload writes every 15 frames).
+- **Pad B and Insurgence's menu**: the core presses both of B's Windows keys (X and Escape); Insurgence gives X its own job ahead of
+  the pause menu, so the menu never opened from a pad. `hook_pad_cancel` (older engines only) reads X as up while Escape is down.
+- **The head on the Town Map**: Insurgence's trainer type is 2 but its heads are `mapPlayer000` / `001`; `PokeDaisyClassic.head`
+  tries the player's id and gender next, then the first head.
+- **Getting test saves headless** (none of it in the app): Reborn's and Rejuvenation's intros stall the pad on their password /
+  update prompts and Infinite Fusion's quits on its unofficial-copy notice's link, so each save was made from Ruby: a party, a route,
+  the intro's interpreter emptied (`@list = nil`, never `clear` while its command runs), `message_window_showing` cleared,
+  `Graphics.transition(0)`, then the game's own save (`Kernel.pbSave`; Infinite Fusion `SaveData.save_to_file` after its
+  `migrateOldSavesToCharacterCustomization`). Continue from the title afterwards: a state taken mid-fix kept stale loops.
+
+## EXPAND (2026-11-30)
+
+`ASPECT` on `EXPAND` widens the PC games too, as they boot: `linux/pc_games/pokedaisy_wide.rb`, a preload that is inert
+as shipped (`ASPECT = nil`; the Linux host builds every preload in) and that the app writes with the screen's aspect
+(`PcGames.installPreloads(context, wideAspect)`, `wideAspectFor`: the display's real size, 4:3 to 21:9) or leaves out.
+Found headless with `pc_probe` on the Thor (its framebuffer now at least 1920 x 1080, for a game that resizes):
+
+- `Graphics.resize_screen(w, h)` is wrapped: the core is asked for `w + 2m` (`m` each side), and `Graphics.width`
+  keeps answering `w`, so the games lay everything out as before. A game that never asks keeps Game.ini's size, made
+  wide at the preload's end. The core takes the wider screen and draws all of it; `Graphics.resize_window` (Insurgence's
+  Platform script sets the window to the game's size) makes it send that size as its picture, so the wide one is put
+  back after it.
+- Everything the game puts on the screen moves right by `m`: `Viewport#initialize`, and `Sprite` / `Window`'s `x` (and
+  their first place) when they have no viewport. These go on top of the game's own methods (Essentials'
+  SpriteResizer replaces `Viewport#initialize` and `Sprite#x`), so they're installed at the first `Graphics.update`.
+  Walking `ObjectSpace` to move objects made before is out: the sandbox aborts on a type check
+  (`check_object_type`), which Ruby can't rescue.
+- `Spriteset_Map#update` runs with `Graphics.width` at the whole width (the games size the map's viewports from it
+  every frame and skip characters they think are off the screen), then every viewport of the spriteset (instance and
+  class variables: newer Essentials keeps `@@viewport0/1/3`, made as its scripts load) is set to the whole width with
+  its `ox` moved by `-m` from the game's own (the one it didn't set itself last frame).
+- Newer Essentials' `TilemapRenderer` (Infinite Fusion) is made with the whole width's grid and updated with every
+  map's camera `m` further left, its tiles put back by `m`. `LargePlane` (fog, panoramas, menu backdrops) is drawn over
+  the whole width from the left margin, its tiling shifted to match.
+- `Graphics.snap_to_bitmap` gives the game's own picture (the middle), as its transitions expect.
+
+The host: `pk_pc.c`'s framebuffer grows when the core reports a bigger screen (`growFramebuffer`, same object, the core's
+GL bindings put back), the touch controls lay out for the wide picture, and a resume state records the width it was made
+at (its sidecar's `wide`): made at another, it isn't loaded and the game boots from its save. Checked on the Thor:
+Reborn, Rejuvenation and Infinite Fusion's fields wide to 16:9 with the HUD in the picture's corners; their menus, party
+screens, title and file screens in the middle; Insurgence's title and menus in the middle (no save of it to see its field
+yet). Known: on Rejuvenation's Route 1 the water's shading changes at the game's old edges.
+
+## START, SELECT and SETTINGS (2026-11-30)
+
+The core turns the RetroPad into a PC keyboard (found with a per-frame logger in the probe): A Enter / Space / C, B X +
+Escape, START Alt (+ E), SELECT nothing, L Q (AUX1), R W (AUX2), X Left Shift (ACTION), Y A (JUMPUP), L2 Ctrl, R2 Shift,
+L3 S (JUMPDOWN), R3 D (SPECIAL). The app now sends START as B's keys (the game's menu, as on a console) and SELECT as
+START's Alt (the speed-up): `pcGameMask` (PcCore.kt), `PcInputTest`. Reborn and Rejuvenation toggle their turbo on Alt;
+games with Marin's "Better Fast-forward Mode" (Infinite Fusion: `SPEEDUP_STAGES`) read `Input::AUX1`, so the companion
+preload's `hook_speedup` lets Alt count as AUX1 there (`press?` and `trigger?`; a tap steps `$GameSpeed`, checked in the
+probe).
+
+The companion's SETTINGS: `PcGameActivity.pcSettings`, `PrefsCompanionSettings` with `shownRows` = the rows that work
+here (ASPECT, HUD, THEME, DARK MODE, BATTLE HINTS, BATTLE STYLE, TAB BAR, CLICK SOUND, TOUCH CONTROLS, LANGUAGE, HELP);
+HUD and TOUCH CONTROLS are read again 4 times a second (`refreshPrefs`), so a change shows at once. RESTART GAME stops
+the core, drops the resume state and starts the activity again once the core is down (one core at a time).
+
+### EXPAND: battles and the right edge (2026-11-30)
+
+- **Battles cut and shifted left** (Reborn): its battle opening sets each sprite's `ox` to its viewport's `rect.x`, so a
+  margin put into the rect moved every battle sprite left by it. In games with Essentials' SpriteResizer (Reborn,
+  Rejuvenation, Insurgence) the margin now goes in where it writes the real position (`_recteq_SpriteResizer`,
+  `_xeq_SpriteResizer`), and the rects and x the game reads keep its own numbers. `$ResizeOffsetX` isn't used for it:
+  Insurgence sets it back to 0 when its load screen opens. `Graphics.width` is wrapped again over a game's own at the
+  first update (Insurgence defines one), for the full-width scope.
+- **A flicker at the right edge while walking** (Reborn): mkxp-z's native tilemap draws a fixed 22 columns (`viewpW`
+  21 in `tilemap.cpp`, an inclusive loop) from up to 31 px left of the screen, so it always covers 21 tiles (672 px)
+  and no more; at 682 px the last few pixels went black on some frames of a step. Games on the native tilemap are
+  widened to 672 px at most (`NATIVE_TILEMAP_W`; on a 16:9 screen a thin bar is left each side); newer Essentials'
+  `TilemapRenderer` (Infinite Fusion) sizes its own grid and keeps the full width. A wider viewport, a wider core
+  screen or the spriteset made at the full width changed nothing: the column count is a constant.
+- Resume states hold the preload's code (the whole Ruby heap): one made before a preload change brings the old
+  behaviour back until it's left behind.

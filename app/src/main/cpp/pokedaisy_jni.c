@@ -412,6 +412,12 @@ Java_com_pokedaisy_app_MgbaCore_pkWideSetDraw(JNIEnv* env, jobject thiz, jboolea
     pk_api_wide_set_draw(draw == JNI_TRUE);
 }
 
+// EXPAND MENUS: a menu screen's sides wide (true) or plain black (false, the default). Any thread.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkWideMenuWide(JNIEnv* env, jobject thiz, jboolean wide) {
+    pk_api_wide_menu_wide(wide == JNI_TRUE);
+}
+
 // WIDE: the last frame wasn't drawn (pkWideSetDraw(false)): nothing new to publish. Emu thread.
 JNIEXPORT jboolean JNICALL
 Java_com_pokedaisy_app_MgbaCore_pkWideSkipped(JNIEnv* env, jobject thiz) {
@@ -1159,6 +1165,17 @@ Java_com_pokedaisy_app_MgbaCore_pkNdsBottomBuffer(JNIEnv* env, jobject thiz) {
     return (*env)->NewDirectByteBuffer(env, pk_nds_bottom(), (jlong) PK_NDS_W * PK_NDS_H * 4);
 }
 
+// A hack's own ITCM code under the PC / FLY jobs' hook (Boundless Black 2's), as its cart has it: put back after every
+// job (pk_nds_keep_itcm). Empty = none. Emu thread.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsKeepItcm(JNIEnv* env, jobject thiz, jint addr, jbyteArray bytes) {
+    if (!pk_nds_active()) return;
+    jsize len = bytes ? (*env)->GetArrayLength(env, bytes) : 0;
+    jbyte* b = len ? (*env)->GetByteArrayElements(env, bytes, NULL) : NULL;
+    pk_nds_keep_itcm((uint32_t) addr, (const uint8_t*) b, (uint32_t) len);
+    if (b) (*env)->ReleaseByteArrayElements(env, bytes, b, JNI_ABORT);
+}
+
 // A DS game's frames no one will see (fast-forward's): this one / the next skip their drawing (pk_nds_set_draw).
 // The cart's wild encounter rates by map header id ([map, grass, surf] triples), for WILD ENCOUNTERS back on. Emu thread.
 JNIEXPORT void JNICALL
@@ -1168,6 +1185,16 @@ Java_com_pokedaisy_app_MgbaCore_pkNdsWildRates(JNIEnv* env, jobject thiz, jintAr
     jint* t = (*env)->GetIntArrayElements(env, triples, NULL);
     pk_nds_set_wild_rates((const int32_t*) t, len / 3);
     (*env)->ReleaseIntArrayElements(env, triples, t, JNI_ABORT);
+}
+
+// OTHER VERSION: [map, offset, own, other] quads (empty: off). Emu thread.
+JNIEXPORT void JNICALL
+Java_com_pokedaisy_app_MgbaCore_pkNdsOtherVersion(JNIEnv* env, jobject thiz, jintArray quads) {
+    if (!pk_nds_active() || !quads) return;
+    jsize len = (*env)->GetArrayLength(env, quads);
+    jint* q = (*env)->GetIntArrayElements(env, quads, NULL);
+    pk_nds_set_other_version((const int32_t*) q, len / 4);
+    (*env)->ReleaseIntArrayElements(env, quads, q, JNI_ABORT);
 }
 
 // A game kit's DS cart (pk_nds_set_kit_port): its base (0 clears it), header code and revision, its port words. Before

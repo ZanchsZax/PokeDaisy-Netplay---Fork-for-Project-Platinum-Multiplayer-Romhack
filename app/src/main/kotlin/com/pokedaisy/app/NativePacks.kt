@@ -30,10 +30,12 @@ object NativePacks {
 
     /** The PC core's hosted build (scripts/build_pc_core.sh; replace all four together when the core is rebuilt). */
     private const val PC_CORE_FILE = "mkxp-z_libretro_android.so"
-    private const val PC_CORE_URL = ""
-    private const val PC_CORE_SHA256 = ""
-    private const val PC_CORE_SIZE = 0L
-    private const val PC_CORE_GZIP_SIZE = 0L
+    // Hosted with 1.7.0 beta 2's files (dist/pc-core/ on the release Mac, staged into website/release-files/v1.7.0-beta.2/);
+    // later releases keep pointing here until the core changes.
+    private const val PC_CORE_URL = "https://pokedaisy.com/dl/v1.7.0-beta.2/mkxp-z_libretro_android.so.gz"
+    private const val PC_CORE_SHA256 = "1b27cb701998ba9bb57756213aa9a09e962f1e72e47b6f7e243deaf04f276141"
+    private const val PC_CORE_SIZE = 46478584L
+    private const val PC_CORE_GZIP_SIZE = 20060609L
 
     /** The pack [id] this build downloads, or null when it needs none (the code is in the APK, or none is hosted). */
     fun pack(context: Context, id: String): Pack? = when (id) {

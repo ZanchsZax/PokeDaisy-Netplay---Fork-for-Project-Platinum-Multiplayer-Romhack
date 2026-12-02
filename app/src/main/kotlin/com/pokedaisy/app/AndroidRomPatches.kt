@@ -71,6 +71,8 @@ internal class AndroidRomPatches(activity: ComponentActivity, onAdded: (File) ->
             owner.runOnUiThread {
                 when {
                     XdeltaPatch.looksLikeXdelta(head) -> flow.startOther { xdelta(uri, fileName) }
+                    UpsPatch.looksLikeUps(head) -> flow.startOther { ups(uri, fileName) }
+                    head.size >= 4 && head.copyOfRange(0, 4).decodeToString() == "PATC" -> flow.startOther { ips(uri, fileName) }
                     zipped -> flow.startOther {
                         val inPlace = RomUris.originalPath(owner, uri)?.let(::File)?.takeIf { it.isFile && it.canRead() }
                         if (inPlace != null) legacy(inPlace, fileName, temporary = false) else {
@@ -180,6 +182,97 @@ internal class AndroidRomPatches(activity: ComponentActivity, onAdded: (File) ->
         XyLegacyPatch.Reason.BAD_RESULT -> RomPatchFlow.messageFor(BpsPatch.Reason.BAD_RESULT)
     }
 
+    private fun readPatch(uri: Uri): ByteArray = checkNotNull(owner.contentResolver.openInputStream(uri)).use { input ->
+        val out = java.io.ByteArrayOutputStream()
+        RomIntake.copyCapped(input, out, SMALL_PATCH_MAX_BYTES)
+        out.toByteArray()
+    }
+
+    private fun planFor(base: File, fileName: String, check: String? = null): RomPatchFlow.Plan {
+        val platform = RomPatcher.platformOf(base)
+        return RomPatchFlow.Plan(
+            base.absoluteFile.toOkioPath(), GameTitles.label(owner, prefs, base),
+            RomPatcher.outputDir(platform, base, prefs.romsFolders, importedDir).absoluteFile.toOkioPath(),
+            RomPatcher.outputName(fileName, RomPatcher.extensionFor(base, platform)), check = check,
+        )
+    }
+
+    private fun readBase(base: File): ByteArray = RomArchive.open(base).use { it.readBytes() }
+
+    /** A .ups patch: like a BPS one, its base found by its CRC32 among the library's ROMs. */
+    private fun ups(uri: Uri, fileName: String): RomPatchFlow.Other {
+        val patch = try { UpsPatch.parse(readPatch(uri)) } catch (error: BpsPatch.Error) {
+            throw RomPatchFlow.Refused(RomPatchFlow.messageFor(error.reason))
+        }
+        val info = RomPatchFlow.PatchInfo(fileName, patch.sourceSize, patch.sourceCrc, patch.targetSize, "")
+        return RomPatchFlow.Other(
+            info,
+            find = { progress ->
+                RomPatcher.findBase(RomFolder.allRomFiles(owner, prefs), patch.sourceSize, patch.sourceCrc, crcs, progress)
+                    ?.let { planFor(it, fileName) }
+            },
+            write = { plan, progress ->
+                try {
+                    val out = patch.apply(readBase(plan.base.toFile()))
+                    progress(0.9f)
+                    added(RomPatcher.writePatched(out, plan.dir.toFile(), plan.name)).also { progress(1f) }
+                } catch (error: BpsPatch.Error) {
+                    throw RomPatchFlow.Refused(RomPatchFlow.messageFor(error.reason))
+                }
+            },
+            notFound = { tr("No ROM in your library fits this patch. Add its base ROM to your library or a ROMs folder, then try again.") },
+        )
+    }
+
+    /**
+     * An .ips patch. It names nothing of its base and checks nothing, so the base is one of the library's ROMs whose
+     * patched result is a ROM the app knows by its SHA-1 (a supported hack); failing that, the one ROM of the retail
+     * game the patch's file name names ("... FireRed ..."), said so in the window. Anything less, it won't guess.
+     */
+    private fun ips(uri: Uri, fileName: String): RomPatchFlow.Other {
+        val patch = try { IpsPatch.parse(readPatch(uri)) } catch (error: BpsPatch.Error) {
+            throw RomPatchFlow.Refused(RomPatchFlow.messageFor(error.reason))
+        }
+        val info = RomPatchFlow.PatchInfo(fileName, 0, 0, 0, "", madeFor = tr("A ROM the patch's name says, or one it makes a game the app knows"))
+        fun letters(s: String) = s.lowercase().filter { it in 'a'..'z' }
+        val wanted = IPS_GAMES.filter { letters(fileName).contains(it) }
+        return RomPatchFlow.Other(
+            info,
+            find = { progress ->
+                val all = RomFolder.allRomFiles(owner, prefs).distinctBy { it.absolutePath }
+                    .filter { it.isFile && RomArchive.romSize(it) in (patch.extent.toLong() / 2)..BpsPatch.MAX_BYTES }
+                val named = all.filter { f -> wanted.any { letters(GameTitles.label(owner, prefs, f)).contains(it) } }
+                // Named ones first; at most a dozen read in full.
+                val tries = (named + (all - named.toSet())).take(IPS_MAX_TRIES)
+                var found: File? = null
+                tries.forEachIndexed { i, rom ->
+                    if (found == null) {
+                        val sha = runCatching { sha1Hex(patch.apply(readBase(rom))) }.getOrNull()
+                        if (sha != null && GameTitles.BY_SHA1.containsKey(sha)) found = rom
+                    }
+                    progress((i + 1f) / tries.size)
+                }
+                found?.let { planFor(it, fileName, check = tr("The patched ROM is one the app knows")) }
+                    ?: named.singleOrNull()?.let { planFor(it, fileName, check = tr("Matched by the patch's name: an IPS patch can't be checked")) }
+            },
+            write = { plan, progress ->
+                try {
+                    val out = patch.apply(readBase(plan.base.toFile()))
+                    progress(0.9f)
+                    added(RomPatcher.writePatched(out, plan.dir.toFile(), plan.name)).also { progress(1f) }
+                } catch (error: BpsPatch.Error) {
+                    throw RomPatchFlow.Refused(RomPatchFlow.messageFor(error.reason))
+                }
+            },
+            notFound = {
+                tr("An IPS patch doesn't say which ROM it's for. Put the base game's name in the patch's file name (for example \"FireRed\"), keep one copy of that game in your library, then try again.")
+            },
+        )
+    }
+
+    private fun sha1Hex(bytes: ByteArray): String =
+        java.security.MessageDigest.getInstance("SHA-1").digest(bytes).joinToString("") { "%02x".format(it) }
+
     /**
      * An .xdelta patch: copied into the cache (it's read window by window, more than once), its base found by trying
      * the library's ROMs against its blocks' checksums.
@@ -253,6 +346,12 @@ internal class AndroidRomPatches(activity: ComponentActivity, onAdded: (File) ->
     private companion object {
         /** A DS hack's patch runs to tens of MB; past this it isn't one. */
         const val XDELTA_MAX_BYTES = 512L shl 20
+        /** An IPS or UPS patch is read whole: far bigger than any GBA / DS hack's. */
+        const val SMALL_PATCH_MAX_BYTES = 64L shl 20
+        const val IPS_MAX_TRIES = 12
+        /** The retail games an IPS patch's file name may name (matched against the library's titles). */
+        val IPS_GAMES = listOf("firered", "leafgreen", "emerald", "ruby", "sapphire", "crystal", "yellow", "platinum",
+            "heartgold", "soulsilver", "black", "white", "diamond", "pearl")
         /** X / Y Legacy's set is 300 MB. */
         const val LEGACY_MAX_BYTES = 1L shl 30
         /** "V1.0" in a patch set's file name. */

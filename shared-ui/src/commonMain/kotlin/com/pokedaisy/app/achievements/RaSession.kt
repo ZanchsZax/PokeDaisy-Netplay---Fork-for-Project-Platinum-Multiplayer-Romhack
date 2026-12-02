@@ -148,6 +148,8 @@ class RaSession(
     @Volatile private var flightActive = false
     /** WILD PIN is on (WildPin.kt): the next wild Pokémon is the player's pick, so achievements idle the same way. */
     @Volatile private var wildPinActive = false
+    /** OTHER VERSION is on in a HeartGold / SoulSilver game: the wild Pokémon aren't the cart's own. */
+    @Volatile private var otherVersionActive = false
     /** LEVEL UP ALL raised the party or PC (LevelUpAll.kt): a set's level goals could be reached that way, so paused the
      * same way until another game opens. */
     @Volatile private var levelUpActive = false
@@ -162,7 +164,9 @@ class RaSession(
     private fun notificationsOn() = prefs()?.raPopups ?: true
 
     /** Which progress pop-ups are news: see [ProgressGate]. */
-    private val progressGate = ProgressGate()
+    private val progressGate = ProgressGate<AchievementPopup>()
+    /** Game frames run with achievements on, for [progressGate]'s hold. */
+    private var gameFrames = 0L
 
     /** [popup] to the hosts, unless the player turned that kind off (progress has its own switch). */
     private fun emitPopup(popup: AchievementPopup) {
@@ -367,7 +371,8 @@ class RaSession(
             resumeProgress?.let { native.raDeserializeProgress(it) }
             resumeProgress = null
         }
-        if (achievementsIdle(cheatsActive || flightActive || expShareActive || levelUpActive, shinyOddsActive, coopBattle, wildPinActive)) native.raIdle() else native.raDoFrame()
+        if (achievementsIdle(cheatsActive || flightActive || expShareActive || levelUpActive || otherVersionActive, shinyOddsActive, coopBattle, wildPinActive)) native.raIdle() else native.raDoFrame()
+        gameFrames++
         // Debug builds: what rc_client sees, every ~10 s of emulated time.
         if (debug && ++debugFrames >= 600) {
             debugFrames = 0
@@ -444,6 +449,19 @@ class RaSession(
         if ((_state.value.game?.total ?: 0) > 0) emitPopup(wildPinPopup(active))
     }
 
+    /** OTHER VERSION went on or off: pauses / resumes, and says so when the game has a set. */
+    fun setOtherVersionActive(active: Boolean) {
+        if (active == otherVersionActive) return
+        otherVersionActive = active
+        _state.update { it.copy(otherVersionPaused = active) }
+        if (!ready || !coreAttached) return
+        if ((_state.value.game?.total ?: 0) > 0) emitPopup(otherVersionPopup(active))
+    }
+
+    private fun otherVersionPopup(active: Boolean) =
+        if (active) AchievementPopup(AchievementPopup.Kind.NOTICE, tr("OTHER VERSION") + ": " + tr("ON"), tr("Achievements are paused while OTHER VERSION is on."))
+        else AchievementPopup(AchievementPopup.Kind.NOTICE, tr("OTHER VERSION") + ": " + tr("OFF"), tr("Achievements are back on."))
+
     private fun wildPinPopup(active: Boolean) =
         if (active) AchievementPopup(AchievementPopup.Kind.NOTICE, tr("WILD PIN ON"), tr("Achievements are paused while a WILD PIN is on."))
         else AchievementPopup(AchievementPopup.Kind.NOTICE, tr("WILD PIN OFF"), tr("Achievements are back on."))
@@ -469,7 +487,8 @@ class RaSession(
     fun onCoreStopped() {
         // A WILD PIN ends with its game (only a GBA game services one, so the next GB / DS game would keep the pause).
         wildPinActive = false
-        _state.update { it.copy(wildPinPaused = false) }
+        otherVersionActive = false
+        _state.update { it.copy(wildPinPaused = false, otherVersionPaused = false) }
         if (!ready) return
         coreAttached = false
         romHash = null
@@ -505,7 +524,9 @@ class RaSession(
     private fun refreshList() {
         val bytes = native.raAchievementList() ?: return
         val list = parseAchievementList(bytes)
-        list.forEach { progressGate.seen(it.id, it.progress) }
+        progressGate.listed(list.map { it.id to it.progress }, gameFrames).forEach(::emitPopup)
+        // A rise still held: read the list again for it.
+        if (progressGate.waiting) listDirty = true
         val boards = native.raLeaderboardList()?.let { parseLeaderboardList(it) }.orEmpty()
         _state.update { s ->
             s.copy(
@@ -609,6 +630,7 @@ class RaSession(
                     if (shinyOddsActive) emitPopup(shinyOddsPopup(true))
                     if (flightActive) emitPopup(flightPopup(true))
                     if (wildPinActive) emitPopup(wildPinPopup(true))
+                    if (otherVersionActive) emitPopup(otherVersionPopup(true))
                     if (levelUpActive) emitPopup(levelUpPopup())
                 }
             }
@@ -662,9 +684,9 @@ class RaSession(
                 AchievementPopup(AchievementPopup.Kind.MASTERED, e.title ?: tr("GAME COMPLETE"), tr("EVERY ACHIEVEMENT UNLOCKED"), e.badgeUrl)
             RaEvent.PROGRESS_SHOW, RaEvent.PROGRESS_UPDATE -> {
                 listDirty = true
-                if (progressGate.shows(e.id, e.extra)) {
-                    AchievementPopup(AchievementPopup.Kind.PROGRESS, e.title.orEmpty(), e.extra, e.badgeUrl, achievementId = e.id)
-                } else null
+                // Shown now only when unreadable; a rise shows once the list confirms it (refreshList).
+                progressGate.offer(e.id, e.extra, gameFrames,
+                    AchievementPopup(AchievementPopup.Kind.PROGRESS, e.title.orEmpty(), e.extra, e.badgeUrl, achievementId = e.id))
             }
             RaEvent.LEADERBOARD_STARTED -> AchievementPopup(AchievementPopup.Kind.LEADERBOARD, e.title.orEmpty(), tr("LEADERBOARD ATTEMPT STARTED"))
             RaEvent.LEADERBOARD_FAILED -> AchievementPopup(AchievementPopup.Kind.LEADERBOARD, e.title.orEmpty(), tr("LEADERBOARD ATTEMPT FAILED"))
@@ -723,28 +745,62 @@ internal fun achievementsIdle(cheats: Boolean, shinyOdds: Boolean, coopBattle: B
 /**
  * Progress pop-ups for real progress only. rc_client reports every change of a measured value, and memory that moves for
  * a moment (a wild battle starting in Emerald or LeafGreen, its save blocks shifting) set off pop-ups for achievements
- * that had nothing to do with it, in every battle. One shows only when its achievement's progress goes past the most it
- * has had this game (the achievement list's values count as had). A progress it can't read as "a/b" or "n%" still shows.
+ * that had nothing to do with it, in every battle. So a rise past where the achievement has settled is held ([offer])
+ * until the achievement list, read at least [HOLD_FRAMES] later ([listed]), still has it; and a value shows once a game.
+ *
+ * Where an achievement has settled is what the list reads twice in a row (or first, after [reset]: a load), up or down.
+ * Until 1.7.0 beta 1 the gate kept the most each achievement had ever read, a battle's moving memory included: one high
+ * read put every real step after it under that mark, and progress pop-ups stopped for the rest of the game (a player's
+ * report, Seaglass: 159 -> 160 trainers, no pop-up). A progress it can't read as "a/b" or "n%" shows at once.
  */
-internal class ProgressGate {
+internal class ProgressGate<T : Any> {
+    private class Held<T>(val fraction: Double, val frame: Long, val popup: T)
+
     private val lock = SynchronizedObject()
-    private val best = HashMap<Int, Double>()
+    private val settled = HashMap<Int, Double>()
+    private val lastListed = HashMap<Int, Double>()
+    private val shown = HashMap<Int, MutableSet<Double>>()
+    private val held = HashMap<Int, Held<T>>()
+    private var baseline = true
 
-    fun reset() = synchronized(lock) { best.clear() }
+    fun reset() = synchronized(lock) { settled.clear(); lastListed.clear(); shown.clear(); held.clear(); baseline = true }
 
-    /** The achievement list's [progress] for [id]: had, so only something past it pops up. */
-    fun seen(id: Int, progress: String?) = synchronized(lock) {
-        val f = progressFraction(progress) ?: return@synchronized
-        if (f > (best[id] ?: -1.0)) best[id] = f
+    /** Rises waiting for the list to confirm them: the list should be read again. */
+    val waiting: Boolean get() = synchronized(lock) { held.isNotEmpty() }
+
+    /** A progress event for [id] at [progress] on game [frame]: [popup] when it shows now (unreadable progress), else
+     * null - a rise past where it settled is held for [listed] to confirm, anything else is dropped. */
+    fun offer(id: Int, progress: String?, frame: Long, popup: T): T? = synchronized(lock) {
+        val f = progressFraction(progress) ?: return@synchronized popup
+        if (f <= (settled[id] ?: -1.0) || shown[id]?.contains(f) == true) { held.remove(id); return@synchronized null }
+        // A newer rise replaces the one held, keeping its wait (the read has been up since then).
+        held[id] = Held(f, held[id]?.frame ?: frame, popup)
+        null
     }
 
-    /** Whether a progress event for [id] at [progress] is news (and remembers it). */
-    fun shows(id: Int, progress: String?): Boolean = synchronized(lock) {
-        val f = progressFraction(progress) ?: return@synchronized true
-        val before = best[id]
-        if (before != null && f <= before) return@synchronized false
-        best[id] = f
-        true
+    /** The achievement list on game [frame] (id to progress): the held rises it confirms, to show. */
+    fun listed(list: List<Pair<Int, String?>>, frame: Long): List<T> = synchronized(lock) {
+        val out = ArrayList<T>()
+        val listedIds = HashSet<Int>()
+        for ((id, progress) in list) {
+            val f = progressFraction(progress) ?: continue
+            listedIds += id
+            if (baseline || lastListed[id] == f) settled[id] = f
+            lastListed[id] = f
+            val h = held[id] ?: continue
+            if (frame - h.frame < HOLD_FRAMES) continue
+            held.remove(id)
+            if (f >= h.fraction && shown.getOrPut(id) { HashSet() }.add(h.fraction)) out += h.popup
+        }
+        // A held rise for an achievement the list doesn't read as a fraction: nothing to confirm it against.
+        held.keys.filter { it !in listedIds }.forEach { held.remove(it) }
+        baseline = false
+        out
+    }
+
+    companion object {
+        /** Half a second of game frames: a battle's moving memory has settled by then. */
+        const val HOLD_FRAMES = 30L
     }
 }
 

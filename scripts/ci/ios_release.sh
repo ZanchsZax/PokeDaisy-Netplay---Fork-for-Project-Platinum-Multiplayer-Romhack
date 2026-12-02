@@ -15,6 +15,10 @@ xcrun vtool -show-build "$app/PokeDaisy" | grep -E 'platform[[:space:]]+IOS$'
 pkg="$(mktemp -d)"
 mkdir -p "$pkg/Payload" "$out"
 ditto "$app" "$pkg/Payload/PokeDaisy.app"
-(cd "$pkg" && ditto -c -k --keepParent Payload "$OLDPWD/$out/PokeDaisy.ipa")
+# No macOS metadata in the zip: plain ditto -c -k adds an AppleDouble file per extended attribute (39 in 1.7.0 beta 1,
+# Payload/._PokeDaisy.app among them), and SideStore then found no app bundle in the IPA.
+(cd "$pkg" && ditto -c -k --norsrc --noextattr --noqtn --noacl --keepParent Payload "$OLDPWD/$out/PokeDaisy.ipa")
+if unzip -Z1 "$out/PokeDaisy.ipa" | grep -E '(^|/)\._|__MACOSX'; then echo "macOS metadata in the IPA" >&2; exit 1; fi
+test "$(unzip -Z1 "$out/PokeDaisy.ipa" | grep -cE '^Payload/[^/]+\.app/$')" = 1
 python3 scripts/generate_altstore_source.py "$out/PokeDaisy.ipa" "v$version" > "$out/source.json"
 ls -l "$out"

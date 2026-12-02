@@ -26,3 +26,8 @@ const OBTAINIUM_APP = {
 };
 export const OBTAINIUM_DEEP_LINK = `obtainium://app/${encodeURIComponent(JSON.stringify(OBTAINIUM_APP))}`;
 export const OBTAINIUM_URL = `https://apps.obtainium.imranr.dev/redirect?r=${encodeURIComponent(OBTAINIUM_DEEP_LINK)}`;
+
+// AltStore Classic and SideStore source (docs/manual/ios-install.md): follows the newest stable release.
+export const ALTSTORE_SOURCE_URL = 'https://pokedaisy.com/downloads/latest/source.json';
+export const ALTSTORE_URL = `altstore://source?url=${encodeURIComponent(ALTSTORE_SOURCE_URL)}`;
+export const SIDESTORE_URL = `sidestore://source?url=${encodeURIComponent(ALTSTORE_SOURCE_URL)}`;

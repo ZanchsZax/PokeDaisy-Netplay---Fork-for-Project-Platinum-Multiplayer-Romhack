@@ -72,6 +72,21 @@ class Black2DecodeTest {
     }
 
     @Test
+    fun `the POKEMON switch - where the party screen shows each Pokemon, before and after a switch`() {
+        val b = GEN5_BLACK2.battle!!
+        // After the third (APPLE) was sent out: the screen shows APPLE, ZOROARK, SAMSUNG, ... (the battle's order); the one
+        // out (place 0) isn't offered.
+        val switched = FixtureMemoryReader.load("black2_switched")
+        val t = read("black2_switched")
+        assertEquals(listOf(500, 571, 547, 520, 55, 505), t.party.map { it.species })   // the save's order, unchanged
+        assertEquals(547, t.battleMons[BATTLE_POS_PLAYER_LEFT].species)
+        assertEquals(listOf(2, 1, null, 3, 4, 5), t.party.map { gen5SwitchSlot(switched, b, it.personality) })
+        assertEquals(null, gen5SwitchSlot(switched, b, 0x12345678L))
+        // Its touch screen's panels: GEN5 now carries the party screen's (HeartGold's places).
+        assertEquals(com.pokedaisy.app.NdsBattleTaps.GEN4.partySlots, com.pokedaisy.app.NdsBattleTaps.GEN5.partySlots)
+    }
+
+    @Test
     fun `the second save - a full bag, money at its cap, a Max Repel's steps`() {
         val t = read("black2_nimbasa")
         assertEquals(listOf(646, 561), t.party.map { it.species })

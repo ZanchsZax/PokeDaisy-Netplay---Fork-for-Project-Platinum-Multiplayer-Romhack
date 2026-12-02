@@ -861,12 +861,31 @@ static inline uint16_t tint555(uint16_t c) {
     return (uint16_t) (r | g << 5 | b << 10);
 }
 
+/** The OBJ palette slots only priority-0 sprites show this frame (none of 1-3): a menu's icons drawn as sprites over its
+ * windows (Monomyth's pause menu: a player's report, 2026-11-24, its icons came out dark at night). The field's people
+ * and effects sit at priority 1-2 (Gen 3's elevations; 0 only on a rare top elevation), so they're tinted as before. */
+static void menuObjPalettes(const uint16_t* oam, bool out[16]) {
+    bool top[16] = { false }, under[16] = { false };
+    for (int k = 0; oam && k < 128; k++) {
+        uint16_t a0 = oam[k * 4], a2 = oam[k * 4 + 2];
+        if ((a0 & 0x0300) == 0x0200 || (a0 & 0x2000)) continue;   // hidden, or 8bpp (one 256-colour palette)
+        int y = a0 & 0xFF;
+        if (y >= 160 && y < 192) continue;                          // parked below the screen
+        int slot = a2 >> 12;
+        if (((a2 >> 10) & 3) == 0) top[slot] = true; else under[slot] = true;
+    }
+    for (int i = 0; i < 16; i++) out[i] = top[i] && !under[i];
+}
+
 static void tintPalettes(struct GBAVideoRenderer* r, const uint16_t* pal) {
     bool on = tintR != 256 || tintG != 256 || tintB != 256;
     if ((!on && !tintShown) || !r->writePalette) return;
+    bool menuObj[16] = { false };
+    if (on && hookGba) menuObjPalettes(hookGba->video.oam.raw, menuObj);
     for (int i = 0; i < 512; i++) {
         if (i >= 13 * 16 && i < 256) continue;
-        r->writePalette(r, (uint32_t) (i * 2), on ? tint555(pal[i]) : pal[i]);
+        bool keep = i >= 256 && menuObj[(i - 256) >> 4];
+        r->writePalette(r, (uint32_t) (i * 2), on && !keep ? tint555(pal[i]) : pal[i]);
     }
     tintShown = on;
 }
@@ -1771,7 +1790,11 @@ static bool holeLeft;   // pk_wide_hole: the host puts the frame's own pixels in
 // the more so the bigger the window. Only an ordinary field frame goes through it (cacheReady); anything else
 // takes the full rebuild, and the two give the same pixels. Water and flowers change tiles every few frames: those
 // cells are redrawn a few a frame (CACHE_STALE_CELLS), so in the margins an animation can run a few frames late.
+#if PK_WIDE_MAX_VIEW_W > 504 || PK_WIDE_MAX_VIEW_H > 504
+#define RING_PX 1024
+#else
 #define RING_PX 512
+#endif
 #define RING_CELLS (RING_PX / 8)
 #define CACHE_STALE_CELLS 64
 static uint32_t ringPx[RING_PX][RING_PX];   // the BGs' colour at a world pixel
@@ -2486,6 +2509,22 @@ static int menuPeriod(int y, int from, int dir, uint32_t alpha) {
     return 0;
 }
 
+/** EXPAND MENUS off (the default): beside a menu screen (the bag, the Pokedex, the trainer card, a battle's party) the
+ * window is plain black, not the menu's back layer carried on - its edge tiles repeated read as stripes and glitches
+ * there (players' reports, 2026-11-30). The field and battles stay wide either way. */
+static bool menuBars = true;
+void pk_wide_menu_bars(int on) { menuBars = on != 0; }
+
+/** [menuBars]' black over [x0, x1) x [y0, y1) (the frame's own pixels skipped, as drawMenuRegion does). */
+static void drawMenuBars(int x0, int y0, int x1, int y1, uint32_t* dst, int stride, uint32_t alpha) {
+    for (int j = 0; j < y1 - y0; j++) {
+        for (int x = 0; x < x1 - x0; x++) {
+            dst[j * stride + x] = alpha;
+            holeBuf[j][x] = 0;
+        }
+    }
+}
+
 /** The menu's back layer over [x0, x1) x [y0, y1), past the frame continued from its own edges: each row repeats the
  * pattern found along its edge (menuPeriod), rows above / below the frame its top / bottom row's. No sprites (cursors,
  * icons stay put); transparent = the backdrop colour - unless the back layer is transparent at that row's edge and
@@ -2847,10 +2886,22 @@ static inline int sgn(int v) { return v > 0 ? 1 : v < 0 ? -1 : 0; }
 static const int OAM_W[3][4] = { { 8, 16, 32, 64 }, { 16, 32, 32, 64 }, { 8, 8, 16, 32 } };
 static const int OAM_H[3][4] = { { 8, 16, 32, 64 }, { 8, 8, 16, 32 }, { 16, 32, 32, 64 } };
 
-/** The player's sprite on screen: the shown OAM entries whose tiles are the player's (subsprites split it), their box,
- * the last of them, its priority; [used] = which palette slots any shown entry has. last -1 = not shown. */
+/** How many tiles the player's sprite [s] (gSprites' record) takes: its OAM shape and size (16x32 walking: 8, 32x32 on
+ * a bike: 16). Only those are the player's: the tiles after them are the next sprite's - an NPC's, by load order - and
+ * counting 16 put that NPC in the player's box (a player's FireRed report in Cinnabar: the follower stood by her). */
+static int playerTileSpan(uint32_t s) {
+    uint16_t a0 = r16(s), a1 = r16(s + 2);
+    int shape = a0 >> 14, size = a1 >> 14;
+    if (shape > 2) return 16;
+    int n = OAM_W[shape][size] * OAM_H[shape][size] / 64;
+    return n < 1 ? 16 : n > 64 ? 64 : n;
+}
+
+/** The player's sprite on screen: the shown OAM entries whose tiles are the player's ([base] and the [span] after it;
+ * subsprites split it), their box, the last of them, its priority; [used] = which palette slots any shown entry has.
+ * last -1 = not shown. */
 struct PlayerBox { int x0, y0, x1, y1, prio, last; bool used[16]; };
-static void playerBox(const uint16_t* oam, int base, struct PlayerBox* b) {
+static void playerBox(const uint16_t* oam, int base, int span, struct PlayerBox* b) {
     b->x0 = 999; b->y0 = 999; b->x1 = -999; b->y1 = -999; b->prio = 2; b->last = -1;
     memset(b->used, 0, sizeof(b->used));
     for (int k = 0; k < 128; k++) {
@@ -2859,7 +2910,7 @@ static void playerBox(const uint16_t* oam, int base, struct PlayerBox* b) {
         b->used[a2 >> 12] = true;
         int t = a2 & 0x3FF, shape = a0 >> 14, size = a1 >> 14;
         if (shape > 2) continue;
-        if (t < base || t >= base + 16) continue;
+        if (t < base || t >= base + span) continue;
         int x = a1 & 0x1FF, yy = a0 & 0xFF;
         if (x >= 256) x -= 512;
         if (yy >= 160) yy -= 256;
@@ -3000,10 +3051,10 @@ static void followBegin(struct GBAVideoRenderer* r) {
     if (!followMoving) p = 256;
     // The player's sprite on screen: the OAM entries showing its tiles (subsprites split it), their box.
     uint32_t s = F.sprites + 0x44 * spriteId;
-    int base = (int) (r16(s + 4) & 0x3FF);
+    int base = (int) (r16(s + 4) & 0x3FF), span = playerTileSpan(s);
     const uint16_t* oam = hookGba->video.oam.raw;
     struct PlayerBox pb;
-    playerBox(oam, base, &pb);
+    playerBox(oam, base, span, &pb);
     int x0 = pb.x0, y0 = pb.y0, x1 = pb.x1, y1 = pb.y1, prio = pb.prio, last = pb.last;
     const bool* used = pb.used;
     if (last < 0) { followWhy = 4; return; }
@@ -3027,7 +3078,7 @@ static void followBegin(struct GBAVideoRenderer* r) {
     if (front) {
         for (int k = 0; k <= last && pfirst < 0; k++) {
             int t = oam[k * 4 + 2] & 0x3FF;
-            if (!oamHidden(oam[k * 4]) && t >= base && t < base + 16) pfirst = k;
+            if (!oamHidden(oam[k * 4]) && t >= base && t < base + span) pfirst = k;
         }
         for (int k = pfirst + 1; pfirst >= 0 && k < 128; k++) if (oamHidden(oam[k * 4])) { hole = k; break; }
         if (hole < 0) front = false;
@@ -3601,10 +3652,10 @@ static void rideBegin(struct GBAVideoRenderer* r) {
     int view = facing == 2 ? 1 : facing == 3 || facing == 4 ? 2 : 0;
     bool flip = facing == 4;
     uint32_t s = F.sprites + 0x44 * spriteId;
-    int base = (int) (r16(s + 4) & 0x3FF);
+    int base = (int) (r16(s + 4) & 0x3FF), span = playerTileSpan(s);
     const uint16_t* oam = hookGba->video.oam.raw;
     struct PlayerBox pb;
-    playerBox(oam, base, &pb);
+    playerBox(oam, base, span, &pb);
     if (pb.last < 0) { rideWhy = 4; return; }   // the player not shown (FREE FLIGHT, a warp's fade)
     // Moving: the object's current tile isn't its previous one (a step under way).
     bool moving = le16(oe + 0x10) != le16(oe + 0x14) || le16(oe + 0x12) != le16(oe + 0x16);
@@ -3668,7 +3719,7 @@ static void rideBegin(struct GBAVideoRenderer* r) {
     if (bob) for (int e = 0; e < 128 && rideBobbedN < 8; e++) {
         uint16_t a0 = oam[e * 4], a2 = oam[e * 4 + 2];
         int t = a2 & 0x3FF;
-        if (oamHidden(a0) || t < base || t >= base + 16) continue;
+        if (oamHidden(a0) || t < base || t >= base + span) continue;
         rideBobbed[rideBobbedN] = e;
         rideBobSaved[rideBobbedN++] = a0;
         hookGba->video.oam.raw[e * 4] = (uint16_t) ((a0 & 0xFF00) | ((a0 - bob) & 0xFF));
@@ -3904,7 +3955,7 @@ static void partnerBegin(struct GBAVideoRenderer* r) {
     if (!followPlayer(&cx, &cy, &px, &py, &spriteId) || spriteId >= 64) { partnerWhy = PK_PARTNER_NO_PLAYER; return; }
     const uint16_t* oam = hookGba->video.oam.raw;
     struct PlayerBox pb;
-    playerBox(oam, (int) (r16(F.sprites + 0x44 * spriteId + 4) & 0x3FF), &pb);
+    playerBox(oam, (int) (r16(F.sprites + 0x44 * spriteId + 4) & 0x3FF), playerTileSpan(F.sprites + 0x44 * spriteId), &pb);
     if (pb.last < 0) { partnerWhy = PK_PARTNER_NO_PLAYER; return; }
     // The sprite's top-left, from the player's feet and middle, moved by the difference of the two fine positions.
     int ox = (pb.x0 + pb.x1) / 2 + (partnerReq.fx - selfFine.fx) - 16, oy = pb.y1 + (partnerReq.fy - selfFine.fy) - 32;
@@ -4550,7 +4601,9 @@ int pk_wide_glow(struct mCore* core, const uint32_t* frame, uint32_t* out, struc
     if (v.h > PK_WIDE_MAX_VIEW_H) v.h = PK_WIDE_MAX_VIEW_H;
     if (v.w < 1 || v.h < 1) return 0;
     uint32_t alpha = frame[0] & 0xFF000000;
-    ambientPrepare(frame);
+    // A menu screen fast-forwarded: its black bars (EXPAND MENUS off), as the frames drawn in full have.
+    bool bars = menuBars && lastMode == PK_WIDE_MODE_MENU;
+    if (!bars) ambientPrepare(frame);
     int reach[4] = { -v.x, v.x + v.w - PK_WIDE_W, -v.y, v.y + v.h - PK_WIDE_H };
     for (int j = 0; j < v.h; j++) {
         int Y = v.y + j;
@@ -4562,7 +4615,7 @@ int pk_wide_glow(struct mCore* core, const uint32_t* frame, uint32_t* out, struc
                 memcpy(row + i, frame + Y * PK_WIDE_W + X, (size_t) n * sizeof(uint32_t));
                 i += n - 1;
             } else {
-                row[i] = glowAt(frame, X, Y, reach, alpha);
+                row[i] = bars ? alpha : glowAt(frame, X, Y, reach, alpha);
             }
         }
     }
@@ -4889,6 +4942,8 @@ static void fullDraw(const struct FullView* f) {
             if (!overlay) markBarRows(v.x, v.y, v.w, v.h);   // FireRed's map preview keeps its dimmed map around it
         } else if (battle) {
             drawBattleRegion(v.x, v.y, v.x + v.w, v.y + v.h, true, &raw[0][0], BUF_W, alpha);
+        } else if (menuBars) {
+            drawMenuBars(v.x, v.y, v.x + v.w, v.y + v.h, &raw[0][0], BUF_W, alpha);
         } else {
             drawMenuRegion(v.x, v.y, v.x + v.w, v.y + v.h, true, &raw[0][0], BUF_W, alpha, frame);
         }
@@ -5146,6 +5201,7 @@ static int viewInner(struct mCore* core, const uint32_t* frame, uint32_t* out, s
     holeLeft = false;
     int cacheBgs = 0;
     if (cacheMode && valid && !centre && !overlay && !overlayDim && !transition && !tintShown && mix >= 256 && rawView.w &&
+        v.w <= RING_PX - 8 && v.h <= RING_PX - 8 &&
         cacheReady(io(0x14) & 0x1FF, io(0x16) & 0x1FF, bestH, bestV, &cacheBgs)) {
         if (lineHookless) tilesCompared();
         tileSide ^= 1;

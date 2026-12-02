@@ -12,6 +12,50 @@ class GameSamplerTest {
         override fun dispatch(context: CoroutineContext, block: Runnable) { tasks.addLast(block) }
         fun next() = tasks.removeFirst().run()
         fun drain() { while (tasks.isNotEmpty()) next() }
+        /** What GameSession.close does to posted jobs when the core stops. */
+        fun drop() = tasks.clear()
+        val size get() = tasks.size
+    }
+
+    @Test fun aSampleLostWithTheGameQueueDoesNotStopSamplingAfterTheCoreRestarts() {
+        // Dropped at each of its two hops through the game queue: the dispatch onto it and the delivery back.
+        for (lostDelivery in listOf(false, true)) {
+            val worker = Queue(); val game = Queue(); var delivered = 0
+            val sampler = GameSampler(prepare = { { SnapshotView(connected = true) } }, current = { true },
+                game = game, after = { delivered++ }, worker = worker)
+            try {
+                sampler.requestOnGame()
+                if (lostDelivery) { game.next(); worker.next() }
+                game.drop()   // HOME: the core stops, its queue goes
+                // Before the fix nothing came of these: the lost read was waited for.
+                sampler.requestOnGame(); game.drain(); worker.drain(); game.drain()
+                assertEquals(0, delivered)
+                sampler.restart()   // the core starts again
+                sampler.requestOnGame(); game.next(); worker.next(); game.next()
+                assertEquals(1, delivered)
+                sampler.requestOnGame(); game.next(); worker.next(); game.next()
+                assertEquals(2, delivered)
+            } finally { sampler.close(); game.drain(); worker.drain() }
+        }
+    }
+
+    @Test fun aReadFromBeforeARestartFinishingLateNeitherEndsNorRepeatsTheNewOne() {
+        val worker = Queue(); val game = Queue(); var captures = 0; var delivered = 0
+        val sampler = GameSampler(prepare = { captures++; { SnapshotView(connected = true) } }, current = { true },
+            game = game, after = { delivered++ }, worker = worker)
+        try {
+            sampler.request()            // the old read: decode still on the worker
+            sampler.restart()
+            sampler.request()            // the new read
+            assertEquals(2, captures)
+            worker.next(); game.next()   // the old one lands: delivered, but the new one is still reading
+            sampler.request()            // coalesced into the new read's follow-up
+            assertEquals(2, captures)
+            worker.next(); game.next()   // the new one lands and runs its one follow-up
+            assertEquals(3, captures)
+            worker.drain(); game.drain()
+            assertEquals(3, delivered)
+        } finally { sampler.close(); game.drain(); worker.drain() }
     }
 
     @Test fun aBurstUsesOneRamImageUntilDecodeEndsThenOneFollowUp() {

@@ -696,7 +696,8 @@ int pk_ndsb_finish_save(int maxFrames)
     u32 keys = ds->keys;
     u32 t = touch.exchange(0);
     ds->keys = 0;
-    while (ds->saveDirty && n < maxFrames) {
+    const auto start = std::chrono::steady_clock::now();
+    while (ds->saveDirty && n < maxFrames && pk_nds_finish_save_in_time(start)) {
         pk_ndsb_run_frame();
         n++;
     }

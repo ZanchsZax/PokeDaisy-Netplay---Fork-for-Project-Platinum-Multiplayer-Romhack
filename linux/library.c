@@ -1325,6 +1325,72 @@ static void sort_choose(int v) {
   state_save();
 }
 
+/* ---- ADD TO DESKTOP (a Linux desktop only): a desktop entry that starts the game ----
+ * ~/.local/share/applications/pokedaisy-<file>.desktop (XDG_DATA_HOME's when set): the game in the desktop's app menu,
+ * started straight away by this program; Steam's "Add a Non-Steam Game" lists such entries too (the Steam Deck's desktop
+ * mode). Offered where a desktop runs (XDG_CURRENT_DESKTOP set, not gamescope), never on Windows or the Switch. */
+static char exePath[PATH_MAX];
+void library_set_exe(const char *path) { snprintf(exePath, sizeof exePath, "%s", path ? path : ""); }
+
+static bool desktop_entries(void) {
+#if defined(_WIN32) || defined(PD_SWITCH)
+  return false;
+#else
+  const char *d = getenv("XDG_CURRENT_DESKTOP");
+  return exePath[0] && d && *d && !strstr(d, "gamescope") && getenv("HOME");
+#endif
+}
+
+/* The game menu's rows: PLAY, FAVORITE, INFO, HIDE, [ADD TO DESKTOP], CANCEL. */
+static int menu_rows(void) { return desktop_entries() ? 6 : 5; }
+
+/* A desktop entry's Exec argument, quoted: ", `, $ and \ escaped (the spec's rules). */
+static void exec_quote(FILE *f, const char *s) {
+  fputc('"', f);
+  for (; *s; s++) {
+    // The quoting rule's backslash, then the string rule's doubling of it: \\" for a quote, \\\\ for a backslash.
+    if (*s == '\\')
+      fputs("\\\\\\\\", f);
+    else {
+      if (*s == '"' || *s == '`' || *s == '$')
+        fputs("\\\\", f);
+      fputc(*s, f);
+    }
+  }
+  fputc('"', f);
+}
+
+static void desktop_entry(const struct game *g) {
+  char dir[PATH_MAX], file[PATH_MAX + 300];
+  const char *data = getenv("XDG_DATA_HOME");
+  if (data && *data)
+    snprintf(dir, sizeof dir, "%s/applications", data);
+  else
+    snprintf(dir, sizeof dir, "%s/.local/share/applications", getenv("HOME"));
+  // ~/.local/share exists on any desktop; applications/ may not yet.
+  pd_mkdir(dir);
+  char name[256];
+  size_t n = 0;
+  for (const char *s = g->file; *s && n + 1 < sizeof name; s++)
+    name[n++] = (isalnum((unsigned char)*s) || *s == '-' || *s == '_') ? *s : '-';
+  name[n] = 0;
+  snprintf(file, sizeof file, "%s/pokedaisy-%s.desktop", dir, name);
+  FILE *f = fopen(file, "w");
+  if (!f) {
+    say("Couldn't write the shortcut");
+    return;
+  }
+  fprintf(f, "[Desktop Entry]\nType=Application\nName=%s\nComment=PokeDaisy\nExec=", g->title);
+  exec_quote(f, exePath);
+  fputc(' ', f);
+  exec_quote(f, g->path);
+  fprintf(f, "\nTerminal=false\nCategories=Game;\n");
+  if (g->coverPath[0])
+    fprintf(f, "Icon=%s\n", g->coverPath);
+  fclose(f);
+  say("Added to your desktop's app menu");
+}
+
 static char infoSave[PATH_MAX * 2];
 static void info_open(const struct game *g) {
   if (!save_path(g, infoSave, sizeof infoSave))
@@ -1348,6 +1414,8 @@ static void menu_choose(void) {
     relist();
     say("Hidden: SETTINGS > HIDDEN GAMES shows it again");
   }
+  else if (menuCursor == 4 && desktop_entries())
+    desktop_entry(g);
   else if (menuCursor == 1) {
     g->fav = !g->fav;
     g->favSet = true;
@@ -1430,9 +1498,9 @@ void library_keys(unsigned down) {
   }
   if (menuOpen) {
     if (down & LIB_UP)
-      menuCursor = (menuCursor + 4) % 5;
+      menuCursor = (menuCursor + menu_rows() - 1) % menu_rows();
     if (down & LIB_DOWN)
-      menuCursor = (menuCursor + 1) % 5;
+      menuCursor = (menuCursor + 1) % menu_rows();
     if (down & LIB_A)
       menu_choose();
     if (down & (LIB_B | LIB_START))
@@ -2179,11 +2247,14 @@ void library_draw_top(struct pd_canvas *c, uint32_t clear) {
   }
   if (menuOpen && selected < shownCount) {
     const struct game *g = &games[shown[selected]];
-    const char *rows[5] = {"PLAY", g->fav ? "UNFAVORITE" : "FAVORITE", "INFO", "HIDE", "CANCEL"};
-    int w = 240, h = 2 * 6 + 24 + 5 * 24 + 4;
+    const int rowsN = menu_rows();
+    const char *rows[6] = {"PLAY", g->fav ? "UNFAVORITE" : "FAVORITE", "INFO", "HIDE", "ADD TO DESKTOP", "CANCEL"};
+    if (rowsN == 5)
+      rows[4] = "CANCEL";
+    int w = 240, h = 2 * 6 + 24 + rowsN * 24 + 4;
     int x = (c->w - w) / 2, y = (c->h - h) / 2;
-    int f = window(c, x, y, w, h, g->title, rows, 5, menuCursor);
-    for (int i = 0; i < 5; i++)
+    int f = window(c, x, y, w, h, g->title, rows, rowsN, menuCursor);
+    for (int i = 0; i < rowsN; i++)
       hit_add(x + f + 2, y + f + 4 + 24 + i * 24, w - 2 * f - 4, 22, LIB_HIT_MENU, i);
   }
   if (infoOpen && selected < shownCount)
@@ -2321,7 +2392,7 @@ void library_pointer(int x, int y, bool click, int wheel) {
       return;
     }
     if (wheel) {
-      int n = menuOpen ? 5 : 2, dir = wheel > 0 ? -1 : 1;
+      int n = menuOpen ? menu_rows() : 2, dir = wheel > 0 ? -1 : 1;
       for (int i = wheel > 0 ? wheel : -wheel; i > 0; i--)
         menuCursor = (menuCursor + dir + n) % n;
     }

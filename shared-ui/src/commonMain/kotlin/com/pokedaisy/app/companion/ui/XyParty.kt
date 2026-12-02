@@ -243,10 +243,14 @@ fun XyPartySlot(
         }
         val faceTop = h * 0.12f
         val faceH = h - faceTop
-        // (The icon stands at the bottom of its square frame, as a GBA icon does: lifted to the slot's middle.)
-        SpeciesIcon(
-            mon.iconAsset, size = dp(sFace * icon),
-            modifier = Modifier.offset { IntOffset((w * 0.035f).toInt(), (faceTop + faceH * 0.5f - sFace * icon * 0.67f).toInt()) },
+        // (The icon stands at the bottom of its square frame, as a GBA icon does: lifted to the slot's middle. With POKéMON
+        // PICTURES, the Game Boy games' front picture fills its square itself: centred.)
+        val picture = LocalPokemonPictures.current != null && !mon.isEgg && mon.species > 0
+        MonIcon(
+            mon, size = dp(sFace * icon),
+            modifier = Modifier.offset {
+                IntOffset((w * 0.035f).toInt(), (faceTop + faceH * 0.5f - sFace * icon * if (picture) 0.5f else 0.67f).toInt())
+            },
         )
         Box(Modifier.offset { IntOffset((w * barLeft.coerceAtLeast(0.29f)).toInt(), (faceTop + faceH * 0.12f).toInt()) }.width(dp(w * 0.5f))) {
             XyText(if (modernView) com.pokedaisy.app.companion.i18n.ModernCase.of(mon.shownName) else mon.shownName,

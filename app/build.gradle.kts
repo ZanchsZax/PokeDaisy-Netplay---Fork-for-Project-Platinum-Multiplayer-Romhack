@@ -82,8 +82,8 @@ android {
         targetSdk = 34
         // Bump both for every GitHub release: the updater compares versionName
         // against the release tag (v<versionName>), Android needs versionCode to grow.
-        versionCode = 62
-        versionName = "1.7.0-pm.1"
+        versionCode = 63
+        versionName = "1.7.0-pm.2"
         // Whether this build can send crash reports at all (CrashReports.available).
         buildConfigField("boolean", "CRASHLYTICS", crashlytics.toString())
         buildConfigField("String", "SCREENSCRAPER_DEV_ID", "\"${buildSecret("screenscraper.devId", "SCREENSCRAPER_DEV_ID")}\"")
@@ -114,7 +114,8 @@ android {
         buildConfigField("boolean", "FEATURE_RA_PROXY", featureFlag("raProxy", default = true).toString())
         // CO-OP (the connection to a paired partner): off until the feature ships (FeatureFlags.coop).
         buildConfigField("boolean", "FEATURE_COOP", featureFlag("coop").toString())
-        // PC fan games (the mkxp-z core, PcGameActivity): a prototype, off (FeatureFlags.pcGames).
+        // PC fan games (the mkxp-z core, PcGameActivity): off, not in 1.7.0 beta 2 after all (the user's call, 2026-12-01;
+        // FeatureFlags.pcGames, `-Ppokedaisy.pcGames=true` / marker `pc-games` turns them on).
         buildConfigField("boolean", "FEATURE_PC_GAMES", featureFlag("pcGames").toString())
         // CLOUD SYNC (saves in Firebase, invite only): off until it ships (FeatureFlags.cloudSync; `-Ppokedaisy.cloudSync=true`). Its
         // Firebase values come from local.properties / the release's secrets, never this repo; with no API key there's no

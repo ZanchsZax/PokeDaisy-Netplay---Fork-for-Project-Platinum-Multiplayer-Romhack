@@ -107,6 +107,8 @@ interface CompanionSettings : StoredCompanionSettings {
     /** LOW HP BEEP / FIELD POISON - see [com.pokedaisy.app.Prefs.lowHpBeep]; supported = the ROM's code is known
      * ([com.pokedaisy.app.companion.data.QuietPatches]). */
     val lowHpBeepSupported: Boolean get() = false
+    /** OTHER VERSION - see [com.pokedaisy.app.Prefs.otherVersion]; supported = HeartGold / SoulSilver on melonDS. */
+    val otherVersionSupported: Boolean get() = false
     val lowHpBeepBadge: String? get() = null
     val fieldPoisonSupported: Boolean get() = false
     val fieldPoisonBadge: String? get() = null
@@ -181,7 +183,7 @@ interface CompanionSettings : StoredCompanionSettings {
     fun setShinyOdds(odds: Int) {}
     val shinyOddsChoices: List<Int> get() = com.pokedaisy.app.companion.data.ShinyOdds.CHOICES
     val shinyOddsSupported: Boolean get() = false
-    val shinyOddsBadge: String? get() = NewFeatures.badge(NewFeatures.SHINY_ODDS)
+    val shinyOddsBadge: String? get() = NewFeatures.badge(NewFeatures.SHINY_ODDS_GIFTS) ?: NewFeatures.badge(NewFeatures.SHINY_ODDS)
     val shinyOddsPausesAchievements: Boolean get() = true
 
     /** LEVEL UP ALL ([com.pokedaisy.app.companion.data.LevelUpOffer]): [levelUpOffer] answers null when the field isn't free;
@@ -440,6 +442,11 @@ interface CompanionSettings : StoredCompanionSettings {
     val expandZoomOnText: Boolean get() = true
     fun setExpandZoomOnText(on: Boolean) {}
 
+    /** EXPAND's EXPAND MENUS - see [com.pokedaisy.app.Prefs.expandMenus]; [expandMenusOffered]: the host draws it. */
+    val expandMenusOffered: Boolean get() = false
+    val expandMenus: Boolean get() = false
+    fun setExpandMenus(on: Boolean) {}
+
     /** EXPAND's one-time offer in a game it knows, while EXPAND is off ([com.pokedaisy.app.Prefs.expandGameOfferSeen]):
      * true while it's up (Compose state). Shown once ever - the setting is global. */
     val expandOffer: Boolean get() = false
@@ -461,6 +468,8 @@ interface CompanionSettings : StoredCompanionSettings {
      * Imported in the top screen's Settings (a file picker); picked here, live. */
     val overlayChoices: List<Pair<String, String>> get() = emptyList()
     val overlay: String get() = ""
+    /** Why OVERLAY draws nothing right now (an English key: a DS game's layouts, EXPAND, a phone upright); null = it does. */
+    val overlayOff: String? get() = null
     val shadersBadge: String? get() = null
     val companionShadersBadge: String? get() = null
     val overlayBadge: String? get() = null
@@ -536,6 +545,9 @@ interface CompanionSettings : StoredCompanionSettings {
     val swapScreens: Boolean get() = false
     fun setSwapScreens(on: Boolean) {}
 
+    /** CHEATS > BUILT IN: the running game's built-in cheats with each one's switch (none where it has none). */
+    val builtInCheats: List<Pair<com.pokedaisy.app.companion.data.BuiltInCheats.Kind, Boolean>> get() = emptyList()
+    fun setBuiltInCheat(kind: com.pokedaisy.app.companion.data.BuiltInCheats.Kind, on: Boolean) {}
     /** The running game's cheats (added in the top screen's Settings > CHEATS), for SETTINGS > CHEATS. */
     val cheats: List<com.pokedaisy.app.cheats.Cheat> get() = emptyList()
 

@@ -262,13 +262,17 @@ class CheatStore(val file: Path) {
 
     /** Adds [text]'s cheats (a `.cht` / `.cheats` file), checked line by line ([ds]: as Action Replay DS codes), after the
      * ones here. */
-    fun import(text: String, fallbackName: String, ds: Boolean = false): Import {
+    fun import(text: String, fallbackName: String, ds: Boolean = false): Import =
+        importCheats(CheatFiles.parse(text, fallbackName), ds)
+
+    /** Adds [cheats] (a file's, or a cheat database's for this game: [UsrCheat]), each checked as [import] does. */
+    fun importCheats(cheats: List<Cheat>, ds: Boolean = false): Import {
         val have = load()
         var badCheats = 0
         var badLines = 0
         var duplicates = 0
         val added = mutableListOf<Cheat>()
-        for (c in CheatFiles.parse(text, fallbackName)) {
+        for (c in cheats) {
             val r = CheatCheck.check(c, ds = ds)
             val ok = r.cheat
             if (ok == null) { badCheats++; badLines += r.bad.size; continue }

@@ -76,7 +76,7 @@ object FeatureFlags {
 
     /**
      * PC fan games (Pokemon Essentials on the mkxp-z core, docs/specs/pc-fan-games.md): the library's TOOLS card and
-     * [PcGameActivity]. Off while it's a prototype; marker `pc-games`.
+     * [PcGameActivity]. Off: not launched yet (the user's call, 2026-12-01; `-Ppokedaisy.pcGames=true` builds with them); marker `pc-games`.
      */
     fun pcGames(context: Context): Boolean = BuildConfig.FEATURE_PC_GAMES || marker(context, "pc-games")
 

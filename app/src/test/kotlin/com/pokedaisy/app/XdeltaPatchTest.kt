@@ -112,4 +112,18 @@ class XdeltaPatchTest {
         parsed.apply(rom.toOkioPath(), XdeltaLzma.forPatch(parsed)) { sha1.update(it) }
         assertEquals(com.pokedaisy.app.companion.data.BoundlessBlack2.V1_0_SHA1, sha1.digest().joinToString("") { "%02x".format(it) })
     }
+
+    /** Its v1.0.8 patch the same way: the build BoundlessBlack2.V1_0_8 is. */
+    @Test fun aRealDsPatchV108() {
+        val patch = File(System.getProperty("user.home"), "Downloads/boundless-black-2-v1.0.8.xdelta")
+        val rom = File(System.getProperty("user.home"),
+            "Downloads/Game ROMs & Emulation/nds/Pokemon - Black Version 2 (USA, Europe) (NDSi Enhanced).nds")
+        org.junit.Assume.assumeTrue(patch.isFile && rom.isFile)
+        val parsed = XdeltaPatch.open(patch.toOkioPath())
+        assertEquals(536870912L, parsed.targetSize)
+        assertEquals(emptyList<Int>(), parsed.verify(rom.toOkioPath()))
+        val sha1 = MessageDigest.getInstance("SHA-1")
+        parsed.apply(rom.toOkioPath(), XdeltaLzma.forPatch(parsed)) { sha1.update(it) }
+        assertEquals(com.pokedaisy.app.companion.data.BoundlessBlack2.V1_0_8_SHA1, sha1.digest().joinToString("") { "%02x".format(it) })
+    }
 }

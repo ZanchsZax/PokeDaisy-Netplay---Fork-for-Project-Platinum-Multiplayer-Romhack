@@ -839,6 +839,8 @@ class Gen5SaveEditor(val file: Gen5SaveFile, val game: Gen5GameData) : MonSaveEd
 
     override val money: Long get() = u32(work, l.money)
     override val maxMoney: Long get() = MAX_MONEY
+    // The trainer card's badges: a bit each in the byte after the money (the misc block: money, then badges).
+    override val badges: Pair<Int, Int> get() = (work[l.money + 4].toInt() and 0xFF).countOneBits() to 8
     override val playTime: String? get() {
         val h = u16(work, Gen5Layout.TRAINER + 0x24)
         val m = work[Gen5Layout.TRAINER + 0x26].toInt() and 0xFF

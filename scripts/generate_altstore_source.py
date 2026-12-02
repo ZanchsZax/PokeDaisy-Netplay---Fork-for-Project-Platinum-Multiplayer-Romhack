@@ -1,31 +1,60 @@
 #!/usr/bin/env python3
-"""Generate the AltStore Classic source (source.json) for a release's PokeDaisy.ipa.
+"""Generate the AltStore Classic / SideStore source (source.json) for a release's PokeDaisy.ipa.
 
     python3 scripts/generate_altstore_source.py <PokeDaisy.ipa> <tag> > source.json
 
-GITHUB_REPOSITORY and GITHUB_SHA come from the workflow (ios-release.yml). The source is attached to the release beside
-the IPA, and AltStore reads it from releases/latest/download/source.json: the newest stable release, never a beta.
+The source is staged beside PokeDaisy.ipa and uploaded to R2 by publish.sh. Stable releases point
+sourceURL at https://pokedaisy.com/downloads/latest/source.json (which redirects to the newest
+stable release, never a beta); pre-releases point sourceURL at their own /dl/<tag>/source.json.
 """
 
+import argparse
 from datetime import datetime, timezone
 import hashlib
 import json
 import os
 from pathlib import Path
 import plistlib
+import subprocess
 import sys
 from zipfile import ZipFile
 
+DEFAULT_SITE_ORIGIN = "https://pokedaisy.com"
 
-def main():
-    ipa = Path(sys.argv[1])
-    tag = sys.argv[2]
-    repository = os.environ["GITHUB_REPOSITORY"]
-    commit = os.environ["GITHUB_SHA"]
-    icon_url = (
-        f"https://raw.githubusercontent.com/{repository}/{commit}/iosApp/PokeDaisy/Assets.xcassets/"
-        "AppIcon.appiconset/AppIcon.png"
+
+def resolve_commit(explicit: str | None = None) -> str:
+    if explicit:
+        return explicit.strip()
+    for var in ("CI_COMMIT_SHA", "GITHUB_SHA"):
+        val = os.environ.get(var, "").strip()
+        if val:
+            return val
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], text=True, stderr=subprocess.DEVNULL
+        ).strip()
+    except (OSError, subprocess.CalledProcessError):
+        return ""
+
+
+def build_source(
+    ipa: Path,
+    tag: str,
+    *,
+    site_origin: str = DEFAULT_SITE_ORIGIN,
+    source_url: str | None = None,
+    commit: str | None = None,
+    now: datetime | None = None,
+) -> dict:
+    origin = site_origin.rstrip("/")
+    resolved_commit = resolve_commit(commit)
+    prerelease = "-" in tag
+    resolved_source_url = source_url or (
+        f"{origin}/dl/{tag}/source.json"
+        if prerelease
+        else f"{origin}/downloads/latest/source.json"
     )
+    icon_url = f"{origin}/app-icon.png"
 
     with ZipFile(ipa) as archive:
         info = plistlib.loads(archive.read("Payload/PokeDaisy.app/Info.plist"))
@@ -39,16 +68,25 @@ def main():
         for chunk in iter(lambda: contents.read(1024 * 1024), b""):
             checksum.update(chunk)
 
-    source = {
+    timestamp = (now or datetime.now(timezone.utc)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    version_desc = (
+        f"Release {tag} (commit {resolved_commit[:12]})."
+        if resolved_commit
+        else f"Release {tag}."
+    )
+
+    return {
         "name": "PokeDaisy Builds",
         "identifier": "com.pokedaisy.altstore",
-        "sourceURL": f"https://github.com/{repository}/releases/latest/download/source.json",
+        "sourceURL": resolved_source_url,
         "iconURL": icon_url,
         "apps": [{
             "name": info["CFBundleDisplayName"],
             "bundleIdentifier": info["CFBundleIdentifier"],
             "developerName": "PokeDaisy contributors",
-            "localizedDescription": "PokeDaisy for iPhone and iPad, from the latest stable GitHub release.",
+            "localizedDescription": (
+                "PokeDaisy for iPhone and iPad, from the latest release."
+            ),
             "iconURL": icon_url,
             "category": "games",
             "appPermissions": {"entitlements": [], "privacy": privacy},
@@ -56,14 +94,36 @@ def main():
                 "version": info["CFBundleShortVersionString"],
                 "buildVersion": info["CFBundleVersion"],
                 "minOSVersion": info["MinimumOSVersion"],
-                "date": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                "localizedDescription": f"Built from commit {commit[:12]}.",
-                "downloadURL": f"https://github.com/{repository}/releases/download/{tag}/{ipa.name}",
+                "date": timestamp,
+                "localizedDescription": version_desc,
+                "downloadURL": f"{origin}/dl/{tag}/{ipa.name}",
                 "size": ipa.stat().st_size,
                 "sha256": checksum.hexdigest(),
             }],
         }],
     }
+
+
+def main(argv: list[str] | None = None):
+    parser = argparse.ArgumentParser(description="Generate AltStore source.json for PokeDaisy.ipa")
+    parser.add_argument("ipa", type=Path, help="Path to PokeDaisy.ipa")
+    parser.add_argument("tag", help="Release tag (e.g. v1.7.0 or v1.7.0-beta.2)")
+    parser.add_argument(
+        "--site-origin",
+        default=os.environ.get("POKEDAISY_SITE_ORIGIN", DEFAULT_SITE_ORIGIN),
+        help=f"Website origin (default: {DEFAULT_SITE_ORIGIN})",
+    )
+    parser.add_argument("--source-url", default=None, help="Override sourceURL in output JSON")
+    parser.add_argument("--commit", default=None, help="Override commit SHA in version description")
+    args = parser.parse_args(argv)
+
+    source = build_source(
+        args.ipa,
+        args.tag,
+        site_origin=args.site_origin,
+        source_url=args.source_url,
+        commit=args.commit,
+    )
     json.dump(source, sys.stdout, indent=2)
     print()
 

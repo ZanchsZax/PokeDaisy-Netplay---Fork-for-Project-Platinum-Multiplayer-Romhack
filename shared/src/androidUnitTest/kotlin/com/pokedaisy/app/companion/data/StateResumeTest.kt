@@ -68,4 +68,12 @@ class StateResumeTest {
         assertFalse(resume.restore()); assertTrue(files.exists(7))
         failRead = false; assertTrue(resume.restore()); assertEquals(7, game)
     }
+
+    /** A states folder that can't be made (under a file here; on the RG Rotate Android never made the app's folder):
+     * starting fresh doesn't throw, the game just boots from its save. */
+    @Test fun startingFreshWhereNoFolderCanBeMadeDoesNotThrow() {
+        val blocker = root / "not-a-folder"
+        blocker.writeText("x")
+        StateResume.startFresh(StateFiles(blocker / "states"))
+    }
 }

@@ -4,8 +4,9 @@
 // a /dl/ link, the download counter), the CIA's QR code and the source, and the releases either side. Releases from GitHub's time have their notes only (their files weren't kept): they point at the newest.
 import Base from '../layouts/Base.astro';
 import Pixel from '../components/Pixel.astro';
-import { formatDate, getReleasePages, markdown, releasePath, FILES_ORIGIN } from '../lib/releases.js';
+import { formatDate, getReleasePages, markdown, releasePath, FILES_ORIGIN, SITE } from '../lib/releases.js';
 import { PLATFORMS, formatSize } from '../lib/downloads.js';
+import { ALTSTORE_SOURCE_URL } from '../lib/links.js';
 import { trFor, langOfPath, DEFAULT_LANG } from '../i18n/index.js';
 
 const { tag } = Astro.props as { tag: string };
@@ -29,6 +30,8 @@ const groups = PLATFORMS.filter((p) => !p.soon).map((p) => ({
 })).filter((p) => p.files.length);
 const source = r.assets.find((a) => a.name.endsWith('-source.tar.gz'));
 const qr = r.assets.find((a) => a.name === 'pokedaisy-cia-qr.png');
+const altstore = r.assets.find((a) => a.name === 'source.json');
+const altstoreUrl = altstore ? (r.tag === latest.tag ? ALTSTORE_SOURCE_URL : `${SITE}${altstore.url}`) : null;
 const guide = (p: { guide: string; localGuide?: boolean }) => (p.localGuide && lang !== DEFAULT_LANG ? `/${lang}${p.guide}` : p.guide);
 ---
 <Base title={`PokeDaisy ${r.version} · ${tr('RELEASES')}`} description={tr('Every PokeDaisy release and what changed in it. The app checks for updates itself and installs them for you.')}>
@@ -52,7 +55,7 @@ const guide = (p: { guide: string; localGuide?: boolean }) => (p.localGuide && l
               <div class="group">
                 <div class="g-head">
                   <span class="g-name pf"><Pixel name={p.icon} scale={0.334} /> {p.name}</span>
-                  <a class="g-guide tiny" href={guide(p)}><Pixel name="guide" scale={0.334} /> {tr('HOW TO INSTALL')}</a>
+                  <a class="g-guide" href={guide(p)}><Pixel name="guide" scale={0.5} /> {tr('HOW TO INSTALL')}</a>
                 </div>
                 <ul>
                   {p.files.map((f) => (
@@ -62,6 +65,15 @@ const guide = (p: { guide: string; localGuide?: boolean }) => (p.localGuide && l
                       <span class="size tiny muted">{formatSize(f.size)}</span>
                     </li>
                   ))}
+                  {p.id === 'ios' && altstore && altstoreUrl && (
+                    <li>
+                      <a href={`altstore://source?url=${encodeURIComponent(altstoreUrl)}`} title={tr('Installs PokeDaisy through AltStore Classic, which keeps it up to date.')}>
+                        <Pixel name="download" scale={0.5} /> <span class="name">{tr('ADD TO ALTSTORE')}</span>
+                      </a>
+                      <span class="what tiny muted">{altstoreUrl}</span>
+                      <span class="size tiny muted">{formatSize(altstore.size)}</span>
+                    </li>
+                  )}
                 </ul>
                 {p.id === '3ds' && qr && (
                   <figure class="qr">
@@ -119,7 +131,7 @@ const guide = (p: { guide: string; localGuide?: boolean }) => (p.localGuide && l
   .group + .group { border-top: 1px solid var(--line); }
   .g-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; padding: 6px 10px; background: var(--surface); }
   .g-name { display: inline-flex; align-items: center; gap: 8px; font-size: var(--t-xs); }
-  .g-guide { font-family: var(--font-pixel); display: inline-flex; align-items: center; gap: 6px; }
+  .g-guide { font-family: var(--font-pixel); font-size: var(--t-xs); display: inline-flex; align-items: center; gap: 8px; }
   .group ul { list-style: none; margin: 0; padding: 0; }
   .group li { display: grid; grid-template-columns: minmax(0, auto) 1fr auto; align-items: center; gap: 4px 12px; padding: 6px 10px; }
   .group li + li { border-top: 1px solid var(--line); }

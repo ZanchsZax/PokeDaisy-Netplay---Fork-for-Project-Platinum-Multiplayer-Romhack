@@ -57,6 +57,9 @@ object DsLayouts {
 
     /** A 3DS's screens: the top one 400 x 240 (5:3), the touch screen 320 x 240 (4:3). */
     const val N3DS_TOP_ASPECT = 5f / 3f
+    /** A 3DS game's two screens one over the other on one surface (Azahar's Default layout: 400 x 240 over 320 x 240,
+     * a phone held upright). */
+    const val N3DS_STACKED_ASPECT = 400f / 480f
 
     /**
      * [layout] in a [w] x [h] area. [fill]: the game takes the whole area where it's alone on it (ASPECT's EXPAND or

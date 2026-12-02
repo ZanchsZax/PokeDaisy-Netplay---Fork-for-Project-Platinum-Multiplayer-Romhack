@@ -4604,6 +4604,10 @@ static void exe_dir(const char *argv0) {
     p[n] = 0;
   else
     snprintf(p, sizeof p, "%s", argv0);
+#if !defined(_WIN32) && !defined(PD_SWITCH)
+  // ADD TO DESKTOP starts this program: an AppImage's own file (its mount point goes when it closes), else this one.
+  library_set_exe(getenv("APPIMAGE") && *getenv("APPIMAGE") ? getenv("APPIMAGE") : p);
+#endif
   char *slash = strrchr(p, '/');
   if (slash)
     *slash = 0;

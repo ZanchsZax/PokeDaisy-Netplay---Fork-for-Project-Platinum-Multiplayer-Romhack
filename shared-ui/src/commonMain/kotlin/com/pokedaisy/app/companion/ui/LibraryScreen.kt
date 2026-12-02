@@ -2,6 +2,7 @@ package com.pokedaisy.app.companion.ui
 
 import kotlin.math.roundToInt
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -38,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
@@ -257,7 +259,10 @@ fun LibraryRomTile(
     val display = game.label
     val hasSave = game.hasSave
     val favorite = game.favorite
-    Box {
+    // The tile the cursor or the D-pad is on: its name scrolls when it's cut short (a Discord suggestion: in the grid
+    // the names stopped at "Pokémon H..." and the games looked alike).
+    var focused by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Box(Modifier.onFocusChanged { focused = it.hasFocus }) {
         LibraryCard(
             selected, m, Modifier.fillMaxWidth().semantics { contentDescription = display },
             onLongClick = onLongClick,
@@ -307,13 +312,20 @@ fun LibraryRomTile(
                     }
                 }
                 Spacer(Modifier.height(m.u * 3))
-                GbaText(display, OptionColors.label, OptionColors.labelShadow, small, Modifier.fillMaxWidth())
+                // Scrolls only when it doesn't fit, a second after the cursor stops on it; never in LIGHT COMPANION.
+                val scrolling = (cursor || focused) && !com.pokedaisy.app.companion.LightCompanion.on
+                GbaText(display, OptionColors.label, OptionColors.labelShadow, small,
+                    if (scrolling) Modifier.fillMaxWidth().titleMarquee() else Modifier.fillMaxWidth())
             }
         }
         menu()
     }
 }
 
+
+/** A library tile's name scrolling round while it's cut short ([LibraryRomTile]). */
+@OptIn(ExperimentalFoundationApi::class)
+private fun Modifier.titleMarquee(): Modifier = basicMarquee(iterations = Int.MAX_VALUE, initialDelayMillis = 1000)
 
 @Composable
 fun LibraryCover(bitmap: ImageBitmap?, category: RomCategory?, m: GbaTextMetrics, modifier: Modifier = Modifier) {

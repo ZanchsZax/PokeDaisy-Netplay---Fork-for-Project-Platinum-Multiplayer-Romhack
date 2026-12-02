@@ -97,6 +97,7 @@ class GameQuickActions(
             QuickAction.SAVE_STATE -> hotkey(Hotkeys.Event(Hotkeys.Action.SAVE_STATE, true))
             QuickAction.LOAD_STATE -> hotkey(Hotkeys.Event(Hotkeys.Action.LOAD_STATE, true))
             QuickAction.FF -> hotkey(Hotkeys.Event(Hotkeys.Action.FF_TOGGLE, true))
+            QuickAction.SOFT_RESET -> hotkey(Hotkeys.Event(Hotkeys.Action.SOFT_RESET, true))
             else -> extra.run(action)
         }
     }

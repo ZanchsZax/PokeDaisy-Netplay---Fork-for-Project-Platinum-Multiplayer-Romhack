@@ -1063,6 +1063,18 @@ int main(int argc, char** argv)
             // itcm32 ADDR VALUE: a word into the hook's spare ITCM (an argument a call points at)
             u32 val = num(b);
             pk_nds_call_itcm_write(nds, num(a), &val, 4);
+        } else if (!strcmp(cmd, "itcmkeep")) {
+            // itcmkeep FILE ADDR: a hack's own ITCM bytes from ADDR (FILE's whole), put back after every job as the app
+            // does (pk_nds_call_keep_itcm); itcmkeep - 0 forgets them.
+            std::vector<uint8_t> bytes;
+            if (FILE* f = strcmp(a, "-") ? fopen(a, "rb") : nullptr) {
+                int c;
+                while ((c = fgetc(f)) != EOF) bytes.push_back((uint8_t) c);
+                fclose(f);
+            }
+            pk_nds_call_keep_itcm(num(b), bytes.data(), (uint32_t) bytes.size());
+            printf("itcmkeep %u bytes\n", (unsigned) bytes.size());
+            fflush(stdout);
         } else if (!strcmp(cmd, "fieldinfo")) {
             fieldInfo();
         } else if (!strcmp(cmd, "frame")) {

@@ -113,6 +113,7 @@ class GameRuntime(
         if (closed.value) return
         restoreProgress()
         huntGame?.let(ShinyHunts::stateLoaded)
+        shinyOwner.value?.stateLoaded()
         if (!retryAlreadyReset) battleRetry.reset()
         settleAppearance()
         reinstallStoryLock()
@@ -246,6 +247,13 @@ class GameRuntime(
 
     fun sample() { if (!closed.value) sampler?.requestOnGame() }
 
+    /** A native core (re)starts for this game, between frames: the game queue starts empty, and a sample that was waiting
+     * in the old one is given up rather than waited for ([GameSampler.restart]). */
+    fun coreStarted() {
+        session.reset()
+        sampler?.restart()
+    }
+
     /** LOAD STATE / RESTART wait while a shiny is on screen (SHINY HUNT's guard). */
     fun loadHeldForShiny(): Boolean = huntGame != null && ShinyHunts.loadHeld()
 
@@ -302,7 +310,7 @@ class GameRuntime(
         follower?.reset()
         autoRefill.reset()
         battleRetry.reset()
-        session.reset()
+        coreStarted()
         flight?.reset()
         settledOnField = false
         val romKey = crc.toString(16).padStart(8, '0')

@@ -11,7 +11,7 @@ sections further down are kept for if the account comes back; nothing runs them 
 | **Fast checks** | every push to `main` (and everywhere CI runs) | translations, game data and every generator's check, the core's C API, the manual and the website (tests + build): a few minutes. `main` gets only these (the owner's call, 2026-11-26): it's merged into just before a release, and the tag runs everything |
 | **CI** | every push to `ci/<name>` (push a branch there to test it before merging), every `v*` tag, a run started from GitLab's Pipelines page | the fast checks, all JVM unit tests, the debug APK, ui-preview's `stress` / docs search / keyed state, the iPad builds (advisory), and every platform below |
 | **Platforms** | also a push to `dev` that changed their files | the Linux x86_64 and AArch64 zips (TrimUI toolchain, QEMU tests), the libretro cores, Windows, 3DS (`.3dsx`, CIA), the co-op relay's tests, the DS-on-Linux experiment (advisory) |
-| **Release** | a `v<versionName>` tag on `main` | checks the tag (on main, = versionName, its notes and the site's latest links in), the ROM-backed tests, the signed APK (arm64 + 32-bit ARM, the key's certificate checked, symbols to Crashlytics), every platform's files, the iOS IPA (releases only) and the source archive, gathered into the **draft**: `stage-files`' artifacts. **PUBLISH** (a manual job, yours) puts it out |
+| **Release** | a `v<versionName>` tag on `main` | checks the tag (on main, = versionName, its notes and the site's latest links in), the ROM-backed tests, the signed APK (arm64 + 32-bit ARM, the key's certificate checked, symbols to Crashlytics), every platform's files, the iOS IPA + AltStore `source.json`, and the source archive, gathered into the **draft**: `stage-files`' artifacts. **PUBLISH** (a manual job, yours) puts it out |
 
 There's no nightly pipeline (the owner's call, 2026-11-26), and merge requests get none of their own: a collaborator's
 branch isn't protected, so no runner takes it (see "The runners"). Look at their change, then merge it, or push it to
@@ -35,8 +35,7 @@ Then follow the tag's pipeline on GitLab (**Build > Pipelines**). Everything run
 a while (about an hour: CI, the ROM tests, every platform). When it's green, the release is a **draft**: the
 `stage-files` job's artifacts (**Browse**) hold `website/release-files/v1.2.0/` with every file
 (`PokeDaisy-1.2.0.apk`, since 1.7.0 the 3DS games' core it downloads, `libpk_n3ds-arm64-<hash>.so.gz`, which must sit beside
-it under this exact tag and name or no 3DS game starts, the six Linux zips, the Windows zip, the 3DS app, CIA and QR code, the source archive, for a
-release the iOS IPA and `source.json`) and the `release-files.json` that lists them. Nothing is public yet. Look at them,
+it under this exact tag and name or no 3DS game starts, the six Linux zips, the Windows zip, the 3DS app, CIA and QR code, the source archive, the iOS IPA and AltStore `source.json`) and the `release-files.json` that lists them. Nothing is public yet. Look at them,
 then press **PUBLISH** (the `publish` job's play button). It:
 
 1. uploads the files to the R2 bucket `pokedaisy-downloads` (dl.pokedaisy.com, through the Mac's `wrangler` login),
@@ -50,7 +49,8 @@ The in-app updater offers the version on the next library open (it reads `pokeda
 deploy would show this one without them.
 
 - A version with a suffix (`1.2.0-beta.1`, `1.2.0-rc.1`) is a **pre-release**: the updater offers it only with
-  Settings > BETA UPDATES on, its page says BETA, and it gets no iOS build. See "Betas and release candidates".
+  Settings > BETA UPDATES on, its page says BETA, and `/downloads/latest/source.json` stays on the newest stable
+  release (the beta still builds its own `PokeDaisy.ipa` and `/dl/<tag>/source.json`). See "Betas and release candidates".
 - If a job fails, nothing is published. Fix it on `main`, delete the tag (`git push --delete origin v1.2.0 && git tag -d
   v1.2.0`), and run `make release` again (a pipeline reads `.gitlab-ci.yml` from the tagged commit). A platform job can
   also just be retried from the pipeline page when the failure wasn't the code's.

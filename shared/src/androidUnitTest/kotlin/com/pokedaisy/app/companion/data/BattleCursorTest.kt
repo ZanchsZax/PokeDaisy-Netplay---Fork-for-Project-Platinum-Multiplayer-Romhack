@@ -111,4 +111,29 @@ class BattleCursorTest {
         assertTrue(cfg.hasBattleInputAddrs)
         assertEquals(cfg.handleInputChooseAction or 1, u32le(ram.readCoreMemory(cfg.battlerControllerFuncs, 4), 0))
     }
+
+    /** A hack found by its own game code and hash hands out its cursors like any hash-matched hack: Ultra Violet
+     * (PUVV) never did, so its battle buttons walked the menus and HIDE BATTLE MENU stayed hidden (a player's report,
+     * 1.7.0 beta 1). Detected from the ROM file over its battle fixture. */
+    @Test
+    fun `Ultra Violet detected from its ROM hands out its battle cursors`() {
+        val file = java.io.File(RETAIL_ROM_DIR + "Pokemon Ultra Violet (v1.22).gba")
+        org.junit.Assume.assumeTrue("Ultra Violet's ROM isn't here", file.isFile)
+        val bytes = file.readBytes()
+        val bus = RomFileReader(bytes).withRam(FixtureMemoryReader.load("ultra_violet_battle"))
+        val before = EmulatorCore.current
+        EmulatorCore.current = object : EmulatorCore {
+            override fun readBytes(addr: Long, len: Int) = bus.readCoreMemory(addr, len)
+            override fun readInto(addr: Long, dst: ByteArray): Boolean { bus.readCoreMemory(addr, dst.size).copyInto(dst); return true }
+            override fun romCode() = String(bytes, 0xAC, 4, Charsets.US_ASCII)
+            override fun romSize() = bytes.size.toLong()
+            override fun platform() = EmulatorCore.PLATFORM_GBA
+            override fun romRead(off: Long, len: Int): ByteArray? = null
+        }
+        try {
+            val sampler = TelemetrySampler()
+            sampler.sample(bus)
+            assertEquals(NATIVE_ULTRA_VIOLET.actionCursor to NATIVE_ULTRA_VIOLET.moveCursor, sampler.knownCursorAddrs)
+        } finally { EmulatorCore.current = before }
+    }
 }

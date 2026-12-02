@@ -3886,6 +3886,7 @@ trainers = 0x084B6C60
 learnsets = 0x08506630
 wildHeaders = 0x089C2E40
 mapGroups = 0x0886EF64
+guide = 'GuideId.MONOMYTH_V1_2'
 
 # SoulGold v1.2.1: v1.2's dex moved.
 #

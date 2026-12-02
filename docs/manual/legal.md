@@ -6,7 +6,7 @@ order: 4
 keywords: [legal, copyright, dmca, takedown, notice, counter notice, infringement, trademark, nintendo, affiliated, terms, license, gpl, rights holder, report content]
 ---
 
-PokeDaisy is a free, open source fan project. It isn't affiliated with or endorsed by Nintendo, Game Freak, Creatures or The Pokémon Company. Pokémon and all related names are trademarks of their owners; Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS are trademarks of Nintendo. ROM hacks belong to their creators.
+PokeDaisy is a free, open source fan project. It isn't affiliated with or endorsed by Nintendo, Game Freak, Creatures Inc. or The Pokémon Company. Pokémon and all related names are trademarks of their owners; Game Boy, Game Boy Color, Game Boy Advance and Nintendo DS are trademarks of Nintendo. ROM hacks belong to their creators.
 
 ## No games included
 

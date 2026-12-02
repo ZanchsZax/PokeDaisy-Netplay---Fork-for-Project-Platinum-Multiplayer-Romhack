@@ -101,6 +101,8 @@ val NATIVE_FIRERED_REV1 = NATIVE_FIRERED_REV0.copy(
 // (2026-11-14) - RIGHT / DOWN walk the byte 0 -> 1 -> 3, a written 2 + A opens the party menu, a written move cell + A
 // uses that move (THUNDER WAVE from cell 1).
 val NATIVE_FIRERED_REV0_RETAIL = NATIVE_FIRERED_REV0.copy(
+    // FOE TEAM: gEnemyParty at FireRed rev 1's address, checked against `firered_randomized_rev0_battle` (its foe battler's species and level).
+    enemyParty = 0x0202402CL,
     trainerCard = TRAINER_CARD_FIRERED,
     // DEX, GUIDE's HERE / NEXT BOSS, the HUD's WILD and REPEL STEPS (the save's vars come with the guide tables).
     pokedex = POKEDEX_FIRERED_REV0,
@@ -3586,6 +3588,8 @@ val NATIVE_EPSILON_EMERALD_V1_0_3 = NATIVE_EPSILON_EMERALD.copy(
 // independently since a future hack could easily have this asymmetry the
 // other way around.
 val NATIVE_GAIA_V3_2 = NATIVE_FIRERED_REV0.copy(
+    // FOE TEAM: gEnemyParty at FireRed rev 1's address, checked against `gaia_battle` (its foe battler's species and level).
+    enemyParty = 0x0202402CL,
     // BOXES: vanilla's 14 boxes, plaintext like its party (SendMonToPC headless into boxes 1 and 14: `gaia_boxes`).
     pokemonStoragePtr = 0x03005010L,
     pcStorage = PLAIN_PC_STORAGE,
@@ -4649,6 +4653,8 @@ val NATIVE_MONOMYTH_V1_2 = NATIVE_MONOMYTH.copy(
 // tables were (find a still-byte-identical helper function, read its literal
 // pool) rather than guessing again.
 val NATIVE_ODYSSEY = NATIVE_FIRERED_REV0.copy(
+    // FOE TEAM: gEnemyParty at FireRed rev 1's address, checked against `odyssey_battle` (its foe battler's species and level).
+    enemyParty = 0x0202402CL,
     // BOXES: vanilla's 14 boxes, plaintext like its party (SendMonToPC headless into boxes 1 and 14: `odyssey_boxes`).
     pokemonStoragePtr = 0x03005010L,
     pcStorage = PLAIN_PC_STORAGE,
@@ -4671,6 +4677,8 @@ val NATIVE_ODYSSEY = NATIVE_FIRERED_REV0.copy(
 // gMonIconTable 0x099B7180, gMonIconPaletteIndices 0x099B6C8C, sItemIconTable 0x093C8100. The battle menus' cursors are
 // FireRed's (a written cell + A, headless: `oops_all_eevees_battle`). Kanto's map, drawn from the ROM (RomRegionMap).
 val NATIVE_OOPS_ALL_EEVEES = NATIVE_FIRERED_REV0.copy(
+    // FOE TEAM: gEnemyParty at FireRed rev 1's address, checked against `oops_all_eevees_battle` (its foe battler's species and level).
+    enemyParty = 0x0202402CL,
     itemDescs = vanillaItems(0x093C0000L),
     monIconTable = 0x099B7180L,
     monIconPaletteIndices = 0x099B6C8CL,
@@ -5032,6 +5040,8 @@ val NATIVE_QUETZAL_MOEMON_V084_ES = NATIVE_QUETZAL_V084_ES.copy(
 // still vanilla's. Inheriting rev 0's read species past 411 off the end of
 // vanilla's tables - the broken party / bag sprites.
 val NATIVE_RADICAL_RED_V4_1 = NATIVE_FIRERED_REV0.copy(
+    // FOE TEAM: gEnemyParty at FireRed rev 1's address, checked against `radical_red_battle` (its foe battler's species and level).
+    enemyParty = 0x0202402CL,
     // BOXES: Unbound's CFRU boxes (the game's SendMonToPC headless into boxes 1, 20, 23 and 25: `radical_red_boxes`).
     pokemonStoragePtr = 0x03005010L,
     pcStorage = RADICAL_RED_PC_STORAGE,
@@ -5321,7 +5331,9 @@ val NATIVE_RECHARGED_YELLOW_V1_9_7 = NATIVE_RECHARGED_YELLOW_V1_9_4.copy(
 // - Battle (a scripted wild RATTATA): gBattleTypeFlags 0x020000BC, gBattlersCount 0x020000C2, gBattlerPositions 0x02000164,
 //   gBattlerPartyIndexes 0x02000168, gBattleMons 0x0200073C ([RECORDKEEPERS_BATTLE_MON]: 0x6C bytes). Its battle screen is its
 //   own (the moves at once, L / R switch the active battler): no battle input, and gBattleStruct isn't mapped (no NEXT pill).
-// - Icons: gSpeciesInfo 0x086BCFE8 (0x128-byte entries: iconSprite +0x6C, its own icon palette +0x100, the shiny one +0x104),
+// - Icons: gSpeciesInfo 0x086BCFE8 (0x128-byte entries: iconSprite +0x6C, iconPalIndex in +0x96's low 3 bits - Bulbasaur 4,
+//   Charmander 0, Wartortle 2, Caterpie 1: the expansion's - into gMonIconPaletteTable 0x090C4450, six SpritePalettes, tags
+//   56000-56005; +0x100 / +0x104 are the battle palettes, which drew the icons black and white),
 //   gItemsInfo 0x0866C608 (0x50-byte entries: icon +0x48 LZ77, its palette +0x4C plain).
 // Names / types / moves / chart / map sections: scripts/gen_expansion_tables.py recordkeepers.
 val NATIVE_RECORDKEEPERS = NATIVE_EMERALD.copy(
@@ -5357,10 +5369,10 @@ val NATIVE_RECORDKEEPERS = NATIVE_EMERALD.copy(
     eggSpecies = 1530,
     monIconTable = 0x086BD054L, // gSpeciesInfo[0].iconSprite
     monIconStride = 0x128,
-    monIconPaletteIndices = 0x086BD054L, // (unused: each species has its own palette, monIconPalettes)
+    monIconPaletteIndices = 0x086BD07EL, // gSpeciesInfo[0].iconPalIndex (+0x96, low 3 bits)
     monPalIdxStride = 0x128,
-    monPalIdxMask = 0x00,
-    monIconPalettes = 0x086BD0E8L, // gSpeciesInfo[0]'s own icon palette (+0x100; shiny +0x104)
+    monPalIdxMask = 0x07,
+    monIconPaletteTable = 0x090C4450L, // gMonIconPaletteTable
     itemIconTable = 0x0866C650L, // gItemsInfo[0].iconPic
     itemIconStride = 0x50,
     itemPalCompressed = false,
@@ -5375,6 +5387,8 @@ val NATIVE_RECORDKEEPERS = NATIVE_EMERALD.copy(
 // 0x099B6C8C, sItemIconTable 0x09E51180. The battle menus' cursors are FireRed's (a written cell + A, headless: `rhythm_battle`).
 // Its region map is its own, drawn from the ROM (RomRegionMap).
 val NATIVE_RHYTHM = NATIVE_FIRERED_REV0.copy(
+    // FOE TEAM: gEnemyParty at FireRed rev 1's address, checked against `rhythm_battle` (its foe battler's species and level).
+    enemyParty = 0x0202402CL,
     itemDescs = vanillaItems(0x09E486C0L),
     monIconTable = 0x09E89400L,
     monIconPaletteIndices = 0x099B6C8CL,

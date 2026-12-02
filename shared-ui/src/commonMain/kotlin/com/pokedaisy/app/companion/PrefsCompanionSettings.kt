@@ -109,6 +109,8 @@ class PrefsCompanionSettings(
     }
     override val runIndoors get() = prefs.runIndoors
     override fun setRunIndoors(on: Boolean) { prefs.runIndoors = on; changed(Change.FIELD_OPTIONS) }
+    override val otherVersion get() = prefs.otherVersion
+    override fun setOtherVersion(on: Boolean) { prefs.otherVersion = on; changed(Change.FIELD_OPTIONS) }
     override val lowHpBeep get() = prefs.lowHpBeep
     override fun setLowHpBeep(on: Boolean) { prefs.lowHpBeep = on; changed(Change.FIELD_OPTIONS) }
     override val fieldPoison get() = prefs.fieldPoison

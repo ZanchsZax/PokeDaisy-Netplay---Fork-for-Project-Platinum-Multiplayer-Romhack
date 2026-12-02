@@ -184,6 +184,31 @@ object RomPatcher {
         }
     }
 
+    /**
+     * A ROM patched in memory (an IPS or UPS patch) written to [dir] as [name], the way [applyXdelta] writes: a `.part`
+     * file first, ` (2)` and on for another ROM of that name, the same ROM there already kept.
+     */
+    fun writePatched(bytes: ByteArray, dir: File, name: String): Result {
+        dir.mkdirs()
+        val temporary = File(dir, ".$name.part")
+        try {
+            temporary.writeBytes(bytes)
+            val crc = CRC32().apply { update(bytes) }.value
+            val stem = name.substringBeforeLast('.')
+            val extension = name.substringAfterLast('.')
+            var out = File(dir, name)
+            var next = 2
+            while (out.exists()) {
+                if (out.length() == bytes.size.toLong() && runCatching { crcOf(out) }.getOrNull() == crc) return Result(out, existed = true)
+                out = File(dir, "$stem (${next++}).$extension")
+            }
+            if (!temporary.renameTo(out)) throw java.io.IOException("rename")
+            return Result(out, existed = false)
+        } finally {
+            temporary.delete()
+        }
+    }
+
     /** CRC32s already worked out, by path + size + modified time (`filesDir/rom-crcs.tsv`). */
     class CrcCache(private val file: File) {
         private class Entry(val size: Long, val modified: Long, val crc: Long)

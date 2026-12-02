@@ -68,7 +68,7 @@ object PcGuide {
     }
 
     /** The heading every game's HERE uses for a kind; one it doesn't know, as the game names it. */
-    private fun heading(kind: String): String = when (kind) {
+    fun heading(kind: String): String = when (kind) {
         "Land", "Land1", "Land2", "Land3", "Cave" -> tk("GRASS / CAVE")
         "Water" -> tk("SURFING")
         "RockSmash" -> tk("ROCK SMASH")

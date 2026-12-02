@@ -74,6 +74,22 @@ class TouchStyleCodecTest {
         assertFalse(left.useCustom)
     }
 
+    /** A layout keeps the preset it was made on (a player's report: made on one preset, picked again after another, its
+     * buttons came out that one's size, on top of each other). */
+    @Test fun aLayoutComesBackWithItsOwnPreset() {
+        val a = TouchLayout(mapOf(TouchButton.A to TouchPlace(TouchPlace.Anchor.END, -40f, TouchPlace.Anchor.END, -40f)))
+        val made = TouchControlsStyle(preset = TouchPreset.COMPACT).withLayout(portrait = false, a)
+        assertEquals(TouchPreset.COMPACT, made.customs[0].preset)
+        val other = made.copy(useCustom = false, preset = TouchPreset.CLASSIC)
+        assertEquals(TouchPreset.COMPACT, other.pickCustom(0).preset)
+        write(made)
+        assertEquals(made, read())
+        // A line saved before the preset was kept: the preset picked now.
+        saved["touch_layouts"] = "OLD\t\t" + a.encode()
+        assertEquals(null, read().customs[0].preset)
+        assertEquals(TouchPreset.CLASSIC, other.copy(customs = read().customs).pickCustom(0).preset)
+    }
+
     @Test fun theOneLayoutKeptBeforeBecomesTheFirst() {
         val a = TouchLayout(mapOf(TouchButton.A to TouchPlace(TouchPlace.Anchor.END, -40f, TouchPlace.Anchor.END, -40f)))
         saved["touch_use_custom"] = true

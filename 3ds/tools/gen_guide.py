@@ -1089,10 +1089,12 @@ def main():
             emit_areas(out, f"pd_areas_{slug}", areas_of(f"GuideAreas{cls}Gen.kt", f"GUIDE_AREAS_{up}_RAW"))
         else:
             assert slug in AREAS_OPTIONAL, slug
-    # Releases with the same guide text but their own area data (the app's AMETHYST_V141, RECHARGED_YELLOW_V1xx GuideIds).
+    # Releases with the same guide text but their own area data (the app's AMETHYST_V141, RECHARGED_YELLOW_V1xx,
+    # MONOMYTH_V1_2 GuideIds).
     for slug, cls, up in [("amethyst_v141", "AmethystV141", "AMETHYST_V141"), ("recharged_yellow_v180", "RechargedYellowV180", "RECHARGED_YELLOW_V180"),
                           ("recharged_yellow_v190", "RechargedYellowV190", "RECHARGED_YELLOW_V190"),
-                          ("recharged_yellow_v194", "RechargedYellowV194", "RECHARGED_YELLOW_V194")]:
+                          ("recharged_yellow_v194", "RechargedYellowV194", "RECHARGED_YELLOW_V194"),
+                          ("monomyth_v1_2", "MonomythV12", "MONOMYTH_V1_2")]:
         emit_areas(out, f"pd_areas_{slug}", areas_of(f"GuideAreas{cls}Gen.kt", f"GUIDE_AREAS_{up}_RAW"))
     emit_gb(out)
     emit_crystal(out)

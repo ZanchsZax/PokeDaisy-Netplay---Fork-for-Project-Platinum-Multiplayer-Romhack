@@ -875,6 +875,52 @@ for the jump to upstream 1.6.0. This file and the notes stay the durable in-repo
   checks after the fix: the Odin picked KRABBY in the target grid (Razor Leaf confirmed, the
   battle resolved to the field), the Thor picked KRABBY on the companion's second screen —
   the pick landed and the turn advanced.
+- **1.7.0-pm.2 (2026-12-01, versionCode 63, branch `project-pm-170b2`, merge `71ffb8c6` + the
+  gate `540fd18b`)** — upstream PokeDaisy **v1.7.0-beta.2** merged. A true three-way merge this
+  time: the branch sits directly on upstream's v1.7.0-beta.1, so git carried their 348 changed
+  files itself and only 8 files conflicted (gradle versions, the engine's D-pad step counting
+  beside the fork's tap bits, the side panel's hotkey toggle — upstream's `togglePanel` replaced
+  by the fork's book-mode-respecting `toggle()`, the NEW tags' BACKUPS WHILE PLAYING / AUTO
+  STATE / OTHER VERSION / BUILT-IN CHEATS rows beside DS FRAME SKIP, the strip's `openMoves`
+  (upstream's last-picked fix) beside the target retry loop and picked-move latch, the managed
+  battles' `linked` read over upstream's type-derived doubles, the HUD's radar rows beside
+  DIVE, upstream's compat/tools bits).
+  - **The gate** — the fork's co-op battle UI now runs on Project PM alone: the Gen 4 reader's
+    target steps (5/6 in a double) map to TARGET_SELECT only when `projectPM`, the
+    `BattleControlsScreen`'s TargetGrid intercept requires it, and the doubles clause of
+    `buttonsWanted` is `pmDoubles`. Every other game runs upstream's own battle flow (their
+    strip, their floating target panel, doubles' buttons excluded) — upstream's beta testers
+    exercise those paths, so the fork's untested behavioral branches can't break them. Kept
+    global on purpose: the pacing fixes, the DS FRAME SKIP switch (off by default) and the
+    updater-off.
+  - Upstream's beta.2 features all in: BACKUPS WHILE PLAYING, AUTO STATE, BUILT-IN CHEATS +
+    DS cheat databases, Gen 5 battle buttons on B2W2 / Boundless, B2W2 switching from the
+    companion, the DS microphone, FOUND IN / ALL BOSSES, OTHER VERSION, DS BAGS tabs, .dsv /
+    .duc saves, IPS / UPS patching, 3DS games upright, the Christmas theme.
+  Verified: `:shared:testDebugUnitTest` / `:shared-ui` quick suites and `:app:compileReleaseKotlin`
+  clean; the app's quick suite fails only where it failed identically on the pre-merge branch
+  (Windows-only environment issues: symlink privileges in RomFolderTest, `File.renameTo` in
+  RzipSaveTest, a Windows path assertion in N3dsSavesTest — upstream's own beta.2 change,
+  timing in FfPacingTest). `assembleRelease` exported as
+  `DaisyPM-Netplay-1.7.0-pm.2.apk`.
+  - **The device matrix, round one (2026-12-01, Thor `4b266668`)**: co-op battles between the
+    Thor and the Odin 3 Portal work — host, join, the target picks from the companion's target
+    grid, the co-op battle UI. Two merge regressions found and fixed (`5d5edbe6`):
+    the battle strip's visibility gate and the online pill.
+    - **The pills on the top screen** (the co-op battle strip showing over every DS game's
+      battle on a two-screen device): the gate had rewritten the strip's `(dsFloats && !dsPip)`
+      tail to apply to PM doubles alone — pre-merge it applies to *every* DS battle, and it is
+      what keeps the strip off two-screen devices (the touch screen lives on the second display
+      there, so nothing floats). Restored the tail for all DS battles, keeping the doubles
+      exception for PM; the Thor shows no pills in any game again, PM included, and one-screen
+      layouts keep PM's strip.
+    - **The online pill** (the globe icon over the game): `PmOnlineLayer` was mounted on every
+      DS game — that predates the merge (the fork's own wiring) but stood out in the side-by-side
+      test. Now mounted on the PM cart alone (`romIsNds && projectPM`; the flag is set by the
+      Poller's detect a beat after the game loads, so the pill appears with detection).
+    Fix build re-installed on the Thor. Still to do: the matrix on the Odin, retail Platinum
+    single + doubles, a B2W2 battle, a GBA sanity check, and a two-device online session over
+    the relay.
 
 ```
 git clone <this repo> pokedaisy

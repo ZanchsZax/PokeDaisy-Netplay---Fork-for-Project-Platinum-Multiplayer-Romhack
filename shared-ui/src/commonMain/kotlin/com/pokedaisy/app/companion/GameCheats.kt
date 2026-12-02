@@ -22,6 +22,9 @@ class GameCheats(
     val ds: Boolean = false,
 ) {
     private val closed = atomic(false)
+    /** A DS game's 4-letter game code ("IPKE"), set by its host: a cheat database (`usrcheat.dat`) imported gives this
+     *  game's codes ([com.pokedaisy.app.cheats.UsrCheat]). */
+    @kotlin.concurrent.Volatile var dsCode: String? = null
     @kotlin.concurrent.Volatile private var store: CheatStore? = null
     private val current = atomic(emptyList<Cheat>())
     val list get() = current.value
@@ -66,6 +69,19 @@ class GameCheats(
         if (closed.value) return null
         val target = store ?: return null
         val buffer = Buffer()
+        // A cheat database (usrcheat.dat, tens of MB): read whole, only this game's codes kept.
+        val code = dsCode
+        if (ds && code != null) {
+            source.read(buffer, 16)
+            if (com.pokedaisy.app.cheats.UsrCheat.looksLike(buffer.snapshot().toByteArray())) {
+                while (buffer.size <= MAX_DB_BYTES) if (source.read(buffer, 1L shl 16) == -1L) break
+                if (closed.value || buffer.size > MAX_DB_BYTES) return null
+                val result = target.importCheats(com.pokedaisy.app.cheats.UsrCheat.cheatsFor(buffer.readByteArray(), code), ds)
+                refresh()
+                apply()
+                return result
+            }
+        }
         while (buffer.size <= MAX_FILE_BYTES) {
             if (source.read(buffer, minOf(8192L, MAX_FILE_BYTES + 1L - buffer.size)) == -1L) {
                 if (closed.value || buffer.size == 0L) return null
@@ -78,5 +94,9 @@ class GameCheats(
         return null
     }
 
-    companion object { const val MAX_FILE_BYTES = 1 shl 20 }
+    companion object {
+        const val MAX_FILE_BYTES = 1 shl 20
+        /** A cheat database: DeadSkullzJr's, every game's codes, is ~40 MB. */
+        const val MAX_DB_BYTES = 96L shl 20
+    }
 }

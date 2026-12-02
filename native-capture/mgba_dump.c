@@ -3190,6 +3190,11 @@ int main(int argc, char** argv) {
             char info[200];
             pk_ride_info(info, sizeof(info));
             printf("rideinfo: %s\n", info);
+        } else if (!strcmp(cmd, "menuwide")) {
+            // EXPAND MENUS: 1 = a menu screen's sides wide (its back layer carried on), 0 = plain black (the app's default).
+            int on = 0;
+            sscanf(line, "%*s %d", &on);
+            pk_wide_menu_bars(!on);
         } else if (!strcmp(cmd, "followon")) {
             int on = 0;
             sscanf(line, "%*s %d", &on);

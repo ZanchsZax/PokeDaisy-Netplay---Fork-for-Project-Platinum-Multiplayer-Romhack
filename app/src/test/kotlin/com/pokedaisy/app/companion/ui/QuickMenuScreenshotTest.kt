@@ -73,6 +73,8 @@ class QuickMenuScreenshotTest {
     /** Just opened: the first tile (PC) highlighted. */
     @Test fun open() = shot()
     @Test fun heal() = shot(moves = QuickAction.entries.indexOf(QuickAction.HEAL))
+    /** SOFT RESET's question, NO picked to begin with. */
+    @Test fun softResetConfirm() = shot(confirm = QuickAction.SOFT_RESET)
 
     /** On FLY, which nobody knows: dimmed, saying why. */
     @Test fun dimmed() = shot(moves = 1)

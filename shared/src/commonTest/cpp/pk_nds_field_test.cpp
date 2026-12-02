@@ -1,4 +1,5 @@
 // Host C++ unit tests for DS EXP SHARE patch recovery, DS Wild Encounters state-load reset, and native DS action cancel.
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -430,6 +431,60 @@ void testKitPortIsItsBasesPort() {
     pk_nds_field_set_kit(0, nullptr, 0, nullptr, 0);
 }
 
+// A hack's own ITCM code under the hook (Boundless Black 2's: pk_nds_call_keep_itcm): written back once no job is in it.
+void testKeptItcmPutBackAfterAJob() {
+    const PkNdsFieldGame* plat = pk_nds_field_game("CPUE", 1);
+    CHECK(plat != nullptr, "expected Platinum field game");
+    if (!plat) return;
+    clearMem();
+    pk_nds_call_reset();
+
+    const uint32_t fs = 0x02100000u, pm = 0x02101000u, parent = 0x02102000u;
+    write32(plat->fieldSystemPtr, fs);
+    write32(fs + plat->offProcessManager, pm);
+    write32(pm, parent);
+    write32(fs + plat->offTask, 0);
+    write32(fs + plat->offRunningFieldMap, 1);
+    write32(parent + 4, plat->fieldMapMain);
+
+    static uint8_t hack[0x2000];
+    for (uint32_t i = 0; i < sizeof(hack); i++) hack[i] = (uint8_t) (i * 7 + 3);
+    auto kept = [&] { return memcmp(&itcm[PK_NDS_HOOK_ADDR & (ITCM_SIZE - 1)], hack, sizeof(hack)) == 0; };
+    PkNdsCallMemory mem = fakeCallMemory();
+
+    // Set while the hack's bytes are already written over (a resume state from an older build): the next frame heals it.
+    pk_nds_call_keep_itcm(PK_NDS_HOOK_ADDR, hack, sizeof(hack));
+    pk_nds_call_frame(mem, plat);
+    CHECK(kept(), "expected the hack's ITCM written back on the first free frame");
+
+    const uint32_t args[4] = {0, 0, 0, 0};
+    int seq = pk_nds_call_action(mem, plat, PK_NDS_ACTION_PC, args);
+    CHECK(seq > 0, "expected the PC job posted, got %d", seq);
+    CHECK(!kept(), "expected the hook over the hack's code while the job waits");
+    pk_nds_call_frame(mem, plat);
+    CHECK(!kept(), "expected the hook left alone while the job waits");
+
+    // The hook ran (done = seq): the results are read that frame, the hack's bytes back on the next.
+    uint32_t done = (uint32_t) seq;
+    mem.writeItcm(mem.context, PK_NDS_JOB + offsetof(PkNdsJob, done), &done, 4);
+    write32(parent + 4, plat->fieldMapMain);
+    pk_nds_call_frame(mem, plat);
+    CHECK(pk_nds_call_status(seq) == 1, "expected the job done, got %d", pk_nds_call_status(seq));
+    pk_nds_call_frame(mem, plat);
+    CHECK(kept(), "expected the hack's ITCM back after the job");
+
+    // A state loaded with our bytes in it (pk_nds_call_reset), then forgotten for another game.
+    memset(&itcm[PK_NDS_HOOK_ADDR & (ITCM_SIZE - 1)], 0x5A, 64);
+    pk_nds_call_reset();
+    pk_nds_call_frame(mem, plat);
+    CHECK(kept(), "expected the hack's ITCM back after a reset");
+    pk_nds_call_keep_itcm(0, nullptr, 0);
+    memset(&itcm[PK_NDS_HOOK_ADDR & (ITCM_SIZE - 1)], 0x5A, 64);
+    pk_nds_call_reset();
+    pk_nds_call_frame(mem, plat);
+    CHECK(itcm[PK_NDS_HOOK_ADDR & (ITCM_SIZE - 1)] == 0x5A, "expected nothing written once forgotten");
+}
+
 } // namespace
 
 int main() {
@@ -440,6 +495,7 @@ int main() {
     testGen5WildRatesRestoredAfterStateLoadResetOnSameZone();
     testGen4ActionCancelUnhooksArmedJobBeforeStateCapture();
     testDisarmLoadedRestoresArmedHookFromSavestateOnFreshCore();
+    testKeptItcmPutBackAfterAJob();
     if (failures) {
         fprintf(stderr, "pk_nds_field_test: %d failure(s)\n", failures);
         return 1;

@@ -11,6 +11,9 @@
 
 #include "pd_tables.h"
 
+// The most map sections past FLY's table a game offers (pd_config.flyExtra).
+#define PD_FLY_EXTRA 24
+
 enum pd_game_kind {
     PD_GAME_NONE = 0,
     PD_GAME_FIRERED,  // FireRed and LeafGreen (LeafGreen runs as FireRed, like the app)
@@ -67,6 +70,7 @@ enum pd_guide_id {
     PD_GUIDE_GB_CRYSTAL,
     PD_GUIDE_LETS_GO,
     PD_GUIDE_MONOMYTH,
+    PD_GUIDE_MONOMYTH_V1_2,
     PD_GUIDE_GB_POLISHED,
     PD_GUIDE_GB_YELLOW_LEGACY,
     PD_GUIDE_GB_CRYSTAL_LEGACY,
@@ -149,7 +153,8 @@ struct pd_battle_layout {
 };
 extern const struct pd_battle_layout pd_battle_layout_vanilla, pd_battle_layout_expansion, pd_battle_layout_tmt2,
     pd_battle_layout_team_rocket, pd_battle_layout_wishes, pd_battle_layout_rowe, pd_battle_layout_soulgold,
-    pd_battle_layout_elite_redux, pd_battle_layout_monomyth;
+    pd_battle_layout_elite_redux, pd_battle_layout_monomyth, pd_battle_layout_team_rocket_v3, pd_battle_layout_gen3_evolved,
+    pd_battle_layout_recordkeepers;
 
 struct pd_gb_config;
 struct pd_game_entry;
@@ -372,7 +377,8 @@ struct pd_config {
     uint32_t flyPartySlot, flyDestinations;
     int flyFirstMapsec, flyCount;
     uint32_t flyCrcs[9];
-    int flyTypes[4], flyExtra[4];
+    // flyExtra: the sections past the table's (Emerald's Battle Frontier; R.O.W.E. has 22), 0-terminated.
+    int flyTypes[4], flyExtra[PD_FLY_EXTRA];
     uint32_t flyHealTo, flyMapWarp, flyReturn, flySaveBlock2Ptr; // gSaveBlock2Ptr: playerGender at +8
     int flySpecial[4][2]; // {map section, heal location} taken before the table's
     int flyGenderMapsec, flyMaleHeal, flyFemaleHeal; // the home town: by the player's gender

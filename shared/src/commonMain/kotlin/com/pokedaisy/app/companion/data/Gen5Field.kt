@@ -19,7 +19,7 @@ fun gen5FlySpots(kind: GameKind?): List<FlySpot> = when (kind) {
  * also how the MAP tab's Town Map names its places. -1 if the zone has none.
  */
 fun gen5FlyPlace(cfg: Gen5Config, spot: FlySpot): Int =
-    (if (cfg === GEN5_BLACK2_BOUNDLESS) BoundlessBlack2.data?.zonePlaces?.get(spot.mapHeader) else cfg.zonePlaceIds[spot.mapHeader]) ?: -1
+    (if (cfg.isBoundless) BoundlessBlack2.data?.zonePlaces?.get(spot.mapHeader) else cfg.zonePlaceIds[spot.mapHeader]) ?: -1
 
 /** The fly spot whose town is place [place], or null. */
 fun gen5FlySpotAt(cfg: Gen5Config, place: Int, spots: List<FlySpot>): FlySpot? = spots.firstOrNull { gen5FlyPlace(cfg, it) == place }

@@ -19,9 +19,12 @@ fun <T> LibraryRestoreBackupDialog(
 @Composable
 fun LibraryLoadSaveDialog(
     game: String, source: String, keepPreviousAs: String?, m: GbaTextMetrics,
-    warnAboutGbaSize: Boolean = false, onDismiss: () -> Unit, onConfirm: () -> Unit,
+    warnAboutGbaSize: Boolean = false, keptInFolder: Boolean = false, onDismiss: () -> Unit, onConfirm: () -> Unit,
 ) {
-    val replacement = if (keepPreviousAs != null) {
+    val replacement = if (keepPreviousAs != null && keptInFolder) {
+        // A 3DS game's save: copied into a backups folder, not renamed beside itself.
+        tr("{0}: replace its save with {1}? The current save is kept in {2}.", game, source, keepPreviousAs)
+    } else if (keepPreviousAs != null) {
         tr("{0}: replace its save with {1}? The current save is kept, renamed to {2}.", game, source, keepPreviousAs)
     } else {
         tr("{0} has no save yet: use {1} as its save?", game, source)

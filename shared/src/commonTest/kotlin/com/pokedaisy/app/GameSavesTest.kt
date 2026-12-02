@@ -23,6 +23,20 @@ class GameSavesTest {
         }
     }
 
+    /** DeSmuME / DraStic's .dsv footer and the Action Replay's .duc header come off; a plain save stays as it is. */
+    @Test fun otherDsSaveWrappingsComeOff() {
+        val raw = ByteArray(524288) { (it * 7).toByte() }
+        val footer = "|<--Snip above here to create a raw sav by excluding this DeSmuME savedata footer:".encodeToByteArray() +
+            ByteArray(20) { 1 } + "|-DESMUME SAVE-|".encodeToByteArray()
+        assertContentEquals(raw, GameSaves.unwrap(raw + footer))
+        val header = "ARDS000000000001".encodeToByteArray() + ByteArray(0xA4 - 16)
+        assertContentEquals(raw, GameSaves.unwrap(header + raw))
+        assertContentEquals(raw, GameSaves.readPicked(Buffer().write(header + raw)))
+        assertContentEquals(raw, GameSaves.unwrap(raw))
+        val gba = ByteArray(131088) { 3 }
+        assertContentEquals(gba, GameSaves.unwrap(gba))
+    }
+
     @Test fun failedPickedReadStillClosesTheNativeSource() {
         var closed = false
         val source = object : Source {

@@ -28,6 +28,23 @@ int main(void) {
     check("max texture", pk_pc_fit(512, 384, 3840, 2160, 2048), 480, 0, 2880, 2160, 4, 0);
     check("tiny max texture", pk_pc_fit(512, 384, 1920, 1080, 600), 240, 0, 1440, 1080, 1, 0);
     check("nothing", pk_pc_fit(0, 0, 1920, 1080, 16384), 0, 0, 1920, 1080, 1, 0);
+    // ZOOM: the next whole numbers past the fit (the Thor's 2.81 -> 3, 4), the middle of the picture over the view.
+    if (pk_pc_zoom_scale(2.8125, 0) != 2.8125 || pk_pc_zoom_scale(2.8125, 1) != 3 || pk_pc_zoom_scale(2.8125, 2) != 4 ||
+        pk_pc_zoom_scale(3, 1) != 4 || pk_pc_zoom_scale(0.5, 1) != 2) {
+        printf("FAIL zoom scales\n");
+        fails++;
+    }
+    PkPcCrop c = pk_pc_zoom_crop(672, 384, 1920, 1080, 3);
+    if (c.sw != 642 || c.sh != 362 || c.sx != 15 || c.sy != 11 || c.dw != 1926 || c.dh != 1086 || c.dx != -3 || c.dy != -3) {
+        printf("FAIL zoom crop 3x: %d,%d %dx%d -> %d,%d %dx%d\n", c.sx, c.sy, c.sw, c.sh, c.dx, c.dy, c.dw, c.dh);
+        fails++;
+    }
+    // Never more than the picture has: a wide picture zoomed on a tall view keeps its height.
+    c = pk_pc_zoom_crop(512, 384, 1080, 2400, 4);
+    if (c.sh != 384 || c.sw != 272) {
+        printf("FAIL zoom crop clamp: %dx%d\n", c.sw, c.sh);
+        fails++;
+    }
     if (!fails) printf("pc_fit: ok\n");
     return fails != 0;
 }

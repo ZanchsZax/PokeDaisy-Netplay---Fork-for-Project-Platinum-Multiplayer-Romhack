@@ -24,6 +24,9 @@ Script lines:
 | `time` | frames run since the last `time`, ms per frame |
 | `mem` | resident memory now and its peak (`/proc/self/status`) |
 
+The probe's framebuffer is at least 1920 x 1080, so a game that resizes its screen (EXPAND's `pokedaisy_wide.rb`, with
+its `ASPECT` written in) still fits; `shot` writes the frame at the core's current size.
+
 Preload scripts go in `<system dir>/mkxp-z/Scripts/Preload/` (copy `linux/pc_games/*.rb` there) and are switched on
 with `opt mkxp-z_preload-<file name in hex> enabled`; `pokedaisy_companion.rb` is
 `mkxp-z_preload-706f6b6564616973795f636f6d70616e696f6e2e7262`. For states: `opt mkxp-z_threadedAudio disabled` and

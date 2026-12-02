@@ -1255,6 +1255,11 @@ fun AppBackdrop(
     /** The theme's floating logos or pictures (the Library). */
     logos: Boolean = false,
 ) {
+    AppBackdropPage(logos)
+}
+
+@Composable
+private fun AppBackdropPage(logos: Boolean) {
     // MY LOOK's pictures: the app's behind the top screen's pages, the companion's while a game's backdrop isn't known yet.
     if (com.pokedaisy.app.companion.ui.theme.LookBackdrop(companion = OptionColors.inGame, scrim = OptionColors.backdropScrim)) return
     // VIEW MODERN: its own page everywhere.

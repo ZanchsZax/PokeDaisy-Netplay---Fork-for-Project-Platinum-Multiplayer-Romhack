@@ -233,13 +233,15 @@ data class TouchControlsStyle(
     /** LAYOUT: the player's layout [i] in use. */
     fun pickCustom(i: Int): TouchControlsStyle {
         val c = customs.getOrNull(i) ?: return this
-        return copy(useCustom = true, customIndex = i, portrait = c.portrait, landscape = c.landscape)
+        // Its own preset back: its buttons keep that preset's sizes (a player's report: made on one preset, picked again
+        // after another, its buttons came out the other's size, on top of each other).
+        return copy(useCustom = true, customIndex = i, portrait = c.portrait, landscape = c.landscape, preset = c.preset ?: preset)
     }
 
     /** A new layout of the player's ("MY LAYOUT 2"), empty (the preset's places until EDIT LAYOUT moves them), in use. */
     fun newCustom(): TouchControlsStyle {
-        val list = customs.ifEmpty { if (portrait.isEmpty && landscape.isEmpty) emptyList() else listOf(TouchCustom(customName(emptyList()), portrait, landscape)) }
-        val added = list + TouchCustom(customName(list), TouchLayout(), TouchLayout())
+        val list = customs.ifEmpty { if (portrait.isEmpty && landscape.isEmpty) emptyList() else listOf(TouchCustom(customName(emptyList()), portrait, landscape, preset)) }
+        val added = list + TouchCustom(customName(list), TouchLayout(), TouchLayout(), preset)
         return copy(customs = added).pickCustom(added.size - 1)
     }
 
@@ -273,10 +275,12 @@ data class TouchControlsStyle(
     /** EDIT LAYOUT's DONE: [layout] for this orientation of the layout in use (a new one of the player's when LAYOUT was
      * a preset: a preset is never written over, nor is another layout). */
     fun withLayout(portrait: Boolean, layout: TouchLayout): TouchControlsStyle {
-        val base = if (useCustom && customs.isNotEmpty()) this else if (useCustom) copy(customs = listOf(TouchCustom(customName(emptyList()), this.portrait, landscape)), customIndex = 0) else newCustom()
+        val base = if (useCustom && customs.isNotEmpty()) this else if (useCustom) copy(customs = listOf(TouchCustom(customName(emptyList()), this.portrait, landscape, preset)), customIndex = 0) else newCustom()
         val edited = if (portrait) base.copy(portrait = layout) else base.copy(landscape = layout)
         val i = edited.customIndex
-        return edited.copy(useCustom = true, customs = edited.customs.mapIndexed { j, c -> if (j == i) c.copy(portrait = edited.portrait, landscape = edited.landscape) else c })
+        return edited.copy(useCustom = true, customs = edited.customs.mapIndexed { j, c ->
+            if (j == i) c.copy(portrait = edited.portrait, landscape = edited.landscape, preset = c.preset ?: edited.preset) else c
+        })
     }
     /** Whether EDIT LAYOUT has saved anything (a layout of the player's can be picked). */
     val hasCustom get() = customs.isNotEmpty() || !portrait.isEmpty || !landscape.isEmpty
@@ -325,8 +329,9 @@ data class TouchStage(
     val ds: Boolean = false,
 )
 
-/** One of the player's touch layouts (TOUCH CONTROLS > LAYOUT): its name and its places upright and sideways. */
-data class TouchCustom(val name: String, val portrait: TouchLayout, val landscape: TouchLayout)
+/** One of the player's touch layouts (TOUCH CONTROLS > LAYOUT): its name and its places upright and sideways. [preset]:
+ * the preset it was made on, whose sizes its buttons keep (null: saved before it was kept, the preset picked now). */
+data class TouchCustom(val name: String, val portrait: TouchLayout, val landscape: TouchLayout, val preset: TouchPreset? = null)
 
 /** A new layout's name: "MY LAYOUT" and the first number free among [taken]'s. */
 fun customName(taken: List<TouchCustom>): String = customLayoutName(taken.map { it.name })

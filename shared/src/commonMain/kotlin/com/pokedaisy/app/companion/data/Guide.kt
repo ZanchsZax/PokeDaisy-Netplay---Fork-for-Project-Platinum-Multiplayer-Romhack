@@ -175,6 +175,8 @@ enum class GuideId {
     RECHARGED_YELLOW, RECHARGED_YELLOW_V180, RECHARGED_YELLOW_V190, RECHARGED_YELLOW_V194,
     MARIOMON,
     ULTRA_VIOLET, SWORD_SHIELD, ROCKET_EDITION, ASH_GRAY, GHOST_GREY, ELITE_REDUX, TEAM_ROCKET, WISHES, DREAMSTONE, MONOMYTH,
+    // Monomyth v1.2: v1.0's guide, its own area data.
+    MONOMYTH_V1_2,
     // Let's Go Pikachu and Eevee share their text and maps, not their wild Pokémon.
     LETS_GO,
     // Quetzal Alpha 0.8.4: Hoenn alone (Alpha 9 added Johto and Kanto).
@@ -271,7 +273,7 @@ private fun wholeGuide(id: GuideId?): GameGuide? = when (id) {
     GuideId.CLOVER -> GUIDE_CLOVER
     GuideId.ELYSIUM -> GUIDE_ELYSIUM
     GuideId.DREAMSTONE -> GUIDE_DREAMSTONE
-    GuideId.MONOMYTH -> GUIDE_MONOMYTH
+    GuideId.MONOMYTH, GuideId.MONOMYTH_V1_2 -> GUIDE_MONOMYTH
     GuideId.EPSILON_EMERALD -> GUIDE_EPSILON_EMERALD
     GuideId.SWORD_SHIELD -> GUIDE_SWORD_SHIELD
     GuideId.GS_CHRONICLES -> GUIDE_GS_CHRONICLES

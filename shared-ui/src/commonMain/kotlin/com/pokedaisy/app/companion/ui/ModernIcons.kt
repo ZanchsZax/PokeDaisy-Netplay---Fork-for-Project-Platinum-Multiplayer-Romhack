@@ -41,6 +41,7 @@ enum class ModernGlyph(val top: Color, val low: Color) {
     PALPARK(Color(0xFF86D263), Color(0xFF3A9A2C)),
     TRANSFER(Color(0xFF52D6C8), Color(0xFF00897B)),
     COLLECTION(Color(0xFFF69BBE), Color(0xFFD5205F)),
+    PCGAME(Color(0xFF8E9CFF), Color(0xFF4652D6)),
     HOME(Color(0xFF7FB2FF), Color(0xFF3D6FE0)),
     PARTY(Color(0xFFFF7A7A), Color(0xFFD63838)),
     DEX(Color(0xFFFF9466), Color(0xFFDD4A26)),
@@ -120,7 +121,7 @@ enum class ModernGlyph(val top: Color, val low: Color) {
         /** A library tool's glyph ([LibraryTool.id]). */
         fun forTool(id: String): ModernGlyph? = when (id) {
             "PATCH" -> PATCH; "LINK" -> LINK; "EDIT" -> EDIT; "TRADE" -> TRADE; "PALPARK" -> PALPARK
-            "TRANSFER" -> TRANSFER; "COLLECTION" -> COLLECTION
+            "TRANSFER" -> TRANSFER; "COLLECTION" -> COLLECTION; "PC" -> PCGAME
             else -> null
         }
     }
@@ -253,6 +254,12 @@ fun DrawScope.drawGlyph(glyph: ModernGlyph, c: Color) {
             for ((x, y) in listOf(7f to 7f, 17f to 7f, 7f to 17f, 17f to 17f)) {
                 circle(x, y, 4.2f, fill = false, sw = 1.8f); line(x - 4f, y, x + 4f, y, 1.6f); circle(x, y, 1.2f)
             }
+        }
+        ModernGlyph.PCGAME -> {
+            // A desktop screen on its stand.
+            rrect(3f, 4f, 18f, 12.5f, 1.8f, fill = false)
+            line(12f, 16.5f, 12f, 20f, 2f)
+            line(7.5f, 20.5f, 16.5f, 20.5f)
         }
         ModernGlyph.PARTY -> {
             // A capsule ball: its band and button.
@@ -510,7 +517,10 @@ fun DrawScope.drawDiscordMark(ink: Color) {
 /** The PokeDaisy flower: the pixel one ([LOGO_ROWS]) in RETRO, its smooth twin ([drawModernLogo]) in MODERN. */
 @Composable
 fun AppLogo(modifier: Modifier = Modifier) {
-    if (modernView) Canvas(modifier) { drawModernLogo() } else PixelArt(LOGO_ROWS, LOGO_PALETTE, modifier)
+    // A snowy theme (CHRISTMAS) wears the flower as a snowflake (SnowLogo.kt).
+    val snow = com.pokedaisy.app.companion.ui.theme.AppColors.theme.snow
+    if (modernView) Canvas(modifier) { if (snow) drawModernSnowLogo() else drawModernLogo() }
+    else if (snow) PixelArt(SNOW_LOGO_ROWS, SNOW_LOGO_PALETTE, modifier) else PixelArt(LOGO_ROWS, LOGO_PALETTE, modifier)
 }
 
 /**

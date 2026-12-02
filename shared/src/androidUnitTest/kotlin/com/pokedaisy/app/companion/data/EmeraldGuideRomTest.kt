@@ -27,6 +27,17 @@ class EmeraldGuideRomTest {
         assertFalse("FireRed's tables aren't in Emerald", guideTablesMatchRom(rom, GUIDE_TABLES_FIRERED_REV1))
     }
 
+    /** DIVING on Route 124: what lives on its underwater map (0.50, its dive connection), not its own water table. */
+    @Test fun route124Diving() {
+        assumeTrue("retail Emerald ROM not on this machine", rom() != null)
+        MapSections.romChanged()
+        assertEquals(0 to 50, MapSections.diveTarget(t, 0, 39))
+        val e = GuideRomSource.encounters(t, 0, 39)!!
+        assertEquals(GuideRomSource.encounters(t, 0, 50)!!.water, e.dive)
+        assertEquals(listOf(373, 170, 381), e.dive.map { it.species }) // CLAMPERL, CHINCHOU, RELICANTH
+        assertTrue(GuideRomSource.encounters(t, 0, 16)!!.dive.isEmpty())
+    }
+
     /** gRoute101: WURMPLE and POOCHYENA in four slots each (20+10+10+5), ZIGZAGOON in the rare four. */
     @Test fun route101() {
         assumeTrue("retail Emerald ROM not on this machine", rom() != null)

@@ -77,6 +77,11 @@ class EmulatorEngine(
 
     @Volatile private var ffHeld = false
     @Volatile private var ffToggled = false
+    /** A new D-pad direction while FF HOLD is held, off the free field: the next frames run at GAME SPEED (up to
+     *  [STEP_FRAMES], or until the direction is let go), so a tap moves a menu's cursor once instead of skipping
+     *  several; held on, FF picks up again. Walking keeps FF ([onField]). Emu thread. */
+    private var stepFrames = 0
+    private var lastDpad = 0
     @Volatile private var slowmoHeld = false
     val rewindHold = com.pokedaisy.app.game.RewindHold()
     @Volatile private var speedIdx = 0          // index into SPEED_STEPS
@@ -266,6 +271,19 @@ class EmulatorEngine(
     /** How often [onSaveSettled] fires while the game runs (0 = never); the last time it did. */
     @Volatile var saveSettledEveryMs = 0L
     private var saveSettledAt = 0L
+
+    /** SAVE BACKUPS > WHILE PLAYING ([SaveBackups.Settings.everyMinutes]): the running game's save file, the play
+     *  counted toward the next backup (time between two frame services, at most a second each, so a held or sleeping
+     *  game adds nothing), the last count. */
+    private var playSave: File? = null
+
+    /** AUTO STATE ([Prefs.autoStateMinutes], set by the activity before each start; 0 = off): the resume snapshot
+     *  written every this many ms of play, counted the way WHILE PLAYING's are. */
+    @Volatile var autoStateEveryMs = 0L
+    private var autoStatePlayMs = 0L
+    private var autoStateTickAt = 0L
+    private var backupPlayMs = 0L
+    private var backupTickAt = 0L
 
     /** Fired on the emu thread after every frame, while the frame buffer holds that whole frame. */
     var onFrame: (() -> Unit)? = null
@@ -729,7 +747,9 @@ class EmulatorEngine(
         // SMART: menus and the region map's cursor can't be steered sped up -
         // 1x while one is up, and FF (still on) picks up again when it closes.
         // A battle runs fast but where it waits for the player (its menus, bag and party).
-        return playback.smartSpeed(s, battleInput.gameState, menuOpen, mapOpen, battleWaiting)
+        val smart = playback.smartSpeed(s, battleInput.gameState, menuOpen, mapOpen, battleWaiting)
+        // A fresh D-pad press under FF HOLD in a menu (stepFrames): one step at the game's own speed.
+        return if (stepFrames > 0 && smart > gameSpeed) gameSpeed else smart
     }
 
     /** No hold carried past a core (a held touch screen would stay frozen in the next game). */
@@ -870,6 +890,9 @@ class EmulatorEngine(
      * next frame boundary whenever it changes. */
     @Volatile private var cheatText = ""
     @Volatile private var cheatsDirty = false
+    /** CHEATS > BUILT IN (BuiltInCheats), set with the cheats; run between frames ([builtInSession]). */
+    @Volatile var builtInCheats: Set<com.pokedaisy.app.companion.data.BuiltInCheats.Kind> = emptySet()
+    private val builtInSession = com.pokedaisy.app.companion.data.BuiltInCheats.Session()
 
     fun setCheats(text: String) {
         cheatText = text
@@ -1103,10 +1126,16 @@ class EmulatorEngine(
     private var vh = 0
 
     private fun loop(rom: File, save: File, resume: File?) {
-        gameSession.reset()
+        // The last run's queue was cleared when it stopped: a companion sample waiting in it starts over.
+        playback.coreStarted()
         onField.value = false
         playback.fieldChanged(0)
         SaveBackups.snapshot(save)
+        playSave = save
+        autoStatePlayMs = 0L
+        autoStateTickAt = 0L
+        backupPlayMs = 0L
+        backupTickAt = 0L
         // RetroArch's compressed .srm, unpacked first: mGBA would take it as the flash itself and the game start anew.
         RzipSave.unpackForPlay(save)?.let { why ->
             loadError = why
@@ -1486,6 +1515,15 @@ class EmulatorEngine(
             }
             // Behind DS LAYOUT's held pictures the player can't see what a key would do.
             if (dsHeld) keys = 0
+            // Upstream's step counting (SHINY HUNT's soft reset etc.) beside the fork's tap bits
+            // (NdsBattleTaps / the strip's synthetic presses ride tapNow()).
+            val dpad = keys and DPAD_BITS
+            stepFrames = when {
+                dpad == 0 -> 0
+                dpad and lastDpad.inv() != 0 && ffHeld && !onField.value -> STEP_FRAMES
+                else -> (stepFrames - 1).coerceAtLeast(0)
+            }
+            lastDpad = dpad
             MgbaCore.pkSetKeys(keys or tapNow())
             if (nds) {
                 if (ndsScale != ndsScaleSet) {
@@ -2189,13 +2227,47 @@ class EmulatorEngine(
         } else MgbaCore.pkCheatsApply(text)
         if (n < 0) Log.w("pokedaisy", "cheats didn't load")
         else if (text.isNotEmpty()) Log.i("pokedaisy", "cheats loaded: $n")
-        runCatching { RetroAchievements.setCheatsActive(n > 0) }
+        runCatching { RetroAchievements.setCheatsActive(n > 0 || builtInCheats.isNotEmpty()) }
     }
 
     private val optionPatcher = object : com.pokedaisy.app.companion.data.RomOptionPatcher {
         override fun unpatch() = MgbaCore.pkRomUnpatch()
         override fun patch(expectAt: Long, expect: ByteArray, at: Long, value: ByteArray) =
             MgbaCore.pkRomPatch(expectAt, expect, at, value)
+    }
+
+    /** WHILE PLAYING: after [SaveBackups.Settings.everyMinutes] of play, the save read here between frames once the
+     *  game isn't writing it, and the copy written on a thread of its own (the game never waits on the card). */
+    private fun backupWhilePlaying() {
+        val settings = SaveBackups.settings
+        val save = playSave
+        if (settings.everyMinutes <= 0 || !settings.enabled || save == null) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (backupTickAt != 0L) backupPlayMs += (now - backupTickAt).coerceIn(0L, 1000L)
+        backupTickAt = now
+        if (backupPlayMs < settings.everyMinutes * 60_000L || MgbaCore.pkSaveDirty()) return
+        backupPlayMs = 0L
+        val bytes = SaveBackups.readForBackup(save, settings) ?: return
+        Thread({
+            val out = SaveBackups.store(save, bytes, settings = settings)
+            Log.i("pokedaisy", "save backup while playing: ${out?.name ?: "unchanged"}")
+        }, "pokedaisy-backup").start()
+    }
+
+    /** AUTO STATE: the resume snapshot, between frames, once [autoStateEveryMs] of play have gone by and the game isn't
+     *  writing its save (the snapshot carries the save; a resume checks it against the file). The write keeps the last
+     *  good snapshot until the new one is whole (StateFiles.writeState). Not while a battle switch holds the frame. */
+    private fun autoState() {
+        val every = autoStateEveryMs
+        if (every <= 0L) return
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (autoStateTickAt != 0L) autoStatePlayMs += (now - autoStateTickAt).coerceIn(0L, 1000L)
+        autoStateTickAt = now
+        if (autoStatePlayMs < every || holdFrame || MgbaCore.pkSaveDirty()) return
+        autoStatePlayMs = 0L
+        val t0 = System.nanoTime()
+        val ok = saveState(states.resumeFile)
+        Log.i("pokedaisy", "auto state: $ok in ${(System.nanoTime() - t0) / 1_000_000} ms")
     }
 
     private fun servicePending(work: GameSession.FrameWork) {
@@ -2214,6 +2286,14 @@ class EmulatorEngine(
                 saveSettledAt = now
                 runCatching { onSaveSettled?.invoke(false) }
             }
+        }
+        backupWhilePlaying()
+        autoState()
+        // CHEATS > BUILT IN: between frames, a GBA game the companion maps (its battle by gMain.inBattle, FfMenuWatch).
+        val builtIn = builtInCheats
+        if (gba && builtIn.isNotEmpty()) com.pokedaisy.app.companion.data.activeNativeConfig?.let { cfg ->
+            builtInSession.step(cfg, builtIn, com.pokedaisy.app.companion.data.FfMenuWatch.battling,
+                { a, n -> MgbaCore.pkReadBytes(a, n) }, { a, b -> MgbaCore.pkWriteBytes(a, b) })
         }
         pendingSuspend?.let { target ->
             pendingSuspend = null
@@ -2438,6 +2518,10 @@ class EmulatorEngine(
         const val SLEEP_WAIT_NANOS = 3_000_000_000L
         /** A held loop looks again this often, should a stop's nudge be missed. */
         const val SLEEP_POLL_MS = 250L
+        /** RIGHT, LEFT, UP, DOWN in the keys handed to the core (the GBA's KEYINPUT order, the DS's too). */
+        const val DPAD_BITS = 0xF0
+        /** A fresh D-pad press under FF HOLD runs at most this long at the game's speed: a quarter second. */
+        const val STEP_FRAMES = 15
         /** Speed steps, by the index saved per ROM. Index 0 (1×) is the normal, audio-on state; SPEED CYCLE
          * goes through the first [CYCLE_STEPS], GAME SPEED adds the slow ones (muted, like SLOWMO HOLD) -
          * appended, so the indexes saved before keep their meaning. */

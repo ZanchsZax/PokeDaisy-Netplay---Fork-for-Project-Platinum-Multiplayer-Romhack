@@ -132,7 +132,16 @@ static bool env(unsigned cmd, void *data) {
   case RETRO_ENVIRONMENT_SET_AUDIO_CALLBACK: audio_cb = ((struct retro_audio_callback *)data)->callback; return true;
   case RETRO_ENVIRONMENT_SET_FRAME_TIME_CALLBACK: return false;
   case RETRO_ENVIRONMENT_GET_TARGET_REFRESH_RATE: *(float *)data = 60.0f; return true;
-  case RETRO_ENVIRONMENT_SET_GEOMETRY: case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: return true;
+  case RETRO_ENVIRONMENT_SET_GEOMETRY: {
+    const struct retro_game_geometry *g = data;
+    fprintf(stderr, "probe: geometry %ux%u (max %ux%u)\n", g->base_width, g->base_height, g->max_width, g->max_height);
+    return true;
+  }
+  case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
+    const struct retro_system_av_info *a = data;
+    fprintf(stderr, "probe: av info %ux%u (max %ux%u)\n", a->geometry.base_width, a->geometry.base_height, a->geometry.max_width, a->geometry.max_height);
+    return true;
+  }
   case RETRO_ENVIRONMENT_SET_MESSAGE: fprintf(stderr, "probe: message: %s\n", ((struct retro_message *)data)->msg); return true;
   case RETRO_ENVIRONMENT_SET_MESSAGE_EXT: fprintf(stderr, "probe: message: %s\n", ((struct retro_message_ext *)data)->msg); return true;
   case RETRO_ENVIRONMENT_GET_MESSAGE_INTERFACE_VERSION: *(unsigned *)data = 1; return true;
@@ -258,6 +267,9 @@ int main(int argc, char **argv) {
   fbw = av.geometry.max_width; fbh = av.geometry.max_height;
   fprintf(stderr, "probe: av %ux%u (max %ux%u) %.2f fps %.0f Hz, load %.2fs\n", av.geometry.base_width, av.geometry.base_height,
           av.geometry.max_width, av.geometry.max_height, av.timing.fps, av.timing.sample_rate, now() - t0);
+  /* Room for a game that resizes its screen (EXPAND's wide field): the core draws into the bottom-left w x h. */
+  if (fbw < 1920) fbw = 1920;
+  if (fbh < 1080) fbh = 1080;
   make_fbo(fbw, fbh);
   if (hw.context_reset) hw.context_reset();
 

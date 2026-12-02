@@ -1029,6 +1029,12 @@ open class CompanionScreenshotTest {
         kind = GameKind.QUETZAL, place = { it.copy(mapGroup = 0, mapNum = 21) },
     )
 
+    /** Emerald's HERE on Route 124: DIVING, what its underwater map (0.50) holds, under SURFING. */
+    @Test fun emeraldGuideHereDiving() = retailGuide(
+        "emerald_vanilla", com.pokedaisy.app.companion.data.NATIVE_EMERALD_RETAIL, "Pokemon - Emerald Version (USA, Europe).gba", "HERE",
+        kind = GameKind.EMERALD, place = { it.copy(mapGroup = 0, mapNum = 39) },
+    )
+
     @Test fun hnsGuideHere() = retailGuide("heart_and_soul", NATIVE_HEART_AND_SOUL, HNS_ROM, "HERE", kind = GameKind.HEART_AND_SOUL)
     @Test fun hnsGuideNextBoss() =
         retailGuide("heart_and_soul", NATIVE_HEART_AND_SOUL, HNS_ROM, "NEXT BOSS", "NEXT BOSS/NEXT: LEADER FALKNER/POKéMON 1/LV 8" to 2, GameKind.HEART_AND_SOUL)

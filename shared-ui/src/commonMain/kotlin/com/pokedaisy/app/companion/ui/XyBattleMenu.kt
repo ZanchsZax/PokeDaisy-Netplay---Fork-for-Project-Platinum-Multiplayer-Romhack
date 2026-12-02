@@ -109,6 +109,8 @@ fun XyBattleCorner(
     state: DsBattleMenuState, picture: Rect, mode: Int, idle: Boolean, moves: List<MoveView>, icon: String?, pulse: Float,
     /** BATTLE HINTS: each move's power on its card too. */
     power: Boolean = false,
+    /** On the corner's own box (where it sits and its size): DsBattleMenu reports it to the touch controls. */
+    modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
     // A 3DS pixel in screen px, the corner never under [CORNER_MIN_DP] wide nor over half the picture.
@@ -119,7 +121,7 @@ fun XyBattleCorner(
     val cornerW = if (mode == 2) 2 * cardW + CARD_GAP else CORNER_W
     val left = picture.right - (cornerW + CORNER_MARGIN) * p
     val top = picture.bottom - (CORNER_H + CORNER_MARGIN) * p
-    Box(Modifier.offset(x = with(density) { left.toDp() }, y = with(density) { top.toDp() }).size(dp(cornerW), dp(CORNER_H))) {
+    Box(Modifier.offset(x = with(density) { left.toDp() }, y = with(density) { top.toDp() }).size(dp(cornerW), dp(CORNER_H)).then(modifier)) {
         @Composable
         fun Place(x: Float, y: Float, w: Float, h: Float, content: @Composable () -> Unit) {
             Box(Modifier.offset(x = dp(x), y = dp(y)).size(dp(w), dp(h))) { content() }

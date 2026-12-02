@@ -87,18 +87,18 @@ object RomFolder {
         // Only a listed copy stands in for the linked file: a hidden one used to hide that file too.
         val names = imported.mapTo(HashSet()) { it.name }
         val linked = found(context, prefs).filter { it.name !in names }
-        return (imported + linked)
-            .sortedWith(byLabel(context, prefs))
+        return (imported + linked).sortedByLabel(context, prefs)
     }
 
     /** The hidden ROMs that are still there to show again (imported or in a linked folder). */
     fun hiddenRoms(context: Context, prefs: Prefs): List<File> =
-        prefs.hiddenRoms.map(::File).filter { it.isFile }.sortedWith(byLabel(context, prefs))
+        prefs.hiddenRoms.map(::File).filter { it.isFile }.sortedByLabel(context, prefs)
 
-    /** Alphabetical by the library's names, accents aside ("Pokemon" next to "Pokémon"). */
-    private fun byLabel(context: Context, prefs: Prefs): Comparator<File> {
+    /** Alphabetical by the library's names, accents aside ("Pokemon" next to "Pokémon"). Each name is looked up once (a
+     * comparator asking for both sides' names did it n log n times, two file stats each). */
+    private fun List<File>.sortedByLabel(context: Context, prefs: Prefs): List<File> {
         val collator = java.text.Collator.getInstance().apply { strength = java.text.Collator.PRIMARY }
-        return compareBy(collator) { GameTitles.label(context, prefs, it) }
+        return map { it to collator.getCollationKey(GameTitles.label(context, prefs, it)) }.sortedBy { it.second }.map { it.first }
     }
 
     private fun importedRoms(context: Context): List<File> =
@@ -317,8 +317,16 @@ object RomFolder {
     private fun load(context: Context): Map<String, Entry> {
         val f = cacheFile(context)
         if (!f.isFile) return emptyMap()
-        return runCatching { parseCache(f.readLines()) }.getOrDefault(emptyMap())
+        // Read again only when the file (or what its answers depend on) changed: the library asked for it several times
+        // each time it came back, every time parsing the whole file on the UI thread.
+        val stamp = "${f.length()}:${f.lastModified()}:${com.pokedaisy.app.companion.kits.GameKitRegistry.enabled}:${com.pokedaisy.app.companion.data.BlockedGames.stamp}"
+        loaded?.takeIf { it.first == stamp }?.let { return it.second }
+        return runCatching { parseCache(f.readLines()) }.getOrDefault(emptyMap()).also { loaded = stamp to it }
     }
+
+    /** [load]'s last answer and the file stamp it was read at; [save] drops it (a rewrite within the clock's second keeps
+     * the time). */
+    @Volatile private var loaded: Pair<String, Map<String, Entry>>? = null
 
     /** The paths [load] keeps from a cache file's [lines], for tests: which answers stand after an app update. */
     internal fun cachedPaths(lines: List<String>): Set<String> = parseCache(lines).keys
@@ -351,6 +359,7 @@ object RomFolder {
     }
 
     private fun save(context: Context, entries: Map<String, Entry>) {
+        loaded = null
         val f = cacheFile(context)
         val tmp = File(f.parentFile, "${f.name}.tmp")
         runCatching {

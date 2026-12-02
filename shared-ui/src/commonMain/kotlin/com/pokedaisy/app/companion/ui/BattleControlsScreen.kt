@@ -143,7 +143,11 @@ fun BattleControlsScreen(
     // the game's square as a touch ([BattleInput.selectTarget]), CANCEL the game's own bar. The mask dims
     // exactly what the game's panel dims; before it reads, only fainted mons are dim (the game rejects
     // its own dimmed squares harmlessly). Intercepted before the style dispatch: GEN 4 and GEN 5 share it.
-    if (battleInputState == BATTLE_INPUT_TARGET_SELECT && battleInput != null && activeGame.isDsGame) {
+    // PM only: the fork's target UI is device-verified on the co-op hack alone — other games keep
+    // upstream's own target flow (the "Confirming target…" pane and the game's panel floating in).
+    if (battleInputState == BATTLE_INPUT_TARGET_SELECT && battleInput != null && activeGame.isDsGame &&
+        com.pokedaisy.app.companion.data.projectPM
+    ) {
         TargetGrid(
             self = active.getOrNull(0), ally = active.getOrNull(1), foes = foesOnField,
             mask = battleTargetMask, cursor = battleTargetCursor, busy = busy,

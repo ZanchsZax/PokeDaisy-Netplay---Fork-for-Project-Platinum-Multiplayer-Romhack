@@ -25,10 +25,13 @@ object AreaMap {
     data class MapId(val group: Int, val num: Int)
 
     /** One map of an area: its size in metatiles (Gen 2: steps), the floor the header says (null = none), the label its
-     * chip shows, and the game's screen in the same units (the GBA's 15 x 10 metatiles, the Game Boy's 10 x 9 steps). */
+     * chip shows, and the game's screen in the same units (the GBA's 15 x 10 metatiles, the Game Boy's 10 x 9 steps).
+     * [originX] / [originY]: where the map itself starts in its picture, in the same units (a Game Boy town or route is
+     * drawn with a strip of the maps it joins round it: [stitch]); the size is the picture's. */
     data class Floor(
         val id: MapId, val width: Int, val height: Int, val floorNum: Int?, val label: String,
         val screenW: Int = SCREEN_W, val screenH: Int = SCREEN_H,
+        val originX: Int = 0, val originY: Int = 0,
     ) {
         /**
          * Big enough to need a map: at least two screens across (30 metatiles) or down (20), or more than three screens
@@ -40,20 +43,82 @@ object AreaMap {
         val large: Boolean get() = width >= 2 * screenW || height >= 2 * screenH || width * height > 3 * screenW * screenH
     }
 
-    /** The maps of the area around [here], in the order their chips go (lowest floor first). */
-    class Area(val here: MapId, val mapsec: Int, val floors: List<Floor>) {
+    /** The maps of the area around [here], in the order their chips go (lowest floor first). [outdoor]: a town or a
+     * route (the Game Boy games': one floor, the map with its neighbours round it). */
+    class Area(val here: MapId, val mapsec: Int, val floors: List<Floor>, val outdoor: Boolean = false) {
         fun indexOf(id: MapId) = floors.indexOfFirst { it.id == id }
 
-        /** Worth a map of its own: one of its floors is [Floor.large]. A Pokémon Center, a mart, a house or a department
-         * store keeps the region map, however many floors it has. */
+        /** Worth a map of its own: one of its floors is [Floor.large], or it's outdoors. A Pokémon Center, a mart, a house
+         * or a department store keeps the region map, however many floors it has. */
         val worthShowing: Boolean
-            get() = floors.any { it.large }
+            get() = outdoor || floors.any { it.large }
 
         /** The AREA map is what [id]'s floor opens on: the place is [worthShowing] and the floor bigger than the screen
          * (Silph Co.'s 10F, 17 x 19, with the rest of the building). A room of a screen or less (a ship's cabin, an
-         * elevator, a cave's stair room) opens on the region map, the AREA map a button away. */
+         * elevator, a cave's stair room) opens on the region map, the AREA map a button away. Outdoors the region map
+         * comes first (FLY, the places), the AREA map a button away. */
         fun opensOn(id: MapId): Boolean =
-            worthShowing && floors.getOrNull(indexOf(id))?.let { it.width > it.screenW || it.height > it.screenH } == true
+            !outdoor && worthShowing && floors.getOrNull(indexOf(id))?.let { it.width > it.screenW || it.height > it.screenH } == true
+    }
+
+    /** A map drawn into a stitched picture ([stitch]): [w] x [h] blocks at ([x], [y]) blocks from the middle map's corner;
+     * [block] gives a block's pixels ([blockPx] square), null = none. */
+    internal class Piece(val w: Int, val h: Int, val x: Int, val y: Int, val block: (bx: Int, by: Int) -> IntArray?)
+
+    /** Where a stitched picture's corner is (blocks, from the middle map's) and its size: the middle map ([w] x [h]) and
+     * of each neighbour the part within [bandX] / [bandY] blocks of it. */
+    internal class Bounds(val left: Int, val top: Int, val width: Int, val height: Int)
+
+    internal fun stitchBounds(w: Int, h: Int, neighbours: List<Piece>, bandX: Int, bandY: Int): Bounds {
+        var l = 0; var t = 0; var r = w; var b = h
+        for (p in neighbours) {
+            val pl = maxOf(p.x, -bandX); val pt = maxOf(p.y, -bandY)
+            val pr = minOf(p.x + p.w, w + bandX); val pb = minOf(p.y + p.h, h + bandY)
+            if (pl >= pr || pt >= pb) continue
+            l = minOf(l, pl); t = minOf(t, pt); r = maxOf(r, pr); b = maxOf(b, pb)
+        }
+        return Bounds(l, t, r - l, b - t)
+    }
+
+    /**
+     * A town or route drawn with what joins it: [middle] whole, each of [neighbours] (the maps its edges connect to) as
+     * far as [bounds] reach, a little darker so the map the player is on stands out; the rest see-through.
+     */
+    internal fun stitch(middle: Piece, neighbours: List<Piece>, bounds: Bounds, blockPx: Int): RomArt.Image {
+        val img = RomArt.Image(bounds.width * blockPx, bounds.height * blockPx)
+        fun draw(p: Piece, dim: Boolean) {
+            for (by in 0 until p.h) for (bx in 0 until p.w) {
+                val cx = p.x + bx - bounds.left
+                val cy = p.y + by - bounds.top
+                if (cx !in 0 until bounds.width || cy !in 0 until bounds.height) continue
+                val px = p.block(bx, by) ?: continue
+                for (y in 0 until blockPx) {
+                    val row = (cy * blockPx + y) * img.width + cx * blockPx
+                    for (x in 0 until blockPx) {
+                        val c = px[y * blockPx + x]
+                        img.argb[row + x] = if (dim && c ushr 24 != 0) dimmed(c) else c
+                    }
+                }
+            }
+        }
+        for (p in neighbours) draw(p, dim = true)
+        draw(middle, dim = false)
+        return img
+    }
+
+    /** A neighbour's colour: 60% as bright. */
+    private fun dimmed(c: Int): Int {
+        fun ch(v: Int) = v * 3 / 5
+        return (c and 0xFF000000.toInt()) or (ch((c shr 16) and 0xFF) shl 16) or (ch((c shr 8) and 0xFF) shl 8) or ch(c and 0xFF)
+    }
+
+    /** A Game Boy map connection's neighbour: which edge (0 north, 1 south, 2 west, 3 east), its size and the game's
+     * offset along that edge (blocks), placed as the game places it (pret's `connection` macro). */
+    internal fun connectionPlace(edge: Int, w: Int, h: Int, nw: Int, nh: Int, offset: Int): Pair<Int, Int> = when (edge) {
+        0 -> offset to -nh
+        1 -> offset to h
+        2 -> -nw to offset
+        else -> w to offset
     }
 
     internal class MapInfo(

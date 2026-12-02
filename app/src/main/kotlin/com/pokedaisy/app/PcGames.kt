@@ -36,9 +36,17 @@ object PcGames {
         return dirs.mapNotNull { dir ->
             val ini = File(dir, "Game.ini").takeIf { it.isFile }
                 ?: dir.listFiles()?.filter { it.isDirectory }?.map { File(it, "Game.ini") }?.firstOrNull { it.isFile }
-            ini?.let { Game(it, titleOf(it) ?: dir.name) }
+            ini?.let { Game(it, displayTitle(titleOf(it) ?: dir.name)) }
         }.sortedBy { it.title.lowercase() }
     }
+
+    /**
+     * The card's name: Game.ini's title, but Infinite Fusion's is a bare "infinitefusion" (the folder of its repo), so the
+     * games whose title is a known run-together word get their real name. The save folder still goes by Game.ini's.
+     */
+    fun displayTitle(title: String): String = KNOWN_TITLES[title.lowercase().filter { it.isLetterOrDigit() }] ?: title
+
+    private val KNOWN_TITLES = mapOf("infinitefusion" to "Pokemon Infinite Fusion")
 
     /** Game.ini's `Title=`, the name the game shows (and the core names its save folder after). */
     fun titleOf(ini: File): String? = runCatching {
@@ -68,14 +76,40 @@ object PcGames {
         return dst
     }
 
-    /** The system folder with our preloads where the core reads them (`mkxp-z/Scripts/Preload`); rewritten each start. */
-    fun installPreloads(context: Context): File {
+    /**
+     * The system folder with our preloads where the core reads them (`mkxp-z/Scripts/Preload`); rewritten each start.
+     * [wideAspect] (EXPAND: the screen's width over its height) goes into `pokedaisy_wide.rb`, which is left out
+     * without one: the core only runs the preloads it finds there.
+     */
+    fun installPreloads(context: Context, wideAspect: Float? = null): File {
         val sys = systemDir(context)
         val dir = File(sys, "mkxp-z/Scripts/Preload").apply { mkdirs() }
         context.assets.list("pc_preload").orEmpty().filter { it.endsWith(".rb") }.forEach { name ->
-            context.assets.open("pc_preload/$name").use { input -> File(dir, name).outputStream().use { input.copyTo(it) } }
+            val out = File(dir, name)
+            if (name == WIDE_PRELOAD) {
+                if (wideAspect == null) out.delete()
+                else out.writeText(wideScript(context.assets.open("pc_preload/$name").use { String(it.readBytes(), Charsets.UTF_8) }, wideAspect))
+                return@forEach
+            }
+            context.assets.open("pc_preload/$name").use { input -> out.outputStream().use { input.copyTo(it) } }
         }
         return sys
+    }
+
+    const val WIDE_PRELOAD = "pokedaisy_wide.rb"
+
+    /** The wide preload as shipped (inert, `ASPECT = nil`) with [aspect] written in. */
+    fun wideScript(source: String, aspect: Float): String =
+        source.replaceFirst(Regex("""(?m)^(\s*ASPECT\s*=\s*)nil\b"""), "$1${"%.4f".format(Locale.US, aspect)}")
+
+    /**
+     * EXPAND's aspect for a screen [w] x [h] (the game's side of it), or null when EXPAND is off or the screen isn't
+     * wider than the games' 4:3. Capped at 21:9: past that a game's own pictures would sit in a small middle.
+     */
+    fun wideAspectFor(expand: Boolean, w: Int, h: Int): Float? {
+        if (!expand || w <= 0 || h <= 0) return null
+        val a = maxOf(w, h).toFloat() / minOf(w, h)
+        return if (a <= 4f / 3f + 0.02f) null else minOf(a, 21f / 9f)
     }
 
     /**
@@ -109,6 +143,10 @@ object PcGames {
         File(root(context), "states/${ini.parentFile?.name ?: "game"}.resume.gz").apply { parentFile?.mkdirs() }
 
     fun sidecarFor(state: File) = File(state.path + ".json")
+
+    /** The QUICK MENU's SAVE STATE / LOAD STATE slot for [ini]'s game, beside its resume state. */
+    fun quickState(context: Context, ini: File): File =
+        File(root(context), "states/${ini.parentFile?.name ?: "game"}.quick.gz").apply { parentFile?.mkdirs() }
 
     /**
      * The games' save folders as they are now: every file's path, size and CRC32. A resume state remembers it, and is

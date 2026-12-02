@@ -16,11 +16,11 @@ package com.pokedaisy.app.companion.data
 class Gen4World(
     wildRaw: List<String>,
     bossesRaw: List<String>,
-    private val heartGold: Boolean,
+    internal val heartGold: Boolean,
 ) : GuideWorld {
-    private class Slot(val min: Int, val max: Int, val species: IntArray)
+    internal class Slot(val min: Int, val max: Int, val species: IntArray)
 
-    private class EncSet(
+    internal class EncSet(
         val grassRate: Int, val grass: List<Slot>,
         /** Platinum: slots 3 / 4's day and night species. */
         val day: IntArray, val night: IntArray,
@@ -30,10 +30,10 @@ class Gen4World(
         val nightFish: Int,
     )
 
-    private class Wild(val maps: Map<Int, Int>, val sets: Map<Int, EncSet>)
+    internal class Wild(val maps: Map<Int, Int>, val sets: Map<Int, EncSet>)
 
     private val wildRows = wildRaw
-    private val wild: Wild by lazy {
+    internal val wild: Wild by lazy {
         val maps = HashMap<Int, Int>()
         val sets = HashMap<Int, EncSet>()
         fun ints(s: String) = s.split(',').filter { it.isNotEmpty() }.map { it.toInt() }.toIntArray()
@@ -86,6 +86,35 @@ class Gen4World(
         val s = wild.sets[set] ?: return@flatMap emptyList()
         listOf(map, s.grassRate, s.surfRate)
     }.toIntArray()
+
+    /**
+     * OTHER VERSION (HeartGold / SoulSilver): every slot where [other]'s wild Pokémon differ from this game's, as
+     * [map header id, offset, this game's species, the other's] quads, the offsets in the game's loaded EncounterData
+     * (pokeheartgold include/wild_encounter.h: morning / day / night grass species from 0x14 / 0x2C / 0x44, two bytes
+     * each; surf, rock smash, old / good / super rod slots from 0x64 / 0x78 / 0x80 / 0x94 / 0xA8, four bytes each with
+     * the species at +2; the night fish at 0xC0). The core writes one or the other into the loaded table now and then
+     * (pk_nds_field.cpp), so each encounter can be either version's. Both games' tables are the generator's (the decomp's
+     * gs_enc_data.json, every HEARTGOLD / SOULSILVER branch), so no cart's data is added.
+     */
+    fun otherVersionSlots(other: Gen4World): IntArray {
+        if (!heartGold || !other.heartGold) return IntArray(0)
+        val out = ArrayList<Int>()
+        for ((map, setId) in wild.maps) {
+            val mine = wild.sets[setId] ?: continue
+            val theirs = other.wild.sets[setId] ?: continue
+            fun add(offset: Int, a: Int, b: Int) { if (a != b && a != 0 && b != 0) out += listOf(map, offset, a, b) }
+            mine.grass.zip(theirs.grass).forEachIndexed { i, (x, y) ->
+                for (t in 0 until minOf(3, x.species.size, y.species.size)) add(0x14 + t * 0x18 + i * 2, x.species[t], y.species[t])
+            }
+            fun water(base: Int, a: List<Slot>, b: List<Slot>) =
+                a.zip(b).forEachIndexed { i, (x, y) -> add(base + i * 4 + 2, x.species.firstOrNull() ?: 0, y.species.firstOrNull() ?: 0) }
+            water(0x64, mine.surf, theirs.surf)
+            water(0x78, mine.rock, theirs.rock)
+            for ((r, base) in listOf(0x80, 0x94, 0xA8).withIndex()) water(base, mine.rods.getOrNull(r)?.second.orEmpty(), theirs.rods.getOrNull(r)?.second.orEmpty())
+            add(0xC0, mine.nightFish, theirs.nightFish)
+        }
+        return out.toIntArray()
+    }
 
     /** NEXT BOSS's trainer id for boss [key] (the generator's: ROARK, WILL, ...). */
     fun trainer(key: String): Int = bosses.second[key] ?: error("no boss $key")
@@ -157,9 +186,10 @@ class Gen4World(
     }
 }
 
-val PLATINUM_WORLD = Gen4World(PT_WILD_RAW, PT_BOSSES_RAW, heartGold = false)
-val HEARTGOLD_WORLD = Gen4World(HG_WILD_RAW, HG_BOSSES_RAW, heartGold = true)
-val SOULSILVER_WORLD = Gen4World(SS_WILD_RAW, HG_BOSSES_RAW, heartGold = true)
+// The League's rematch teams (<KEY>_2, scripts/gen_gen4_rematch.py) ride along with the first ones.
+val PLATINUM_WORLD = Gen4World(PT_WILD_RAW, PT_BOSSES_RAW + PT_REMATCH_RAW, heartGold = false)
+val HEARTGOLD_WORLD = Gen4World(HG_WILD_RAW, HG_BOSSES_RAW + HG_REMATCH_RAW, heartGold = true)
+val SOULSILVER_WORLD = Gen4World(SS_WILD_RAW, HG_BOSSES_RAW + HG_REMATCH_RAW, heartGold = true)
 
 /** A boss NEXT BOSS shows: done once [done] is set, or by [doneIf]; its team is [world]'s for boss [key]. */
 internal fun gen4Boss(world: Gen4World, title: String, where: String, key: String, done: Int, doneIf: ((SaveProgress) -> Boolean)? = null): Boss =

@@ -212,6 +212,7 @@ val LEGACY_NATIVE_UNBOUND_IT = LEGACY_NATIVE_UNBOUND_WITH_DEX.copy(
 // independently since a future hack could easily have this asymmetry the
 // other way around.
 val LEGACY_NATIVE_GAIA_V3_2 = LEGACY_NATIVE_FIRERED_REV0.copy(
+    enemyParty = 0x0202402CL,
     pokemonStoragePtr = 0x03005010L, pcStorage = PLAIN_PC_STORAGE,
     itemDescs = vanillaItems(0x083DB028L), // retail's address, its own text
     monIconTable = 0x0872A86CL,
@@ -251,6 +252,7 @@ val LEGACY_NATIVE_GAIA_V3_2 = LEGACY_NATIVE_FIRERED_REV0.copy(
 // still vanilla's. Inheriting rev 0's read species past 411 off the end of
 // vanilla's tables - the broken party / bag sprites.
 val LEGACY_NATIVE_RADICAL_RED_V4_1 = LEGACY_NATIVE_FIRERED_REV0.copy(
+    enemyParty = 0x0202402CL,
     pokemonStoragePtr = 0x03005010L, pcStorage = RADICAL_RED_PC_STORAGE,
     // Repointed by CFRU; indexed by slot, as the game's ItemId_GetDescription does.
     itemDescs = vanillaItems(0x093C0000L),
@@ -276,6 +278,7 @@ val LEGACY_NATIVE_RADICAL_RED_V4_1 = LEGACY_NATIVE_FIRERED_REV0.copy(
 // tables were (find a still-byte-identical helper function, read its literal
 // pool) rather than guessing again.
 val LEGACY_NATIVE_ODYSSEY = LEGACY_NATIVE_FIRERED_REV0.copy(
+    enemyParty = 0x0202402CL,
     pokemonStoragePtr = 0x03005010L, pcStorage = PLAIN_PC_STORAGE,
     pokedex = POKEDEX_ODYSSEY, guideTables = GUIDE_TABLES_ODYSSEY, itemDescs = vanillaItems(0x083DB028L),
     // FireRed's battle menu cursors (CFRU), checked headless like Unbound's (odyssey_battle's README).
@@ -1633,6 +1636,7 @@ val LEGACY_NATIVE_ELYSIUM_B = LEGACY_NATIVE_ULTRA_VIOLET.copy(pokedex = POKEDEX_
 
 // Pokémon Rhythm v1.4.0: CFRU on FireRed rev 0, its icon tables and gItems repointed, FireRed's battle cursors.
 val LEGACY_NATIVE_RHYTHM = LEGACY_NATIVE_FIRERED_REV0.copy(
+    enemyParty = 0x0202402CL,
     itemDescs = vanillaItems(0x09E486C0L),
     monIconTable = 0x09E89400L,
     monIconPaletteIndices = 0x099B6C8CL,
@@ -2207,6 +2211,7 @@ val LEGACY_NATIVE_MARIOMON_V1_2_1 = LEGACY_NATIVE_MARIOMON_V1_2_2.copy(
 
 // Pokémon Oops All Eevees! v1.3.2: CFRU on FireRed rev 0, its icon tables and gItems repointed, FireRed's battle cursors.
 val LEGACY_NATIVE_OOPS_ALL_EEVEES = LEGACY_NATIVE_FIRERED_REV0.copy(
+    enemyParty = 0x0202402CL,
     itemDescs = vanillaItems(0x093C0000L),
     monIconTable = 0x099B7180L,
     monIconPaletteIndices = 0x099B6C8CL,

@@ -50,8 +50,10 @@ object TouchStyleCodec {
 
     private fun decodeCustom(line: String): TouchCustom? {
         val parts = line.split('\t')
-        if (parts.size != 3 || parts[0].isBlank()) return null
-        return TouchCustom(parts[0], TouchLayout.decode(parts[1]), TouchLayout.decode(parts[2]))
+        if (parts.size !in 3..4 || parts[0].isBlank()) return null
+        // A fourth field: the preset it was made on (older lines have none).
+        val preset = parts.getOrNull(3)?.let { n -> TouchPreset.values().firstOrNull { it.name == n } }
+        return TouchCustom(parts[0], TouchLayout.decode(parts[1]), TouchLayout.decode(parts[2]), preset)
     }
 
     fun write(v: TouchControlsStyle, text: (String, String?) -> Unit, int: (String, Int) -> Unit,
@@ -75,7 +77,7 @@ object TouchStyleCodec {
         bool("touch_use_custom", v.useCustom)
         text("touch_layout_portrait", v.portrait.encode())
         text("touch_layout_landscape", v.landscape.encode())
-        text("touch_layouts", v.customs.joinToString("\n") { c -> c.name.filter { it != '\t' && it != '\n' } + "\t" + c.portrait.encode() + "\t" + c.landscape.encode() })
+        text("touch_layouts", v.customs.joinToString("\n") { c -> c.name.filter { it != '\t' && it != '\n' } + "\t" + c.portrait.encode() + "\t" + c.landscape.encode() + (c.preset?.let { "\t" + it.name } ?: "") })
         int("touch_custom_index", v.customIndex)
     }
 }

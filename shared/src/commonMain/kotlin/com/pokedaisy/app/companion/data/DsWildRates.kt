@@ -112,6 +112,15 @@ object DsWildRates {
     }
 
     /**
+     * A hack's own ITCM code under the PC / FLY jobs' hook, for `pk_nds_keep_itcm` ([BoundlessBlack2.ITCM_KEEP_ADDR] on):
+     * a lazy loader like [resolver]'s, null for every other cart (nothing of a game's is there).
+     */
+    fun itcmKeep(path: Path?, code: String): (() -> ByteArray)? =
+        if (path != null && code == BoundlessBlack2.CODE && BoundlessBlack2.matches(path)) {
+            { (BoundlessBlack2.data ?: NdsArt.readBoundless(path))?.itcm ?: ByteArray(0) }
+        } else null
+
+    /**
      * Resolves `[map, grass, surf]` wild-encounter rate triples for [code] (and [path] for supported ROM hacks).
      * Returns null when the cart is unknown, or an [IntArray] ready for `pk_nds_set_wild_rates`.
      */

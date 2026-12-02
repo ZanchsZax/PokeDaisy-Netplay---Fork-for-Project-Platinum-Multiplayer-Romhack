@@ -94,6 +94,7 @@ fun GameOverlayAlerts(
                 itemToastReset,
                 snapshot.frameCounter,
                 Modifier.align(Alignment.TopCenter).padding(top = clearTop + 8.dp),
+                inBattle = snapshot.inBattle,
             )
         }
         if (!companionSeen) {

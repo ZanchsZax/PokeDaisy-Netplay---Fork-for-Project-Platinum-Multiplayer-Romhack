@@ -308,6 +308,75 @@ fun DsLoader(modifier: Modifier = Modifier, ball: Boolean = true) {
     }
 }
 
+/**
+ * The app's wait in a line of a screen, not over a game: [DsLoader]'s three dots hopping in turn, a GBA pixel square each
+ * step up, in [color] (the menus' text by default) with its shadow, for a list or a row whose content is still being read off
+ * the UI thread. Shown only once the wait has lasted [LOADER_DELAY_MS], so a quick read never flashes it; it keeps its room
+ * meanwhile, so nothing moves when it appears.
+ */
+@Composable
+fun LoadingDots(
+    modifier: Modifier = Modifier, color: Color = OptionColors.label, shadow: Color = OptionColors.labelShadow,
+    /** False inside something that waits itself ([LoadingWindow]). */
+    delayed: Boolean = true,
+    /** GBA pixels a dot pixel: 1 in a line, 2 in [LoadingWindow]. */
+    scale: Int = 1,
+) {
+    val shown = rememberLoaderShown(delayed)
+    val t by androidx.compose.animation.core.rememberInfiniteTransition(label = "loadingDots").animateFloat(
+        0f, 1f,
+        androidx.compose.animation.core.infiniteRepeatable(tween(LOADER_CYCLE_MS, easing = androidx.compose.animation.core.LinearEasing)),
+        label = "loadingDotsT",
+    )
+    val u = rememberGbaTextMetrics().u * scale
+    androidx.compose.foundation.Canvas(modifier.size(u * 22, u * 9).graphicsLayer { alpha = shown.value }) {
+        val px = kotlin.math.floor(u.toPx()).coerceAtLeast(1f)
+        for (i in 0..2) {
+            val phase = ((t * 3 - i) % 3 + 3) % 3
+            val lift = if (phase < 1f) kotlin.math.floor(kotlin.math.sin(phase * kotlin.math.PI).toFloat() * 3f) * px else 0f
+            val x = kotlin.math.floor(size.width / 2f + (i - 1) * 7 * px - 2f * px)
+            val y = size.height - 5 * px - lift
+            drawRect(shadow, Offset(x + px, y + px), androidx.compose.ui.geometry.Size(4 * px, 4 * px))
+            drawRect(color, Offset(x, y), androidx.compose.ui.geometry.Size(4 * px, 4 * px))
+        }
+    }
+}
+
+/** A loader's fade: 0 until a wait has lasted [LOADER_DELAY_MS], then up to 1 over [LOADER_FADE_MS] ([delayed] false: 1). */
+@Composable
+private fun rememberLoaderShown(delayed: Boolean): Animatable<Float, *> {
+    val shown = remember { Animatable(if (delayed) 0f else 1f) }
+    if (delayed) LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(LOADER_DELAY_MS)
+        shown.animateTo(1f, tween(LOADER_FADE_MS))
+    }
+    return shown
+}
+
+/**
+ * A tap's wait on a screen with nothing of its own to show it (INFO, RESTORE BACKUP, a cover being made): the screen dimmed a
+ * little and [LoadingDots], twice their size, in a title window over its middle. Fills what it's put in. Like the dots, it
+ * appears only once the wait has lasted [LOADER_DELAY_MS], so a quick read never flashes it.
+ */
+@Composable
+fun LoadingWindow(modifier: Modifier = Modifier) {
+    val shown = rememberLoaderShown(true)
+    val u = rememberGbaTextMetrics().u
+    Box(
+        modifier.fillMaxSize().graphicsLayer { alpha = shown.value }.background(Color.Black.copy(alpha = 0.25f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier.drawBehind {
+                val px = kotlin.math.floor(u.toPx()).coerceAtLeast(1f)
+                drawPixelRoundRect(Color.Black.copy(alpha = 0.35f), Offset(0f, 3 * px), size, radius = 4 * px, step = px)
+                drawPixelRoundRect(OptionColors.titleFill, Offset.Zero, size, radius = 4 * px, step = px)
+                drawLayeredFrameSized(OptionColors.titleLayers.inPx(px), 4 * px, size)
+            }.padding(horizontal = u * 12, vertical = u * 8),
+        ) { LoadingDots(delayed = false, scale = 2) }
+    }
+}
+
 /** [DsLoader]: shown once a wait has lasted this, fading in over [LOADER_FADE_MS]; one hop every [LOADER_CYCLE_MS]. */
 private const val LOADER_DELAY_MS = 160L
 private const val LOADER_FADE_MS = 180

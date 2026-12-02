@@ -307,6 +307,13 @@ object AppLinks {
 }
 
 /**
+ * The footer's version, short (the user's call, 2026-12-01: the footer was crowded): "v1.7.0", a beta "v1.7.0b2", a release
+ * candidate "v1.7.0rc1".
+ */
+internal fun footerVersion(version: String): String =
+    "v" + version.replace("-beta.", "b").replace("-rc.", "rc")
+
+/**
  * Settings HOME's footer docked to the screen's bottom edge, as wide as Settings: the version and the links on a band a
  * little tinted toward the header (more there than the page, less than the header), a line along its top.
  */
@@ -328,10 +335,10 @@ fun AppAboutBar(version: String, m: GbaTextMetrics, onOpenUrl: (String) -> Unit)
             .padding(horizontal = 16.dp + u * 4, vertical = u * 8),
     ) {
         GbaText(
-            tr("POKéDAISY {0}  ·  by {1}", version, "Lidor Itzhari (@lidor30)"),
+            "${footerVersion(version)}  ·  @lidor30",
             OptionColors.label, OptionColors.labelShadow, small, modifier = Modifier.weight(1f),
         )
-        FooterLink(tr("Buy me a coffee"), m, small, Modifier.padding(start = u * 6), { CoffeeCup() }) { onOpenUrl(AppLinks.COFFEE_URL) }
+        FooterLink(tr("Coffee"), m, small, Modifier.padding(start = u * 6), { CoffeeCup() }) { onOpenUrl(AppLinks.COFFEE_URL) }
         GbaText("  ·  ", OptionColors.label, OptionColors.labelShadow, small)
         FooterLink("Discord", m, small, icon = { DiscordMark() }) { onOpenUrl(Discord.URL) }
         GbaText("  ·  ", OptionColors.label, OptionColors.labelShadow, small)
@@ -348,10 +355,10 @@ fun AppAboutFooter(version: String, m: GbaTextMetrics, onOpenUrl: (String) -> Un
             modifier = Modifier.fillMaxWidth().padding(horizontal = m.u * 8, vertical = m.u * 3),
         ) {
             GbaText(
-                tr("POKéDAISY {0}  ·  by {1}", version, "Lidor Itzhari (@lidor30)"),
+                "${footerVersion(version)}  ·  @lidor30",
                 OptionColors.label, OptionColors.labelShadow, small, modifier = Modifier.weight(1f),
             )
-            FooterLink(tr("Buy me a coffee"), m, small, Modifier.padding(start = m.u * 6), { CoffeeCup() }) {
+            FooterLink(tr("Coffee"), m, small, Modifier.padding(start = m.u * 6), { CoffeeCup() }) {
                 onOpenUrl(AppLinks.COFFEE_URL)
             }
             GbaText("  ·  ", OptionColors.label, OptionColors.labelShadow, small)

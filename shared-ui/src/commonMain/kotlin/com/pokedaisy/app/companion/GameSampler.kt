@@ -46,6 +46,8 @@ class GameSampler private constructor(
     // Single atomic state machine combining in-flight reading + follow-up coalescing so releasing reading
     // and consuming a pending follow-up are strictly atomic (a concurrent request can never be dropped).
     private val readState = atomic(READ_IDLE)
+    // Bumped by [restart]: a read begun before it can't end or follow up a read begun after it.
+    private val epoch = atomic(0)
     private var timer: Job? = null
 
     private fun tryBeginReading(): Boolean {
@@ -58,7 +60,8 @@ class GameSampler private constructor(
         }
     }
 
-    private fun endReading(allowFollowUp: Boolean): Boolean {
+    private fun endRead(allowFollowUp: Boolean, began: Int): Boolean {
+        if (began != epoch.value) return false
         while (true) {
             when (readState.value) {
                 READ_IDLE -> return false
@@ -81,6 +84,8 @@ class GameSampler private constructor(
     fun request() {
         if (closed.value || !current()) return
         if (!tryBeginReading()) return
+        val began = epoch.value
+        fun endReading(allowFollowUp: Boolean) = endRead(allowFollowUp, began)
         val work = runCatching(prepareWork).onFailure { Logs.i("sample capture failed: $it") }.getOrNull()
         if (work == null) { endReading(allowFollowUp = false); return }
         fun decode(): (() -> SnapshotView?)? = try {
@@ -91,11 +96,11 @@ class GameSampler private constructor(
         if (!asynchronous) {
             val publish = decode()
             if (deliver === game) {
-                finish(publish)
+                finish(publish, began)
             } else {
                 var scheduled = false
                 try {
-                    scope.launch(deliver) { finish(publish) }
+                    scope.launch(deliver) { finish(publish, began) }
                     scheduled = true
                 } finally {
                     if (!scheduled) endReading(allowFollowUp = false)
@@ -112,7 +117,7 @@ class GameSampler private constructor(
                     }
                     var delivered = false
                     try {
-                        scope.launch(deliver) { finish(publish) }
+                        scope.launch(deliver) { finish(publish, began) }
                         delivered = true
                     } finally {
                         if (!delivered) endReading(allowFollowUp = false)
@@ -125,7 +130,8 @@ class GameSampler private constructor(
         }
     }
 
-    private fun finish(publish: (() -> SnapshotView?)?) {
+    private fun finish(publish: (() -> SnapshotView?)?, began: Int) {
+        fun endReading(allowFollowUp: Boolean) = endRead(allowFollowUp, began)
         var canFollowUp = false
         val runAgain = try {
             if (!closed.value && current()) {
@@ -157,6 +163,18 @@ class GameSampler private constructor(
     }
 
     fun close() { closed.value = true; timer?.cancel(); scope.cancel() }
+
+    /**
+     * The host's game queue was cleared (the core stopped and starts again: HOME, another app). A dispatch or delivery
+     * that was waiting in it never runs, and without this the sampler waited for it for good: the companion, HUD and
+     * battle buttons kept the last sample until the game was closed (a player's report on Platinum, 1.7.0 beta 1).
+     * Reads begun before this end without effect.
+     */
+    fun restart() {
+        epoch.incrementAndGet()
+        readState.value = READ_IDLE
+        dispatchQueued.value = false
+    }
 
     companion object {
         private const val READ_IDLE = 0

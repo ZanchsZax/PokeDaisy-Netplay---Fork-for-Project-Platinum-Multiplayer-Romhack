@@ -196,7 +196,7 @@ class RomPatchFlow(
 
     companion object {
         fun messageFor(reason: BpsPatch.Reason): String = when (reason) {
-            BpsPatch.Reason.NOT_BPS -> tr("This isn't a patch the app reads. PATCH A ROM takes .bps and .xdelta files.")
+            BpsPatch.Reason.NOT_BPS -> tr("This isn't a patch the app reads. PATCH A ROM takes .bps, .ips, .ups and .xdelta files.")
             BpsPatch.Reason.DAMAGED -> tr("This patch file is damaged or cut short. Download it again and try once more.")
             BpsPatch.Reason.TOO_BIG -> tr("This patch is too big to apply on this device.")
             BpsPatch.Reason.WRONG_SOURCE, BpsPatch.Reason.BAD_RESULT ->

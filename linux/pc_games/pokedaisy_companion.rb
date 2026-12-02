@@ -14,7 +14,7 @@ module PokeDaisyCompanion
   CAPACITY = 256 * 1024
   HEADER = 24
   EVERY = 15 # frames between snapshots (4 a second at 60 fps)
-  VERSION = 7
+  VERSION = 9
   # Essentials' stat keys, in the order "stats" sends them.
   STAT_KEYS = [:HP, :ATTACK, :DEFENSE, :SPECIAL_ATTACK, :SPECIAL_DEFENSE, :SPEED]
   # A battler's stat stages, in the order the companion keeps them (its battle stats, then accuracy and evasion).
@@ -53,6 +53,24 @@ module PokeDaisyCompanion
     ensure
       PokeDaisyCompanion.battle = nil
     end
+  end
+
+  # The map's pause menu: every engine opens it from Scene_Map#call_menu and stays in there until it closes (the bag, the
+  # party, the save screen all run inside it), so a wrapper round it says the menu is up ([field_free?]).
+  def self.hook_map_menu
+    return if @map_menu_hooked
+    return unless defined?(::Scene_Map) && ::Scene_Map.method_defined?(:call_menu)
+    @map_menu_hooked = true
+    wrap(::Scene_Map, :call_menu) do |orig, args, blk|
+      PokeDaisyCompanion.map_menu = true
+      orig.(*args, &blk)
+    ensure
+      PokeDaisyCompanion.map_menu = false
+    end
+  end
+
+  class << self
+    attr_accessor :map_menu
   end
 
   # One battler as the companion's BATTLE tab takes it: the party entry of who it shows as (an Illusion's), then what the
@@ -130,6 +148,44 @@ module PokeDaisyCompanion
     ::Input.singleton_class.send(:alias_method, name, :trigger?)
     ::Input.singleton_class.send(:define_method, :trigger?) do |button|
       PokeDaisyCompanion.take_press(button) || send(name, button)
+    end
+  end
+
+  # A pad's B: the core presses both of its Windows keys, X and Escape (RPG Maker's two cancel keys). Essentials v16 /
+  # v17 games read keys by their codes, and Pokemon Insurgence gives X a job of its own ahead of the pause menu, so with
+  # both down its menu never opened from a pad (a keyboard's Escape alone did). While Escape is down, X reads up; a
+  # keyboard's X on its own is untouched. Older engines only ([PokeDaisyClassic]): newer ones ask for Input::BACK.
+  def self.hook_pad_cancel
+    return if @pad_cancel_hooked || !PokeDaisyClassic.on?
+    @pad_cancel_hooked = true
+    [:pressex?, :triggerex?, :repeatex?].each do |m|
+      next unless ::Input.respond_to?(m)
+      orig = :"__pokedaisy_cancel_#{m}"
+      next if ::Input.singleton_class.method_defined?(orig)
+      ::Input.singleton_class.send(:alias_method, orig, m)
+      ::Input.singleton_class.send(:define_method, m) do |key, *rest|
+        next false if key == 0x58 && send(orig, 0x1B)
+        send(orig, key, *rest)
+      end
+    end
+  end
+
+  # The pad's SELECT is the games' speed-up (the app sends it to the core as START's Alt, which Reborn and Rejuvenation
+  # toggle their turbo with). Games with Marin's "Better Fast-forward Mode" (Infinite Fusion: SPEEDUP_STAGES) read
+  # Input::AUX1 instead, which the pad only has on L: there Alt counts as AUX1 too, held or tapped.
+  def self.hook_speedup
+    return if @speedup_hooked || !defined?(::SPEEDUP_STAGES)
+    return unless ::Input.const_defined?(:AUX1) && ::Input.const_defined?(:ALT)
+    @speedup_hooked = true
+    [:press?, :trigger?].each do |m|
+      orig = :"__pokedaisy_speedup_#{m}"
+      next if ::Input.singleton_class.method_defined?(orig)
+      ::Input.singleton_class.send(:alias_method, orig, m)
+      ::Input.singleton_class.send(:define_method, m) do |button, *rest|
+        r = send(orig, button, *rest)
+        r = send(orig, ::Input::ALT, *rest) if !r && button == ::Input::AUX1
+        r
+      end
     end
   end
 
@@ -587,13 +643,32 @@ module PokeDaisyCompanion
       end
     end
     out["scene"] = try { $scene ? $scene.class.name : nil }
+    out["field"] = try { field_free? } || false
     out
+  end
+
+  # The player walks the map with nothing in the way: the map's scene up, no battle, no pause menu, no message and no
+  # event running (an event's text, a cut scene, a warp). The HUD shows only then, as over the GBA games' field. Every
+  # engine names these the RPG Maker way; a name a game lacks just doesn't count against it.
+  def self.field_free?
+    return false unless defined?(Scene_Map) && $scene.is_a?(Scene_Map)
+    gt = defined?($game_temp) && $game_temp
+    return false unless gt
+    return false if try { gt.in_battle } || @battle
+    return false if @map_menu || try { gt.menu_calling } || try { gt.in_menu } || try { gt.message_window_showing }
+    return false if try { gt.transition_processing } || try { gt.player_transferring }
+    return false if try { pbMapInterpreterRunning? } || try { $game_system.map_interpreter.running? }
+    return false if try { $game_player.move_route_forcing }
+    true
   end
 
   def self.tick
     @frame += 1
     hook_battle
     hook_scene
+    hook_map_menu
+    hook_pad_cancel
+    hook_speedup
     return if @frame % EVERY != 0
     publish(j(snapshot))
   rescue Exception => e
@@ -1131,8 +1206,15 @@ module PokeDaisyClassic
     return @heads[type] if @heads[type]
     files = [try { pbPlayerHeadFile(type) }]
     files << format("Graphics/Pictures/mapPlayer%03d", type) if type.is_a?(Integer)
+    # Games that number their heads by the player's look, not the trainer type (Pokemon Insurgence: type 2, heads 000 /
+    # 001): the player's id, then their gender, then the first head.
+    [try { $PokemonGlobal.playerID }, try { $Trainer.gender }, 0].each do |n|
+      files << format("Graphics/Pictures/mapPlayer%03d", n) if n.is_a?(Integer)
+    end
     files << "Graphics/Pictures/mapPlayer"
-    @heads[type] = files.compact.find { |f| try { pbResolveBitmap(f) } }
+    found = files.compact.find { |f| try { pbResolveBitmap(f) } }
+    @heads[type] = found if found
+    found
   end
 
   def town_map_region(region)

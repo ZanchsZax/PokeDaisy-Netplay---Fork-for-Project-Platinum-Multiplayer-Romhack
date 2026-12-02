@@ -196,6 +196,8 @@ object MgbaCore {
     external fun pkWideHeight(): Int
     /** WIDE: draw the next frame's window, or (false) only keep its RAM - a frame the screen won't show. Emu thread. */
     external fun pkWideSetDraw(draw: Boolean)
+    /** EXPAND MENUS ([Prefs.expandMenus]): a menu screen's sides wide, or (false, the default) plain black. Any thread. */
+    external fun pkWideMenuWide(wide: Boolean)
     /** WIDE: the last frame was only noted ([pkWideSetDraw] false): nothing new to put on screen. Emu thread. */
     external fun pkWideSkipped(): Boolean
     /** WIDE: the signal that made it switch itself off for this game (a fault while drawing, caught: the game goes on
@@ -318,6 +320,14 @@ object MgbaCore {
     /** The cart's wild encounter rates by map header id, [map, grass, surf] triples (Gen4World.wildRates): WILD ENCOUNTERS
      *  back on restores a map's from here. Emu thread, once the DS core is up. */
     external fun pkNdsWildRates(triples: IntArray)
+
+    /** A hack's own ITCM code under the PC / FLY jobs' hook (DsWildRates.itcmKeep: Boundless Black 2's), [bytes] from
+     *  [addr] as its cart has them: put back after every job and over a loaded state's. Empty = none. Emu thread. */
+    external fun pkNdsKeepItcm(addr: Int, bytes: ByteArray)
+
+    /** OTHER VERSION (HeartGold / SoulSilver): [map, offset, own species, other species] quads (Gen4World.otherVersionSlots),
+     *  empty = off. Emu thread, once the DS core is up. */
+    external fun pkNdsOtherVersion(quads: IntArray)
 
     /** A game kit's DS cart (docs/plans/game-kits.md): its port row for the native side's field read and calls, before
      *  the game starts ([base] 0 clears it; com.pokedaisy.app.companion.data.NdsPortBase.native / nativeWords). False =

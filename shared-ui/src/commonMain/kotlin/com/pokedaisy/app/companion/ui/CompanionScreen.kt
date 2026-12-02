@@ -456,9 +456,11 @@ fun CompanionScreen(
         // now via touch - the action/move menus, or the Bag/Party screen
         // that was opened from them (so BACK stays reachable) - not the
         // busy/animation/opponent's-turn states in between.
-        // A Game Boy game's menu counts only while its ▶ is drawn, and Crystal takes it off for a few frames on every cursor
-        // move (the move screen redraws its TYPE box): the menu read is held through such a gap, so the pane doesn't flash
-        // to INFO and back on each step. A real pick stays busy past the hold.
+        // Between two of the game's menus the battle reads busy for a moment: a GBA game's FIGHT runs a few frames of setup
+        // before the moves, BAG / POKéMON fade out before their screens (a player's report on Japanese FireRed: INFO
+        // flashed on every pick), and a Game Boy game's menu counts only while its ▶ is drawn, which Crystal takes off for a
+        // few frames on every cursor move. The menu read is held through such a gap, so the pane doesn't flash to INFO and
+        // back. A real pick (the turn starting) stays busy past the hold.
         var inputState by remember { mutableStateOf(snapshot.battleInputState) }
         val waitsForPlayer = { s: Int ->
             s == BATTLE_INPUT_ACTION_SELECT || s == BATTLE_INPUT_MOVE_SELECT || s == BATTLE_INPUT_BAG_OPEN ||
@@ -466,9 +468,9 @@ fun CompanionScreen(
         }
         LaunchedEffect(snapshot.battleInputState, battle) {
             val s = snapshot.battleInputState
-            if (battle && game.isGameBoyGame && s == BATTLE_INPUT_BUSY && waitsForPlayer(inputState)) {
+            if (battle && s == BATTLE_INPUT_BUSY && waitsForPlayer(inputState)) {
                 tapsHeld = true
-                try { delay(GB_MENU_GAP_MS) } finally { tapsHeld = false }
+                try { delay(MENU_GAP_MS) } finally { tapsHeld = false }
             }
             inputState = s
         }
@@ -1046,7 +1048,10 @@ fun CompanionScreen(
                             ItemsScreen(
                                 snapshot.items, modifier = Modifier.fillMaxSize(), itemUse = itemUse, tmMoves = tmMoves, party = snapshot.party,
                                 pcItems = snapshot.pcItems,
-                                itemExtra = learnContext?.let { ctx -> { item, text, shadow -> TmLearnersRow(ctx, snapshot.party, item, text, shadow, rememberGbaTextMetrics()) } },
+                                itemExtra = { item, text, shadow ->
+                                    learnContext?.let { ctx -> TmLearnersRow(ctx, snapshot.party, item, text, shadow, rememberGbaTextMetrics()) }
+                                    ItemPlacesRow(guide?.id, item, text, shadow, rememberGbaTextMetrics(1f))
+                                },
                             )
                         } else if (tab == "BATTLE") {
                             // Three full-tab panes: the touch controls, and the
@@ -1359,7 +1364,7 @@ val LocalShoulderHints = androidx.compose.runtime.staticCompositionLocalOf { fal
 private const val SHORT_COMPANION_UNITS = 316
 
 /** How long a Game Boy battle menu read is held through a busy read (the ▶ off while the game redraws). */
-private const val GB_MENU_GAP_MS = 500L
+private const val MENU_GAP_MS = 500L
 
 /** The companion is on a short screen ([isShortCompanion]): its text a step smaller, its fixed-size buttons smaller too
  * ([NavButtonSize], [SETTINGS_CHIP_WIDTH]). */

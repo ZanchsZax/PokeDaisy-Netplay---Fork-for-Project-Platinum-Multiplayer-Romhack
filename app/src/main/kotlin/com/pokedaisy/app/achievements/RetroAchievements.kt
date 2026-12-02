@@ -64,6 +64,7 @@ object RetroAchievements : CompanionAchievements by androidRa {
     fun setFlightAnywhere(active: Boolean) = androidRa.setFlightAnywhere(active)
     fun setLevelUpUsed(active: Boolean) = androidRa.setLevelUpUsed(active)
     fun setWildPinActive(active: Boolean) = androidRa.setWildPinActive(active)
+    fun setOtherVersionActive(active: Boolean) = androidRa.setOtherVersionActive(active)
     fun onFrame(work: com.pokedaisy.app.game.GameSession.FrameWork) = androidRa.onFrame(work)
     fun onCoreStopping() = androidRa.onCoreStopping()
     fun onCoreStopped() = androidRa.onCoreStopped()

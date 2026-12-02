@@ -152,6 +152,7 @@ class GuideUiState {
 // OptionRows translates them where they're drawn.
 private val HERE = tk("HERE")
 private val NEXT_BOSS = tk("NEXT BOSS")
+private val ALL_BOSSES = tk("ALL BOSSES")
 private val EVOLUTIONS = tk("EVOLUTIONS")
 private val WHERE_IS = tk("WHERE IS")
 private val TIPS = tk("TIPS") // hand-written pages' titles (TIPS, STUCK?...) are translated where drawn too
@@ -231,7 +232,11 @@ fun GuideScreen(source: GuideSource, ui: GuideUiState, snapshot: SnapshotView, m
             ))
         }
         val teams = worldParties ?: parties
-        snapshot.progress?.takeIf { bosses.isNotEmpty() && teams.isNotEmpty() }?.let { add(bossPage(bosses, it, teams, snapshot.party)) }
+        snapshot.progress?.takeIf { bosses.isNotEmpty() && teams.isNotEmpty() }?.let {
+            add(bossPage(bosses, it, teams, snapshot.party))
+            // Every boss, beaten or not, for planning or a rematch (not with SPOILERS on HIDE: the game shows who's next).
+            if (bosses.size > 1 && !com.pokedaisy.app.companion.Spoilers.hiding) add(allBossesPage(bosses, it, teams))
+        }
         addAll(source.text?.pages.orEmpty())
         // No hand-written WHERE IS (the ROM hacks): one built from the area data.
         if (source.text?.pages.orEmpty().none { it.title == WHERE_IS }) source.id?.let { id ->
@@ -475,7 +480,7 @@ private fun herePage(
     }
     val methods = if (!hasWild) emptyList() else enc?.let {
         listOf(
-            tk("GRASS / CAVE") to it.grass, tk("SAND") to it.sand, tk("SURFING") to it.water, tk("ROCK SMASH") to it.rockSmash,
+            tk("GRASS / CAVE") to it.grass, tk("SAND") to it.sand, tk("SURFING") to it.water, tk("DIVING") to it.dive, tk("ROCK SMASH") to it.rockSmash,
             tk("OLD ROD") to it.oldRod, tk("GOOD ROD") to it.goodRod, tk("SUPER ROD") to it.superRod,
             tk("HEADBUTT") to it.headbutt, tk("HEADBUTT (RARE TREES)") to it.headbuttRare,
         ).filter { (_, l) -> l.isNotEmpty() }
@@ -483,7 +488,7 @@ private fun herePage(
     // The other time of day's Pokémon that the lists above don't have, each once (its first method's odds).
     val onlyThen = otherTime?.let { o ->
         val now = methods.flatMap { (_, l) -> l.map { it.species } }.toSet()
-        listOf(o.grass, o.sand, o.water, o.rockSmash, o.oldRod, o.goodRod, o.superRod, o.headbutt, o.headbuttRare)
+        listOf(o.grass, o.sand, o.water, o.dive, o.rockSmash, o.oldRod, o.goodRod, o.superRod, o.headbutt, o.headbuttRare)
             .flatten().filter { it.species !in now }.distinctBy { it.species }
     }.orEmpty()
 
@@ -637,6 +642,37 @@ private fun bossPage(
     val later = allAhead.size - ahead.size
     val more = if (later > 0) listOf(GuideSection(tk("STILL AHEAD"), emptyList(), note = tr("{0} more bosses after this one.", later))) else emptyList()
     return GuidePage(NEXT_BOSS, (sections + more).ifEmpty { listOf(GuideSection(tk("ALL DONE"), emptyList(), note = tr("Every boss is beaten."))) })
+}
+
+/** ALL BOSSES: every boss's team in the game's order, beaten ones marked, each team's Pokémon open at once (no hints). */
+private fun allBossesPage(
+    bosses: List<com.pokedaisy.app.companion.data.Boss>,
+    progress: com.pokedaisy.app.companion.data.SaveProgress,
+    parties: Map<Int, List<TrainerMon>>,
+): GuidePage {
+    val sections = bosses.flatMap { boss ->
+        val beaten = boss.isDone(progress)
+        boss.teams(progress).map { (label, id) ->
+            val title = if (label == null) trGuide(boss.title) else "${trGuide(boss.title)} · ${trGuide(label)}"
+            val team = parties[id].orEmpty()
+            GuideSection(
+                title,
+                team.mapIndexed { n, mon ->
+                    GuideEntry(
+                        title = speciesName(mon.species),
+                        detail = tr("LV {0}", mon.level),
+                        answer = buildString {
+                            if (mon.moves.isNotEmpty()) append(mon.moves.joinToString(" · ") { lookupMove(it).name })
+                            if (mon.heldItem != 0) append((if (isEmpty()) "" else "\n") + tr("HOLDS {0}", itemName(mon.heldItem)))
+                        }.ifEmpty { speciesName(mon.species) },
+                        icon = mon.species,
+                    )
+                },
+                note = trGuide(boss.where) + if (beaten) " · " + tr("BEATEN") else "",
+            )
+        }
+    }.filter { it.entries.isNotEmpty() }
+    return GuidePage(ALL_BOSSES, sections)
 }
 
 /**

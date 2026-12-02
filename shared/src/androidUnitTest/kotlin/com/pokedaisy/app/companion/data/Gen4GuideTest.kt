@@ -49,7 +49,7 @@ class Gen4GuideTest {
     fun `Platinum - NEXT BOSS is ROARK, with his team`() {
         val p = platinum()
         val bosses = gameGuide(GuideId.PLATINUM)!!.bosses
-        assertEquals(13, bosses.size)
+        assertEquals(18, bosses.size)
         val next = bosses.first { !it.isDone(p) }
         assertEquals("LEADER ROARK", next.title)
         val team = PLATINUM_WORLD.party(next.trainer(p), p)
@@ -59,8 +59,9 @@ class Gen4GuideTest {
             val t = PLATINUM_WORLD.party(b.trainer(p), p)
             assertTrue(b.title, t.size in 3..6 && t.all { it.moves.isNotEmpty() && it.level in 2..100 })
         }
-        assertEquals("CHAMPION CYNTHIA", bosses.last().title)
-        assertEquals(62, PLATINUM_WORLD.party(bosses.last().trainer(p), p).maxOf { it.level })   // GARCHOMP
+        val cynthia = bosses.first { it.title == "CHAMPION CYNTHIA" }
+        assertEquals("POKéMON LEAGUE", cynthia.where)
+        assertEquals(62, PLATINUM_WORLD.party(cynthia.trainer(p), p).maxOf { it.level })   // GARCHOMP
     }
 
     @Test
@@ -143,5 +144,62 @@ class Gen4GuideTest {
         val hms = gameGuide(GuideId.HEARTGOLD)!!.pages.first { it.title == "WHERE IS" }.sections.first().entries
         assertEquals(8, hms.size)
         assertTrue(hms.all { GuideContext(null, bag, null).has(it.have) })
+    }
+
+    /** A save with [flags] set and [vars] (0x4000-based) as Gen4World reads them. */
+    private fun save(flags: List<Int> = emptyList(), vars: Map<Int, Int> = emptyMap()): SaveProgress {
+        val f = ByteArray(0x200)
+        for (n in flags) f[n / 8] = (f[n / 8].toInt() or (1 shl (n % 8))).toByte()
+        val v = ByteArray(0x200 * 2)
+        for ((id, value) in vars) { v[(id - 0x4000) * 2] = value.toByte(); v[(id - 0x4000) * 2 + 1] = (value shr 8).toByte() }
+        return SaveProgress(f, v)
+    }
+
+    @Test
+    fun `the League's rematch teams once the game brings them`() {
+        // Platinum: the rematch entries come after the first run, offered once Charon is arrested, until each is beaten.
+        val pt = gameGuide(GuideId.PLATINUM)!!.bosses
+        assertEquals(18, pt.size)
+        val aaron2 = pt.first { it.where == "POKéMON LEAGUE REMATCH" }
+        assertEquals("ELITE FOUR AARON", aaron2.title)
+        assertTrue(aaron2.isDone(save(listOf(PT_FLAG_GAME_COMPLETED))))
+        val after = save(listOf(PT_FLAG_GAME_COMPLETED, PT_FLAG_E4_REMATCH))
+        assertFalse(aaron2.isDone(after))
+        assertEquals(aaron2, pt.filter { !it.isDone(after) }.first { it.where == "POKéMON LEAGUE REMATCH" })
+        assertEquals(PLATINUM_WORLD.trainer("AARON_2"), aaron2.trainer(after))
+        assertTrue(PLATINUM_WORLD.party(aaron2.trainer(after), after).minOf { it.level } >
+            PLATINUM_WORLD.party(PLATINUM_WORLD.trainer("AARON"), after).maxOf { it.level })
+        assertTrue(aaron2.isDone(save(listOf(PT_FLAG_GAME_COMPLETED, PT_FLAG_E4_REMATCH, PT_TRAINER_FLAGS + aaron2.trainer(after)))))
+        assertEquals(PLATINUM_WORLD.trainer("CYNTHIA_2"), pt.last().trainer(after))
+        // HeartGold / SoulSilver: after RED, while VAR 0x4135 is 8 or more.
+        for (id in listOf(GuideId.HEARTGOLD, GuideId.SOULSILVER)) {
+            val hg = gameGuide(id)!!.bosses
+            val will2 = hg.first { it.where == "POKéMON LEAGUE REMATCH" }
+            assertEquals("RED", hg[hg.indexOf(will2) - 1].title)
+            assertTrue(will2.isDone(save(listOf(HG_FLAG_GAME_CLEAR))))
+            val later = save(listOf(HG_FLAG_GAME_CLEAR), mapOf(HG_VAR_E4_REMATCH to 8))
+            assertFalse(will2.isDone(later))
+            assertEquals(702, will2.trainer(later))
+            assertEquals(701, hg.last().trainer(later))
+            assertTrue(will2.isDone(save(listOf(HG_FLAG_GAME_CLEAR, HG_TRAINER_FLAGS + 702), mapOf(HG_VAR_E4_REMATCH to 8))))
+        }
+    }
+
+    @Test
+    fun `OTHER VERSION's slots are where HeartGold and SoulSilver differ`() {
+        val hg = HEARTGOLD_WORLD.otherVersionSlots(SOULSILVER_WORLD)
+        val ss = SOULSILVER_WORLD.otherVersionSlots(HEARTGOLD_WORLD)
+        assertTrue(hg.size > 100 && hg.size % 4 == 0)
+        assertEquals(hg.size, ss.size)
+        for (i in hg.indices step 4) {
+            val off = hg[i + 1]
+            assertTrue(off in 0x14 until 0xC4 && off % 2 == 0)
+            assertTrue(hg[i + 2] != hg[i + 3] && hg[i + 2] in 1..493 && hg[i + 3] in 1..493)
+            // The same slot seen from SoulSilver: the two species swapped.
+            assertEquals(listOf(hg[i], off, hg[i + 3], hg[i + 2]), ss.slice(i until i + 4))
+        }
+        // GROWLITHE (58) is HeartGold's where SoulSilver has VULPIX (37), somewhere.
+        assertTrue((hg.indices step 4).any { hg[it + 2] == 58 && hg[it + 3] == 37 })
+        assertTrue(PLATINUM_WORLD.otherVersionSlots(PLATINUM_WORLD).isEmpty())
     }
 }

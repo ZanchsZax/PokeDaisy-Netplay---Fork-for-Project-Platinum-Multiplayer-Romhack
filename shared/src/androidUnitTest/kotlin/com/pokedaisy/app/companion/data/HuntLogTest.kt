@@ -87,6 +87,41 @@ class HuntLogTest {
     }
 
     @Test
+    fun aHuntKeepsItsStepAndOneKeptBeforeCountsOne() {
+        val log = HuntLog().with(Hunt(id = 7, method = HuntMethod.BY_HAND, count = 30, step = 5))
+        assertEquals(5, HuntLog.decode(log.encode()).active?.step)
+        // A hunt written before STEP: its line has ten fields.
+        val old = "v1\nhunt\t8\tENCOUNTERS\t0\t\t12\t0\t0\tACTIVE\t0\n"
+        assertEquals(1, HuntLog.decode(old).active?.step)
+        assertEquals(12, HuntLog.decode(old).active?.count)
+    }
+
+    @Test
+    fun aStarterPickedFromNoPartyIsATryEveryReset() {
+        // A RESETS hunt for a starter (a beta 1 report, Sapphire): reset to a save with no party, then the pick.
+        val c = HuntCounter()
+        c.restart()
+        c.sample(HuntMethod.RESETS, false, false, emptyList(), listOf(mon(258, 700)))   // the last try, before a reset
+        repeat(3) { i ->
+            c.reset()
+            c.sample(HuntMethod.RESETS, false, false, emptyList(), emptyList())   // the title, the bag: no party
+            assertEquals("try $i", 1, c.sample(HuntMethod.RESETS, false, false, emptyList(), listOf(mon(258, 800L + i))).add)
+        }
+        // No reset: a read of no party mid-game doesn't make the same party a new try.
+        c.sample(HuntMethod.RESETS, false, false, emptyList(), emptyList())
+        assertEquals(0, c.sample(HuntMethod.RESETS, false, false, emptyList(), listOf(mon(258, 802))).add)
+    }
+
+    @Test
+    fun theGamesOwnSoftResetIsSeenByItsFrameCounter() {
+        assertTrue(HuntCounter.resetBetween(before = 90_000, now = 300))
+        assertFalse(HuntCounter.resetBetween(before = 90_000, now = 90_060))   // samples a few frames apart
+        assertFalse(HuntCounter.resetBetween(before = 90_000, now = 89_950))   // a little back: not a reset
+        assertFalse(HuntCounter.resetBetween(before = 0, now = 300))   // nothing read before
+        assertFalse(HuntCounter.resetBetween(before = 90_000, now = 0))   // not read (the DS games)
+    }
+
+    @Test
     fun aJustCaughtOrWithdrawnPokemonIsNotAGift() {
         val c = HuntCounter()
         c.sample(HuntMethod.ENCOUNTERS, false, false, emptyList(), party)

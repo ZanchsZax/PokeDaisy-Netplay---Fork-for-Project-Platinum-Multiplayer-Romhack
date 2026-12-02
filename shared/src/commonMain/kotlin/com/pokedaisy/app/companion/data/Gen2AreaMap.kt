@@ -96,7 +96,11 @@ object Gen2AreaMap {
     private class Info(
         val id: AreaMap.MapId, val tileset: Int, val env: Int, val landmark: Int,
         val width: Int, val height: Int, val blocks: Int, val warps: List<AreaMap.MapId>,
+        val connections: List<Connection> = emptyList(),
     )
+
+    /** A map connection: the [edge] (0 north, 1 south, 2 west, 3 east), the map and its offset along that edge in blocks. */
+    private class Connection(val edge: Int, val map: AreaMap.MapId, val offset: Int)
 
     private fun header(t: Tables, id: AreaMap.MapId): Int? {
         if (id.group !in 1..t.groups || id.num < 1) return null
@@ -126,13 +130,29 @@ object Gen2AreaMap {
         val warps = if (n > MAX_WARPS) emptyList() else (0 until n).map {
             AreaMap.MapId(u8(rom, ev + 1 + 5 * it + 3), u8(rom, ev + 1 + 5 * it + 4))
         }
-        Info(id, ts, u8(rom, h + 2), u8(rom, h + 5), width, height, blocks, warps)
+        // The connections after the attributes' flags (+11: north, south, west, east as bits 3 to 0), 12 bytes each: the
+        // map's group and number, the game's y / x scroll at +8 / +9 (a north / south one's x and a west / east one's y
+        // are -2 x the offset: pret's `connection` macro).
+        val flags = u8(rom, a + 11) and 0x0F
+        val connections = ArrayList<Connection>()
+        var c = a + 12
+        for (edge in 0 until 4) if (flags and (8 shr edge) != 0) {
+            val scroll = rom[c + if (edge < 2) 9 else 8].toInt()
+            connections += Connection(edge, AreaMap.MapId(u8(rom, c), u8(rom, c + 1)), -scroll / 2)
+            c += 12
+        }
+        Info(id, ts, u8(rom, h + 2), u8(rom, h + 5), width, height, blocks, warps, connections)
     }.getOrNull()
 
-    /** The area around [here]; null in a town or on a route, or where the map can't be read. */
+    /** The area around [here]: a town or a route alone ([AreaMap.Area.outdoor]: the map with a screen of each map it
+     * joins round it), a cave or a building with its floors; null where the map can't be read. */
     fun area(t: Tables, here: AreaMap.MapId): AreaMap.Area? {
         val start = info(t, here) ?: return null
-        if (start.env in OUTDOOR) return null
+        if (start.env in OUTDOOR) {
+            val b = AreaMap.stitchBounds(start.width, start.height, neighbours(t, start, null), BAND_X, BAND_Y)
+            val floor = AreaMap.Floor(here, b.width * 2, b.height * 2, null, "", SCREEN_W, SCREEN_H, -b.left * 2, -b.top * 2)
+            return AreaMap.Area(here, start.landmark, listOf(floor), outdoor = true)
+        }
         val found = LinkedHashMap<AreaMap.MapId, Info>()
         val queue = ArrayDeque<AreaMap.MapId>().apply { add(here) }
         while (queue.isNotEmpty() && found.size < MAX_MAPS) {
@@ -155,13 +175,37 @@ object Gen2AreaMap {
      */
     fun render(t: Tables, id: AreaMap.MapId, read: (Long, Int) -> ByteArray): RomArt.Image? = runCatching {
         val m = info(t, id) ?: return null
+        val colors = palettes(runCatching { read(wramx(5, 0xD000), 64) }.getOrNull())
+        val middle = blocks(t, m, colors) ?: return null
+        if (m.env in OUTDOOR) {
+            val ns = neighbours(t, m, colors)
+            val b = AreaMap.stitchBounds(m.width, m.height, ns, BAND_X, BAND_Y)
+            return AreaMap.stitch(AreaMap.Piece(m.width, m.height, 0, 0, middle), ns, b, 32)
+        }
+        val img = RomArt.Image(m.width * 32, m.height * 32)
+        for (by in 0 until m.height) for (bx in 0 until m.width) {
+            val px = middle(bx, by)
+            for (y in 0 until 32) px.copyInto(img.argb, (by * 32 + y) * img.width + bx * 32, y * 32, y * 32 + 32)
+        }
+        img
+    }.getOrNull()
+
+    /** [m]'s neighbours as [AreaMap.Piece]s, drawn in [colors] (the palettes the game loaded for the player's map, which
+     * colour the whole screen); null = sizes only. */
+    private fun neighbours(t: Tables, m: Info, colors: IntArray?): List<AreaMap.Piece> = m.connections.mapNotNull { c ->
+        val n = info(t, c.map)?.takeIf { it.id != m.id } ?: return@mapNotNull null
+        val (x, y) = AreaMap.connectionPlace(c.edge, m.width, m.height, n.width, n.height, c.offset)
+        val draw = colors?.let { blocks(t, n, it) }
+        AreaMap.Piece(n.width, n.height, x, y) { bx, by -> draw?.invoke(bx, by) }
+    }
+
+    /** [m]'s block at (bx, by): 32 x 32 pixels in [colors]; null when its tileset doesn't read. */
+    private fun blocks(t: Tables, m: Info, colors: IntArray): ((Int, Int) -> IntArray)? {
         val rom = t.rom
         val ts = t.tilesets + 15 * m.tileset
         val gfx = Gen2Lz.decompress(rom, off(u8(rom, ts), u16(rom, ts + 1)), max = 0x2000) ?: return null
         val meta = off(u8(rom, ts + 3), u16(rom, ts + 4))
         val palMap = off(t.palBank, u16(rom, ts + 13))
-        val colors = palettes(runCatching { read(wramx(5, 0xD000), 64) }.getOrNull())
-        val img = RomArt.Image(m.width * 32, m.height * 32)
         val cache = HashMap<Int, IntArray>()
         fun block(b: Int): IntArray = cache.getOrPut(b) {
             val px = IntArray(32 * 32)
@@ -186,13 +230,9 @@ object Gen2AreaMap {
             }
             px
         }
-        for (by in 0 until m.height) for (bx in 0 until m.width) {
-            // The games double a block id into 8 bits: one over 127 wraps (pk_wide_gb.c's gbBlock).
-            val px = block(u8(rom, m.blocks + by * m.width + bx) and 0x7F)
-            for (y in 0 until 32) px.copyInto(img.argb, (by * 32 + y) * img.width + bx * 32, y * 32, y * 32 + 32)
-        }
-        img
-    }.getOrNull()
+        // The games double a block id into 8 bits: one over 127 wraps (pk_wide_gb.c's gbBlock).
+        return { bx, by -> block(u8(rom, m.blocks + by * m.width + bx) and 0x7F) }
+    }
 
     /** wBGPals1's 8 palettes of 4 BGR555 colours as ARGB; all zero (not loaded) = four grey shades in each. */
     private fun palettes(b: ByteArray?): IntArray {
@@ -217,6 +257,9 @@ object Gen2AreaMap {
     private const val SCREEN_W = 10
     private const val SCREEN_H = 9
     private const val MAX_SIDE = 64
+    /** How far a town's or route's picture shows the maps it joins: a screen (10 x 9 steps) in blocks. */
+    private const val BAND_X = 5
+    private const val BAND_Y = 5
     private const val MAX_WARPS = 32
     private const val MAX_MAPS = 64
 }

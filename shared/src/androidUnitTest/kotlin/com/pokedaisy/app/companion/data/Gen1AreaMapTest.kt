@@ -1,6 +1,7 @@
 package com.pokedaisy.app.companion.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,6 +23,18 @@ class Gen1AreaMapTest {
     }
 
     private val red get() = tables("Pokemon - Red Version (USA, Europe) (SGB Enhanced).gb", GameKind.RED)
+    /** A Red / Blue cart, whichever language is here (they share every map), else Green. */
+    private val anyRed: Gen1AreaMap.Tables get() = listOf(
+        "Pokemon - Red Version (USA, Europe) (SGB Enhanced).gb" to GameKind.RED,
+        "Pokemon - Rote Edition (Germany) (SGB Enhanced).gb" to GameKind.RED,
+        "Pokemon - Version Rouge (France) (SGB Enhanced).gb" to GameKind.RED,
+        "Pokemon Green Translated (v1.0) (LandaR).gb" to GameKind.GREEN_JP,
+    ).firstOrNull { File(dir, it.first).isFile }?.let { tables(it.first, it.second) }
+        ?: run { assumeTrue("no Red / Blue cart on this machine", false); error("") }
+    private val yellowIfHere: Gen1AreaMap.Tables? get() = listOf(
+        "Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced).gb",
+        "Pokemon - Gelbe Edition - Special Pikachu Edition (Germany) (GBC,SGB Enhanced).gb",
+    ).firstOrNull { File(dir, it).isFile }?.let { tables(it, GameKind.YELLOW) }
     private val yellow get() = tables("Pokemon - Yellow Version - Special Pikachu Edition (USA, Europe) (CGB+SGB Enhanced).gb", GameKind.YELLOW)
 
     private fun id(n: Int) = AreaMap.MapId(0, n)
@@ -45,10 +58,43 @@ class Gen1AreaMapTest {
     }
 
     @Test
-    fun `no area outdoors`() {
-        assertNull(Gen1AreaMap.area(red, id(0x00)))   // Pallet Town
-        assertNull(Gen1AreaMap.area(red, id(0x0C)))   // Route 1
-        assertNull(Gen1AreaMap.area(red, id(0x7A)))   // Celadon Mart: a shop
+    fun `no area in a shop`() {
+        assertNull(Gen1AreaMap.area(anyRed, id(0x7A)))   // Celadon Mart
+    }
+
+    @Test
+    fun `a town or route is its map with a screen of each map it joins round it`() {
+        val t = anyRed
+        // Pallet Town (10 x 9 blocks): Route 1 above, Route 21 below, five blocks of each.
+        val pallet = assertNotNullAndGet(Gen1AreaMap.area(t, id(0x00)))
+        assertTrue(pallet.outdoor)
+        assertTrue(pallet.worthShowing)
+        assertFalse(pallet.opensOn(id(0x00)))   // the region map first, AREA a button away
+        assertEquals(listOf(AreaMap.Floor(id(0x00), 20, 38, null, "", 10, 9, 0, 10)), pallet.floors)
+        // Viridian City (20 x 18): Route 2 above, Route 22 to the west, Route 1 below.
+        val viridian = Gen1AreaMap.area(t, id(0x01))!!.floors.single()
+        assertEquals(listOf(50, 56, 10, 10), listOf(viridian.width, viridian.height, viridian.originX, viridian.originY))
+        // Route 23 (72 blocks long) reads too.
+        assertNotNull(Gen1AreaMap.area(t, id(0x22)))
+    }
+
+    @Test
+    fun `every town and route, drawn with what it joins`() {
+        val out = File("build/gen1-area").apply { mkdirs() }
+        for ((name, t) in listOfNotNull("red" to anyRed, yellowIfHere?.let { "yellow" to it })) {
+            val report = StringBuilder()
+            for (m in 0 until 0x25) {
+                val a = Gen1AreaMap.area(t, id(m)) ?: continue
+                assertTrue(a.outdoor)
+                assertTrue(a.worthShowing)
+                val f = a.floors.single()
+                report.appendLine("%02X %dx%d origin %d,%d".format(m, f.width, f.height, f.originX, f.originY))
+                val img = assertNotNullAndGet(Gen1AreaMap.render(t, f.id))
+                assertEquals(f.width * 16 to f.height * 16, img.width to img.height)
+                File(out, "${name}_out_%02X.png".format(m)).writeBytes(img.png())
+            }
+            File(out, "${name}_out.txt").writeText(report.toString())
+        }
     }
 
     @Test
@@ -75,7 +121,7 @@ class Gen1AreaMapTest {
 
     @Test
     fun `green`() {
-        val t = tables("Pocket Monsters - Green Version (Japan) (En) (v1.0) (LandaR).gb", GameKind.GREEN_JP)
+        val t = tables("Pokemon Green Translated (v1.0) (LandaR).gb", GameKind.GREEN_JP)
         assertEquals(listOf("B2F", "B1F", "1F"), labels(t, 0x3B))
         assertNotNull(Gen1AreaMap.render(t, id(0x3B)))
     }
@@ -93,15 +139,17 @@ class Gen1AreaMapTest {
             "Pokemon - Versione Blu (Italy) (SGB Enhanced).gb" to GameKind.BLUE,
             "Pokemon - Edicion Roja (Spain) (SGB Enhanced).gb" to GameKind.RED,
             "Pokemon - Edicion Azul (Spain) (SGB Enhanced).gb" to GameKind.BLUE,
-            "Pokemon - Gelbe Edition - Special Pikachu Edition (Germany) (CGB+SGB Enhanced).gb" to GameKind.YELLOW,
+            "Pokemon - Gelbe Edition - Special Pikachu Edition (Germany) (GBC,SGB Enhanced).gb" to GameKind.YELLOW,
         ).map { File(dir, it.first) to it.second }.filter { it.first.isFile }
         assumeTrue("no other Gen 1 cart on this machine", others.isNotEmpty())
         val yen = yellow
         for ((f, kind) in others) {
             val t = assertNotNullAndGet(Gen1AreaMap.tablesFor(f.readBytes(), kind))
             val base = if (kind == GameKind.YELLOW) yen else en
-            for (here in listOf(0x3B, 0x52, 0x90, 0xB5, 0xC0, 0x6C)) {
+            for (here in listOf(0x3B, 0x52, 0x90, 0xB5, 0xC0, 0x6C, 0x00, 0x01, 0x0C)) {
                 assertEquals(f.name, Gen1AreaMap.area(base, id(here))?.floors, Gen1AreaMap.area(t, id(here))?.floors)
+                // A town's roof signs are the language's own tiles: the same size there, not the same pixels.
+                if (here < 0x25) continue
                 assertTrue(f.name, Gen1AreaMap.render(base, id(here))!!.argb.contentEquals(Gen1AreaMap.render(t, id(here))!!.argb))
             }
         }

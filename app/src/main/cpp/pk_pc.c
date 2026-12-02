@@ -48,6 +48,12 @@ static GLuint fbo, tex, rb;
 static GLuint upFbo, upTex;
 static int upW, upH, maxTex;
 static int fbw = 640, fbh = 480, frameW, frameH;
+/* A size the core asked for before the framebuffer existed (during its load): made at least this big. */
+static int pendingW, pendingH;
+/* ZOOM: the level asked for (pcSetZoom) and the scale drawn now, eased toward it (0 = not drawn yet). */
+static volatile int zoomLevel;
+static double zoomScale;
+static void growFramebuffer(int w, int h);
 static double fps = 60.0, nextFrame;
 static retro_audio_callback_t audioCb;
 static atomic_uint inputMask;
@@ -166,9 +172,16 @@ static bool env(unsigned cmd, void *data) {
     case RETRO_ENVIRONMENT_GET_TARGET_REFRESH_RATE:
         *(float *) data = 60.0f;
         return true;
-    case RETRO_ENVIRONMENT_SET_GEOMETRY:
-    case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO:
+    case RETRO_ENVIRONMENT_SET_GEOMETRY: {
+        const struct retro_game_geometry *g = data;
+        growFramebuffer((int) g->max_width, (int) g->max_height);
         return true;
+    }
+    case RETRO_ENVIRONMENT_SET_SYSTEM_AV_INFO: {
+        const struct retro_system_av_info *a = data;
+        growFramebuffer((int) a->geometry.max_width, (int) a->geometry.max_height);
+        return true;
+    }
     case RETRO_ENVIRONMENT_SET_MESSAGE:
         LOGI("core message: %s", ((struct retro_message *) data)->msg);
         return true;
@@ -241,6 +254,37 @@ static void makeFramebuffer(void) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
+/*
+ * The core asked for a bigger screen than the framebuffer has (EXPAND: the preload widens the game's screen as it
+ * boots, pokedaisy_wide.rb): its texture and depth buffer remade bigger, the same framebuffer object, so the core keeps
+ * drawing into what it was given. Called from the core's own calls on this (GL) thread: its bindings are put back.
+ */
+static void growFramebuffer(int w, int h) {
+    if (!fbo) {
+        if (w > pendingW) pendingW = w;
+        if (h > pendingH) pendingH = h;
+        return;
+    }
+    if (w <= fbw && h <= fbh) return;
+    if (w > 4096 || h > 4096) return;
+    fbw = w > fbw ? w : fbw;
+    fbh = h > fbh ? h : fbh;
+    GLint oldTex = 0, oldRb = 0, oldFb = 0;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &oldTex);
+    glGetIntegerv(GL_RENDERBUFFER_BINDING, &oldRb);
+    glGetIntegerv(GL_FRAMEBUFFER_BINDING, &oldFb);
+    glBindTexture(GL_TEXTURE_2D, tex);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, fbw, fbh, 0, GL_RGBA, GL_UNSIGNED_BYTE, NULL);
+    glBindRenderbuffer(GL_RENDERBUFFER, rb);
+    glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, fbw, fbh);
+    glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+    if (glCheckFramebufferStatus(GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE) LOGW("framebuffer incomplete after growing");
+    glBindFramebuffer(GL_FRAMEBUFFER, (GLuint) oldFb);
+    glBindRenderbuffer(GL_RENDERBUFFER, (GLuint) oldRb);
+    glBindTexture(GL_TEXTURE_2D, (GLuint) oldTex);
+    LOGI("framebuffer grown to %dx%d", fbw, fbh);
+}
+
 static void unloadLocked(void) {
     if (!lib) return;
     if (running || hwSet) {
@@ -252,6 +296,8 @@ static void unloadLocked(void) {
     if (tex) glDeleteTextures(1, &tex);
     if (rb) glDeleteRenderbuffers(1, &rb);
     fbo = tex = rb = 0;
+    pendingW = pendingH = 0;
+    zoomScale = 0;
     if (upFbo) glDeleteFramebuffers(1, &upFbo);
     if (upTex) glDeleteTextures(1, &upTex);
     upFbo = upTex = 0;
@@ -313,6 +359,8 @@ JNIEXPORT jboolean JNICALL Java_com_pokedaisy_app_PcCore_pcStart(JNIEnv *jenv, j
     core.av(&av);
     fbw = (int) av.geometry.max_width;
     fbh = (int) av.geometry.max_height;
+    if (pendingW > fbw && pendingW <= 4096) fbw = pendingW;
+    if (pendingH > fbh && pendingH <= 4096) fbh = pendingH;
     frameW = (int) av.geometry.base_width;
     frameH = (int) av.geometry.base_height;
     fps = av.timing.fps > 1 ? av.timing.fps : 60.0;
@@ -404,6 +452,9 @@ static bool upscaled(int w, int h) {
     return true;
 }
 
+/** pcFrame's picture: x, y from the view's top left, w, h (written on the GL thread, read on any). */
+static volatile int lastPic[4];
+
 /**
  * One screen refresh: the frames due by the clock (at most two, so a slow frame never turns into a burst), then the
  * picture blitted into the view's framebuffer at the largest size that keeps its shape, sharp (pk_pc_fit.h). Returns how many frames ran,
@@ -438,7 +489,30 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_PcCore_pcFrame(JNIEnv *jenv, jclas
     int w = frameW > 0 ? frameW : fbw, h = frameH > 0 ? frameH : fbh;
     if (!maxTex) glGetIntegerv(GL_MAX_TEXTURE_SIZE, &maxTex);
     PkPcFit f = pk_pc_fit(w, h, viewW, viewH, maxTex > 0 ? maxTex : 2048);
+    // ZOOM (pcSetZoom): the scale eased toward the level's, a few frames a step.
+    double fitScale = (double) f.w / w;
+    double target = pk_pc_zoom_scale(fitScale, zoomLevel);
+    if (zoomScale <= 0) zoomScale = fitScale;
+    zoomScale += (target - zoomScale) * 0.25;
+    if (zoomScale - target < 0.01 && target - zoomScale < 0.01) zoomScale = target;
+    if (zoomScale < fitScale) zoomScale = fitScale;
     glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    if (zoomScale > fitScale + 0.001) {
+        // Zoomed: the middle of the picture over the whole view (hard pixels at a whole-number scale).
+        PkPcCrop c = pk_pc_zoom_crop(w, h, viewW, viewH, zoomScale);
+        lastPic[0] = 0;
+        lastPic[1] = 0;
+        lastPic[2] = viewW;
+        lastPic[3] = viewH;
+        int exact = zoomScale == (int) zoomScale;
+        glBlitFramebuffer(c.sx, c.sy, c.sx + c.sw, c.sy + c.sh, c.dx, c.dy + c.dh, c.dx + c.dw, c.dy,
+                          GL_COLOR_BUFFER_BIT, exact ? GL_NEAREST : GL_LINEAR);
+    } else {
+    // Where it lands, from the view's top left (the HUD keeps to it: pcPicture).
+    lastPic[0] = f.x;
+    lastPic[1] = viewH - f.y - f.h;
+    lastPic[2] = f.w;
+    lastPic[3] = f.h;
     if (f.exact || f.prescale <= 1 || !upscaled(w * f.prescale, h * f.prescale)) {
         // A whole-number scale: hard pixels straight on; under 1x (or no room for the copy), smoothed.
         glBlitFramebuffer(0, 0, w, h, f.x, f.y + f.h, f.x + f.w, f.y, GL_COLOR_BUFFER_BIT, f.exact ? GL_NEAREST : GL_LINEAR);
@@ -451,9 +525,26 @@ JNIEXPORT jint JNICALL Java_com_pokedaisy_app_PcCore_pcFrame(JNIEnv *jenv, jclas
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
         glBlitFramebuffer(0, 0, uw, uh, f.x, f.y, f.x + f.w, f.y + f.h, GL_COLOR_BUFFER_BIT, GL_LINEAR);
     }
+    }
     glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
     if (scissor) glEnable(GL_SCISSOR_TEST);
     return ran;
+}
+
+/** ZOOM: 0 = the whole picture, 1 / 2 = the next whole-number scales over the view (pk_pc_zoom_scale); any thread. */
+JNIEXPORT void JNICALL Java_com_pokedaisy_app_PcCore_pcSetZoom(JNIEnv *jenv, jclass cls, jint level) {
+    (void) jenv;
+    (void) cls;
+    zoomLevel = level < 0 ? 0 : level > PK_PC_ZOOM_LEVELS ? PK_PC_ZOOM_LEVELS : level;
+}
+
+/** The last frame's picture in the view: x, y (from the top left), width, height in pixels; zeros before one. */
+JNIEXPORT jintArray JNICALL Java_com_pokedaisy_app_PcCore_pcPicture(JNIEnv *jenv, jclass cls) {
+    (void) cls;
+    jint pic[4] = {lastPic[0], lastPic[1], lastPic[2], lastPic[3]};
+    jintArray out = (*jenv)->NewIntArray(jenv, 4);
+    if (out) (*jenv)->SetIntArrayRegion(jenv, out, 0, 4, pic);
+    return out;
 }
 
 /** Copies up to buf.length queued stereo samples into buf; returns how many. */

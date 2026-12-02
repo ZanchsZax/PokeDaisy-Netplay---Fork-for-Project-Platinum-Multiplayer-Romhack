@@ -540,6 +540,7 @@ val activeMoveData: Map<Int, MoveInfo> get() = localText?.moveData ?: when {
     rechargedYellow -> moveDataRechargedYellow
     mariomon -> if (mariomonV13) moveDataMariomonV13 else moveDataMariomon
     amethyst -> moveDataAmethyst   // both versions' (GitHub #96: past Gen 3's 354 they read "Move#N")
+    gaia -> moveDataGaia   // past FireRed's 354 they read "Move#N" in battle (a website report)
     eliteRedux -> if (eliteRedux265_3) moveDataEliteRedux265_3 else moveDataEliteRedux
     teamRocket -> if (teamRocketV3) moveDataTeamRocketV3 else moveDataTeamRocket
     wishes -> moveDataWishes

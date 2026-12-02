@@ -62,6 +62,19 @@
     X(const uint8_t*, dtcm, (void), ())
 
 #ifdef __cplusplus
+// A save the game is writing gets to finish before the core stops (pk_nds*_finish_save), for at most its frames AND this
+// long: on the main thread's pause (onPause waits for it) a DS game whose save never settles - a game that hung, Boundless
+// Black 2's battle freeze - ran its 600 frames for 6-10 s and Android stopped the app (Crashlytics, 1.7.0 beta 1: ANRs
+// in EmulatorEngine.stopWithSuspend).
+#define PK_NDS_FINISH_SAVE_NANOS 2000000000LL
+#include <chrono>
+static inline bool pk_nds_finish_save_in_time(std::chrono::steady_clock::time_point start) {
+    return std::chrono::steady_clock::now() - start < std::chrono::nanoseconds(PK_NDS_FINISH_SAVE_NANOS);
+}
+
+#endif
+
+#ifdef __cplusplus
 extern "C" {
 #endif
 

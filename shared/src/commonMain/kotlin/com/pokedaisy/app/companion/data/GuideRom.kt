@@ -297,8 +297,10 @@ data class MapEncounters(
     /** The Poké Radar's species (a DS game's own read, ProjectPM): levels and weights aren't in the
      *  table the entry carries, so the slots' percent is 0 and the HUD lists them alone. */
     val radar: List<EncounterSlot> = emptyList(),
+    /** DIVE from here: the water table of the map the header's dive connection leads to ([MapSections.diveTarget]). */
+    val dive: List<EncounterSlot> = emptyList(),
 ) {
-    val isEmpty get() = listOf(grass, water, rockSmash, oldRod, goodRod, superRod, headbutt, headbuttRare, sand, radar).all { it.isEmpty() }
+    val isEmpty get() = listOf(grass, water, rockSmash, oldRod, goodRod, superRod, headbutt, headbuttRare, sand, radar, dive).all { it.isEmpty() }
 }
 
 /** A boss's Pokémon, as its trainer data defines it. [moves] are the custom set or the level-up default. */
@@ -345,12 +347,22 @@ object GuideRomSource {
     fun encounters(t: GuideTables, group: Int, num: Int, set: Int = 0): MapEncounters? =
         romEncounters(t, group, num, set)?.let(GuideRandomizer::wild)
 
-    /** [encounters] as the ROM's tables have them, before a randomizer's swaps ([GuideRandomizer]). */
-    private fun romEncounters(t: GuideTables, group: Int, num: Int, set: Int): MapEncounters? {
+    /** [e] with the Pokémon DIVE meets from map [group].[num] (the underwater map's water table: players found HERE without
+     * them in Imperium and Quetzal); [e] when the map has no dive connection or nothing lives below. */
+    private fun withDive(t: GuideTables, group: Int, num: Int, set: Int, e: MapEncounters): MapEncounters {
+        val (g, n) = runCatching { MapSections.diveTarget(t, group, num) }.getOrNull() ?: return e
+        if (g == group && n == num) return e
+        val below = romEncounters(t, g, n, set, dive = false)?.water.orEmpty()
+        return if (below.isEmpty()) e else e.copy(dive = below)
+    }
+
+    /** [encounters] as the ROM's tables have them, before a randomizer's swaps ([GuideRandomizer]). [dive] false: the map's
+     * own tables alone, not cached (what [withDive] reads below, so a dive connection back up can't loop). */
+    private fun romEncounters(t: GuideTables, group: Int, num: Int, set: Int, dive: Boolean = true): MapEncounters? {
         sync(t)
         val key = group shl 8 or num
         encounters[key or (set shl 16)]?.let { return it }
-        return runCatching {
+        val own = runCatching {
             val hdr = timedHeader(t, key, set) ?: headerIndex(t)[key]?.let { alternateHeader(t, it, set) }
                 ?: return@runCatching MapEncounters(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList())
             val h = rd(hdr, wildHeaderStride(t))
@@ -359,8 +371,9 @@ object GuideRomSource {
             fun ptr(method: Int) = t.wildLayout?.let { l -> u32le(h, 4 + 4 * l.place(method)) }
                 ?: sets.map { u32le(h, 4 + it * wildSetStride(t) + 4 * method) }.firstOrNull { it != 0L } ?: 0L
             read(t, h, ::ptr)
-        }.onFailure { Logs.w("encounters $group.$num failed", it) }
-            .getOrNull()?.also { encounters[key or (set shl 16)] = it }
+        }.onFailure { Logs.w("encounters $group.$num failed", it) }.getOrNull()
+        if (!dive) return own
+        return own?.let { withDive(t, group, num, set, it) }?.also { encounters[key or (set shl 16)] = it }
     }
 
     /** WILD PIN ([WildPin]): map [group].[num]'s primary slot array for [method] as the file has it - where it is and
@@ -1240,12 +1253,13 @@ val GUIDE_TABLES_MONOMYTH_V1_1 = GUIDE_TABLES_MONOMYTH.copy(
     mapGroups = 0x0886F3A8L,
 )
 
-/** Monomyth v1.2: v1.1's tables moved back. */
+/** Monomyth v1.2: v1.1's tables moved back. Its own area data (MONOMYTH_V1_2, scripts/gen_guide_areas_monomyth.py). */
 val GUIDE_TABLES_MONOMYTH_V1_2 = GUIDE_TABLES_MONOMYTH.copy(
     trainers = 0x084B6C60L,
     learnsets = 0x08506630L,
     wildHeaders = 0x089C2E40L,
     mapGroups = 0x0886EF64L,
+    guide = GuideId.MONOMYTH_V1_2,
 )
 
 /**

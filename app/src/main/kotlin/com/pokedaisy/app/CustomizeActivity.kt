@@ -80,7 +80,7 @@ class CustomizeActivity : ComponentActivity() {
                 pickPicture.launch(arrayOf("image/*"))
             }
         }
-        setContent { AppTheme { Root() } }
+        setContent { AppTheme { com.pokedaisy.app.companion.ui.SnowOver { Root() } } }
     }
 
     override fun onResume() {

@@ -289,7 +289,7 @@ icons from its folder (`pc_png.c`); `pc-companion-shot` draws its pages from a s
 `POCKET_PC_COMPANION=1`, `POCKET_PC_LOG` (with `POCKET_KEYS`; `save` / `load` press the state keys). A PC game's state is the 512 MB heap:
 `pc_state.c` writes it zstd-compressed (libzstd optional; ~100 MB), reads up to 1 GB, and REWIND is off for it; before it opens,
 `<saves>/mkxp-z/Saves/<game>/` is backed up into `pokedaisy-backups/mkxp-z/` (newest 10 distinct; a failed copy keeps it closed).
-**PC fan games in the app** (prototype, `FeatureFlags.pcGames` off: `-Ppokedaisy.pcGames=true` / marker `pc-games`; 2026-11-17):
+**PC fan games in the app** (2026-11-17; `FeatureFlags.pcGames` **off**: not launched yet, the user's call 2026-12-01, after it was on for beta 2 a day; `-Ppokedaisy.pcGames=true` / marker `pc-games`; the core downloads once, `NativePacks.PC_CORE`, which points at beta 2's files: move it to the release that launches them):
 `PcGameActivity` (its own screen, like LINK PLAY: no EmulatorEngine or HUD yet) runs the core on its GLSurfaceView's
 thread through `cpp/pk_pc.c` (libretro host, GLES 3.2 into our FBO, blitted to the view sharp: whole-number hard pixels, then smoothed the last step, `pk_pc_fit.h`; the mailbox read under the core lock) and `PcCore`.
 `PcGames`: the core from `<external files>/pc/cores/` copied into private files before `dlopen` (never bundled), games in `pc/games/`
@@ -303,8 +303,12 @@ over `PcCompanion`'s `SnapshotView` from the mailbox: the game's own strings, it
 into `rom-art/pc/`. In a battle the BATTLE tab (INFO / SUGGESTIONS, read-only) is fed by the preload's wrapper round
 `pbStartBattle`, which keeps the battle object while it runs; its buttons pick through `PcBattleInput` (one line of Ruby, `pcRuby`, run
 by the core's cheat call) and the preload's battle-scene hooks, which steer the game's own menus. The app's `TouchControls` sit over
-the game (RetroPad bits). Texts in `TrPcGames.kt`; manual draft
-`docs/manual-drafts/pc-games.md` (into `docs/manual/` with a NEW tag when the flag goes).
+the game (RetroPad bits). The HUD (`FieldHud`, 2026-11-30) sits over the game's picture (`PcCore.pcPicture`) while the preload's `field`
+says the player walks free (Scene_Map, no battle / message / running event, Scene_Map#call_menu not running: `hook_map_menu`; a state
+from an older preload falls back to the scene's name), its WILD from the mailbox's `wild` (`HudWild.name` / `icon`), its minimap the
+game's Town Map (`PcTownMap`'s tile size and origin); the mailbox is read 4 times a second. The pad's B presses Windows' X and Escape at
+once: older engines (`PokeDaisyClassic`) read X as up while Escape is down (`hook_pad_cancel`; Insurgence's menu never opened from a pad).
+Texts in `TrPcGames.kt`; manual draft `docs/manual-drafts/pc-games.md` (back in drafts 2026-12-01: into `docs/manual/` with the HUD / library / EXPAND lines again when the flag goes; NEW tag `PC_GAMES` on the TOOLS cards). EXPAND (`ASPECT` on it, set as the game starts) is the preload `linux/pc_games/pokedaisy_wide.rb`: inert as shipped (`ASPECT = nil`, the Linux host builds every preload in), written with the screen's aspect by `PcGames.installPreloads(wideAspect)`; it widens the game's screen while `Graphics.width` stays the game's, moves everything right by the margin and opens only the map's viewports (docs/specs/pc-fan-games.md's EXPAND). A resume state made at another width isn't loaded. The pad reaches the core as a PC keyboard: the app sends START as B's keys (the game's menu) and SELECT as Alt (the speed-up; `pcGameMask`, the companion preload's `hook_speedup` for Infinite Fusion's AUX1); the companion's SETTINGS is `PcGameActivity.pcSettings` (`shownRows`: the rows that work in a PC game).
 
 ## Testing: quick by default, full runs only with the user's OK
 
@@ -491,7 +495,11 @@ Lunar New Year's dates are a table to 2035 (extend it then), Easter is computed.
 window (`seasonalThemeToAnnounce`, `Prefs.seasonalThemesShown` keyed `id:windowStart`; `SeasonalThemeWindow`: TRY IT / NO THANKS,
 after any update offer / WHAT'S NEW / support window). TRY IT or a pick remembers the theme before (`pickTheme`,
 `Prefs.themeBeforeSeasonal`); `loadTheme` (AppTheme, Library resume) puts it back once the dates are over (`themeToWear`).
-`ThemesTest`; ui-preview `-Ptheme=CHERRY` (any theme by English name) and `library-theme-*`, `library-seasonal-popup*`,
+CHRISTMAS (2026-12-01, the user's calls: more Christmasy, light by day) is a snowy page (DARK MODE's night at night) with red bands (`accentHue`), more pictures
+floating in turn (`ThemeSpec.moreMotifs`: tree, present, snowflake, ornament) and snow (`ThemeSpec.snow` -> `SnowFall`: pixel snowflake sprites made once with a soft shadow, in front of the
+content through `SnowOver`, which the library / Settings / save editor / CUSTOMIZE / launcher wrap their content in: never in a game,
+off with LIGHT COMPANION, no pointer input so taps go through; its own layer at 15 steps a second); `snow` also wears the logo as a
+snowflake (`AppLogo` -> `SnowLogo.kt`: `SNOW_LOGO_ROWS` in `SNOW_LOGO_PALETTE`, the logo's reds made ice blue, the user's pick; `drawModernSnowLogo`). `ThemesTest`; ui-preview `-Ptheme=CHERRY` (any theme by English name) and `library-theme-*`, `library-seasonal-popup*`,
 `settings-theme*` shots. A new theme: a `ThemeSpec` with a new id, its name's eight translations (TrSettings), the manual's
 THEME section and SETTING_KEYWORDS' "THEME" words.
 New screens should reuse these rather than
@@ -1037,15 +1045,18 @@ differs only in `pl_personal.narc` and matches the same check. Fixtures `renegad
 `GEN5_*2_REDUX`, `NdsArt.readRedux`, art under `nds/redux/`, eight builds: + Classic / EVless / Classic EVless). Told apart by
 battle overlay 167's load address in the overlay table (cart 0xA02E4); its chart opens that overlay (Fairy = Gen 5's 17, which
 `gen5Type` maps to 9 for every Gen 5 read). Retail saves load in them. No GUIDE. docs/DEVELOPMENT.md's "Blaze Black 2 Redux".
-**Boundless Black 2 v1.0 (2026-11-29)**: Black 2 edited in place under its own game code **IMWE** (`BoundlessBlack2`, `boundlessBlack2`,
+**Boundless Black 2 v1.0 / v1.0.8 (2026-11-29 / 12-01)**: Black 2 edited in place under its own game code **IMWE** (`BoundlessBlack2`, `boundlessBlack2`,
 `GEN5_BLACK2_BOUNDLESS`, `NdsArt.readBoundless`, art under `nds/boundless/`), on Black 2's reader and native table (`pk_nds_boundless_black2`:
 the header's title, ARM9 offset and size). **Its code is on no per-cart list on purpose** (`DsBag`, `DsHmFree`, `ExpShare`...):
 add it to one only after trying that feature headless (WILD ENCOUNTERS and FLY were, 2026-11-29). Flags past 3,064 live in RAM banks of
-its own (`BoundlessBlack2.FLAG_BANKS`: Johto's arrivals). 1,085 species ids (the added ones 710+, National
+its own (`Build.flagBanks`: Johto's arrivals). **Every build moves its added code under the same header**: a `BoundlessBlack2.Build`
+each (told by its ARM9's CRC32, `buildOf`; offsets and RAM buffers its own, `gen5BoundlessConfig`); a new build gets its own row, never v1.0's offsets. 1,085 species ids (the added ones 710+, National
 650 .. 1025 by its table: `speciesOf` / `nationalOf`), tables in the code it added (offsets in `BoundlessBlack2`); its DEX keeps the added
 species' bits in a buffer of its own (`Gen5ExtraDex`, bit = species id), its Town Map is one 512-wide map (Unova + Johto, places and FLY's towns read
 from the cart at start, marks on bits of their own: `markFlags`); no GUIDE; a 1 MB save melonDS picks by itself (never force Black 2's size); the
-patch needs the clean Black 2 dump (CRC32 D4427FD1), the `[b]` one builds a game that crashes at its first battle. docs/DEVELOPMENT.md's "Boundless Black 2".
+patch needs the clean Black 2 dump (CRC32 D4427FD1), the `[b]` one builds a game that crashes at its first battle. Its own code fills the ITCM to 0x01FFFDA0,
+under `pk_nds_call`'s hook: the core puts the cart's bytes back after every job (`pk_nds_call_keep_itcm`, `BoundlessBlack2.ITCM_KEEP_*`, 8 KB
+from 0x01FFC000; left written over, its battle BAG / POKéMON hung), so a job writing past 0x01FFE000 needs that range widened first. docs/DEVELOPMENT.md's "Boundless Black 2".
 **DS LAYOUT (one screen held sideways, 2026-11-01; SETTINGS > SCREEN on both screens, `Prefs.dsLayout`, NEW tag)**: ONE SCREEN
 (default) / SIDE BY SIDE / LARGE + SMALL / PICTURE IN PICTURE / STACKED, picked from drawn miniatures (`DsLayoutPicker`); the
 stage places the screens (`GameStageLayout.dsArrange`, `DsLayouts.arrange`, edge to edge) over the game's own picture (`DsShots`:
@@ -1729,7 +1740,8 @@ ports; the gcc builds - expansion's Lazarus, SoulGold, Heart and Soul, ..., and 
 `scripts/find_wide_addrs.py` + `find_wide_objects.py`; `pending` ones are checked but left out until exact):
 `pk_wide_games.h` by ROM CRC32, generated by `scripts/gen_wide_tables.py` and checked by `scripts/verify_wide.py`
 (rerun both after touching pk_wide.c); RAM after frame N-1 is what frame N shows, and a snapshot can be torn (checked against VRAM tilemaps /
-OAM, never trusted alone). ASPECT has three values now, so the companion's row is an `OptionSelector`. Off the map the
+OAM, never trusted alone). ASPECT has three values now, so the companion's row is an `OptionSelector`. A menu screen (bag, Pokédex, card) gets plain black beside it
+(`pk_wide_menu_bars`, the default since 2026-12-01) unless EXPAND MENUS is on (`Prefs.expandMenus`: its back layer carried on, `drawMenuRegion`). Off the map the
 strips are **ambient edges** (a glow from the game's own edge pixels), crossfaded with the map strips; look at transition
 changes with `widerec` + `scripts/wide_gif.py --sheet` (boot and a scripted wild battle, both games), not by guessing.
 Battle strips: `scripts/wide_battle_shots.py` pictures every battle scene (terrains, gym, Elite Four, ...) of every WIDE
@@ -3054,3 +3066,14 @@ terms (가방, 도감, 기술), labels as nouns, sentences in 해요체, no part
 localized games' own words and stay about as short as the English (chips and buttons are sized
 for it - `LocalizedScreenshotTest` renders the main screens per language). New UI text: wrap it
 and add its eight translations in the area's table.
+
+## Cross-platform changes (Android, iOS, ui-preview, CI)
+
+When changing shared code, moving native C/C++ files, or adding `shared-ui` sources:
+
+- **Verify Android, `ui-preview`, and `shared` together**: compile `:ui-preview:compileKotlin` and run the touched tests in both modules by name, then `make test-quick` (the full `:app:testDebugUnitTest` / `:shared:testDebugUnitTest` runs still need the user's OK: "Testing" above). If a new `shared-ui` file uses companion UI pieces or Ktor, add it to `previewScreenSources` in `ui-preview/build.gradle.kts` so `ui-preview`'s `:data` module still compiles.
+- **Update all moved-file references**: grep `.gitlab-ci.yml` and `app/src/test` (e.g. `DsCoreCallsTest.kt`) whenever native files move between `app/` and `shared/`.
+- **Gate OS-specific optimizations**: keep iOS-only memory/OS tricks (such as ROM `mmap` in `pk_nds.cpp`) restricted to iOS. On Android, ROMs often live on SD cards behind FUSE, where `mmap` causes emu-thread page faults and `SIGBUS` on card removal or file rewrite.
+- **Keep shared runtime features platform-neutral**: do not gate shared features like Nuzlocke (`GameRuntime.kt`) on platform-specific flags that another host never sets.
+- **Test CMake patch scripts on dirty checkouts**: changes to `third_party/patches/*.cmake` or split patches must apply cleanly on both a fresh checkout and an existing checkout that already had the previous patch applied.
+- **No contributor home paths in tests**: read ROMs from the repo's ROM folder convention, never hardcoded `/Users/...` paths, and add all 8 translations in `Tr*.kt` for any new `tr()` UI strings.

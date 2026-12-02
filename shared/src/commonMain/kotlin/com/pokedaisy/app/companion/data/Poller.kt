@@ -566,8 +566,12 @@ class TelemetrySampler {
         if (code == ULTRA_VIOLET_CODE) {
             val hash = runCatching { romHash(reader, size) }.getOrNull()
             kind = GameKind.FIRERED
-            if (hash == ULTRA_VIOLET_V1_22_SHA1) nativeCfg = NATIVE_ULTRA_VIOLET
-            else unsupportedRom(reader, code, size, hash, "unrecognized Ultra Violet build (sha1 ${hash?.take(12) ?: "unknown"}…)")
+            if (hash == ULTRA_VIOLET_V1_22_SHA1) {
+                nativeCfg = NATIVE_ULTRA_VIOLET
+                // Hash-matched like the hacks in SUPPORTED_HACK_SHA1S: its battle cursors (checked headless) go out, so
+                // the battle buttons pick in one press and HIDE BATTLE MENU is offered. It was never set: they walked.
+                ramVerified = true
+            } else unsupportedRom(reader, code, size, hash, "unrecognized Ultra Violet build (sha1 ${hash?.take(12) ?: "unknown"}…)")
             return
         }
 
@@ -924,11 +928,15 @@ class TelemetrySampler {
             SacredGold.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
         dsRedux = (code == Black2Redux.CODE_BLACK2 || code == Black2Redux.CODE_WHITE2) &&
             Black2Redux.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
-        dsBoundless = code == BoundlessBlack2.CODE &&
-            BoundlessBlack2.matches { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
+        val boundlessBuild = if (code == BoundlessBlack2.CODE) {
+            BoundlessBlack2.buildOf { off, len -> EmulatorCore.current.readBytes(0x08000000L + off, len) }
+        } else null
+        dsBoundless = boundlessBuild != null
+        BoundlessBlack2.build = boundlessBuild
         when {
-            // Boundless Black 2 (its own game code, told by its header's ARM9 words): Black 2's reader, its cart's tables.
-            dsBoundless && NDS_SUPPORT -> { kind = GameKind.BLACK2; gen5Cfg = GEN5_BLACK2_BOUNDLESS }
+            // Boundless Black 2 (its own game code, told by its header's ARM9 words and their CRC: each build's own
+            // offsets): Black 2's reader, its cart's tables.
+            dsBoundless && NDS_SUPPORT -> { kind = GameKind.BLACK2; gen5Cfg = gen5BoundlessConfig(boundlessBuild) }
             // Pokémon Mystery Dungeon: Explorers of Sky (US): its own reader ([readPmdSkyTelemetry]), behind its flag.
             code == PmdSky.GAME_CODE && rev == 0 && PmdRed.enabled -> kind = GameKind.PMD_SKY
             // Explorers of Time / Darkness (US and Europe), the same way; the region picks the addresses (PmdTd.europe).
@@ -1081,7 +1089,16 @@ class TelemetrySampler {
             else if (kind.isGen2) gbShinyTarget
             else (nativeCfg ?: unboundCfg.takeIf { kind == GameKind.UNBOUND })?.takeIf { it.shinyBelow > 0 && beMatch == null }
                 ?.let { ShinyOdds.targetFor(it, fireRedFamily = fireRedEngine, plaintext = romSha1 in ShinyOdds.PLAINTEXT_SHA1S,
-                    national = romSha1 in ShinyOdds.NATIONAL_SHA1S) }
+                    national = romSha1 in ShinyOdds.NATIONAL_SHA1S, daycare = retailDaycare(it), gifts = retailRom) }
+
+    /** Where a retail cart's SaveBlock1 keeps the daycare's Pokémon (SHINY ODDS' starters and gifts tell them from new
+     * ones by it): the Western carts only, not a hack (several grew SaveBlock1) nor a Japanese cart (its own layout). */
+    private fun retailDaycare(cfg: NativeConfig): Pair<Int, Int>? = when {
+        !retailRom || romHeaderCode.length < 4 || romHeaderCode.endsWith("J") -> null
+        kind == GameKind.FIRERED -> ShinyOdds.DAYCARE_FIRERED
+        cfg.staticSaveBlocks -> ShinyOdds.DAYCARE_RUBY
+        else -> ShinyOdds.DAYCARE_EMERALD
+    }
 
     /** Gold / Silver / Crystal's SHINY ODDS ([ShinyOdds.GbRoller]): the English and German carts, by the config their hash
      * picked (the German ones keep English's RAM; the hacks keep RAM of their own). */

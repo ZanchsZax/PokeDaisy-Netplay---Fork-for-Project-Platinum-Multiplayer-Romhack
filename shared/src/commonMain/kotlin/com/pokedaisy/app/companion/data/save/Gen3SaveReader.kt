@@ -22,6 +22,11 @@ object Gen3SaveReader {
      * The layout [rom]'s saves are read in, or null when the editor doesn't read them. [key] (the file's path, size and
      * date) keeps a big ROM's hash for the app's life: the game lists ask for every ROM each time they're built.
      */
+    /** The party icon tables of a hack the editor reads, by its whole-file [sha1]: its companion config's (RomMonIcons,
+     * for the hacks that keep their icons where retail's tables don't say: expansion's gSpeciesInfo, SoulGold's). */
+    fun hackIconTables(sha1: String?): com.pokedaisy.app.companion.data.IconTables? =
+        sha1?.let { HACKS[it] }?.config?.invoke()?.iconTables?.takeIf { it.monPresent }
+
     fun formatFor(rom: RomIdentityReader, key: String? = null, size: () -> Long): Gen3SaveFormat? {
         if (rom.isGameBoy()) return null
         val length = size()

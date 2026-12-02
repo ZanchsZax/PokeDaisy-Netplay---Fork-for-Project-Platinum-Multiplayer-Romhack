@@ -57,8 +57,10 @@ where `<game>` is the game's own folder name:
 | X Legacy | `0e4c3100` |
 | Y Legacy | `0e4c3200` |
 
-To bring a save from another emulator or your console, close the game and put your `main` file there (make the
-folders if they aren't there yet). A new game makes its own save there the first time you save in it.
+To bring a save from another emulator or your console, long-press the game in the library, tap `LOAD SAVE` and pick
+your `main` file: PokeDaisy checks it's a save of that game and puts it in the right folder, keeping your current save
+in `n3ds/backups/` first. You can also close the game and put the `main` file there yourself (make the folders if they
+aren't there yet). A new game makes its own save there the first time you save in it.
 
 Before every start, the save is copied to `n3ds/backups/`, one folder per game, so you can always go back. The newest
 10 different copies are kept.

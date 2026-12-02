@@ -8,6 +8,8 @@
 # Its region map is its own, drawn from the ROM (RomRegionMap).
 [config.rhythm]
 base = 'firered_rev0'
+# FOE TEAM: gEnemyParty at FireRed rev 1's address, checked against `rhythm_battle` (its foe battler's species and level).
+enemyParty = 0x0202402C
 itemDescs = { preset = 'vanilla', base = 0x09E486C0 }
 monIconTable = 0x09E89400
 monIconPaletteIndices = 0x099B6C8C

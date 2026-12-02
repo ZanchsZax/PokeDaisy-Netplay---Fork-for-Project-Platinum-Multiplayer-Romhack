@@ -738,6 +738,30 @@ object MapSections {
         }.getOrNull()
     }
 
+    /**
+     * Where DIVE goes from map [group].[num]: its header's MapConnections ({u8 direction, u32 offset, u8 group, u8 num}, 12
+     * bytes, behind a {s32 count, pointer} at +0x0C), the one whose direction is CONNECTION_DIVE (5). Null without one
+     * (or without gMapGroups).
+     */
+    fun diveTarget(g: GuideTables, group: Int, num: Int): Pair<Int, Int>? {
+        val base = groupsFor(g)
+        if (base == 0L) return null
+        val header = header(g, base, group, num) ?: return null
+        val list = u32le(rd(header + 0x0C, 4), 0)
+        if (!Gfx.inRom(list)) return null
+        val head = rd(list, 8)
+        val count = u32le(head, 0).toInt()
+        val at = u32le(head, 4)
+        if (count !in 1..16 || !Gfx.inRom(at)) return null
+        val c = rd(at, 12 * count)
+        for (i in 0 until count) {
+            if ((c[12 * i].toInt() and 0xFF) == CONNECTION_DIVE) return (c[12 * i + 8].toInt() and 0xFF) to (c[12 * i + 9].toInt() and 0xFF)
+        }
+        return null
+    }
+
+    private const val CONNECTION_DIVE = 5
+
     private fun header(g: GuideTables, base: Long, group: Int, num: Int): Long? {
         val list = u32le(rd(base + 4L * group, 4), 0) xor g.mapGroupsXor
         if (!Gfx.inRom(list)) return null

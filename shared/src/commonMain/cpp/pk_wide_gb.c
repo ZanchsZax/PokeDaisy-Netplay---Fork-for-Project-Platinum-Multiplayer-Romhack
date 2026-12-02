@@ -30,6 +30,7 @@
 #include "pk_wide.h"
 
 #include <stdbool.h>
+#include <math.h>
 #include <string.h>
 
 #include <mgba/core/core.h>
@@ -53,6 +54,11 @@
 #include "pk_wide_gb_polished_lz.inc"       // pcLz
 
 #define GB_LINEAR(bank, addr) ((uint32_t) (bank) * 0x4000u + ((addr) - 0x4000u))
+
+// GB_LY_OVERRIDES, GB_TRANSITION, GB_TRAINER_CLASS: Crystal's wLYOverrides, wJumptableIndex and wOtherTrainerClass.
+#define GB_CRYSTAL_TRANSITION 0x5D100, 0xCF63, 0xD22F
+// Gold / Silver's: wLYOverrides sits in WRAM0, over wOverworldMapBlocks (pokegold unions them).
+#define GB_GOLD_TRANSITION 0xC700, 0xCE63, 0xD118
 
 static const struct GbGame { uint32_t crc; int gen; uint32_t a[GB_CONFIG]; } GB_ROMS[] = {
     // Pokémon Yellow (USA, Europe): pret/pokeyellow's symbols (its build is the cart byte for byte).
@@ -99,21 +105,21 @@ static const struct GbGame { uint32_t crc; int gen; uint32_t a[GB_CONFIG]; } GB_
     // Pokémon Gold / Silver (USA, Europe): pret/pokegold's symbols, the same in both builds (widecheck: every field frame exact).
 #define GB_GOLD_SILVER { 0, 0, 0xC700, 0xD07D, 0xDA02, 0xD07F, 0xD082, 0xD087, 0xD091, 0xD0C5, 0xD086, 0xD116, 0xCFE5, 0, 0, \
                          GB_LINEAR(0x25, 0x40ED), 0, 0xCEBF, 0xD7B7, 0xD0CF, 0x02, 0xD1FD, 0xD445, 0xD545, 0xD05D, 0xD555, \
-                         GB_LINEAR(0x05, 0x43C1), GB_LINEAR(0x01, 0x4274), 0xFFA0, 0xFFD1, 0xD157, 0xFF96, 0, 0xC700 }
+                         GB_LINEAR(0x05, 0x43C1), GB_LINEAR(0x01, 0x4274), 0xFFA0, 0xFFD1, 0xD157, 0xFF96, 0, GB_GOLD_TRANSITION }
     { 0x6BDE3C3Eu, 2, GB_GOLD_SILVER },
     { 0x8AD48636u, 2, GB_GOLD_SILVER },
 #undef GB_GOLD_SILVER
     // Pokémon Goldene / Silberne Edition (Germany): English Gold's RAM, SpriteMovementData a byte later (found by its bytes).
 #define GB_GOLD_SILVER_DE { 0, 0, 0xC700, 0xD07D, 0xDA02, 0xD07F, 0xD082, 0xD087, 0xD091, 0xD0C5, 0xD086, 0xD116, 0xCFE5, 0, 0, \
                             GB_LINEAR(0x25, 0x40ED), 0, 0xCEBF, 0xD7B7, 0xD0CF, 0x02, 0xD1FD, 0xD445, 0xD545, 0xD05D, 0xD555, \
-                            GB_LINEAR(0x05, 0x43C1), GB_LINEAR(0x01, 0x4275), 0xFFA0, 0xFFD1, 0xD157, 0xFF96, 0, 0xC700 }
+                            GB_LINEAR(0x05, 0x43C1), GB_LINEAR(0x01, 0x4275), 0xFFA0, 0xFFD1, 0xD157, 0xFF96, 0, GB_GOLD_TRANSITION }
     { 0x4889DFAAu, 2, GB_GOLD_SILVER_DE },   // Goldene Edition
     { 0x96C9DB95u, 2, GB_GOLD_SILVER_DE },   // Silberne Edition
 #undef GB_GOLD_SILVER_DE
     // French, Italian and Spanish Gold / Silver: English Gold's RAM, SpriteMovementData where each cart has it (found by its bytes).
 #define GB_GOLD_SILVER_EU(movement) { 0, 0, 0xC700, 0xD07D, 0xDA02, 0xD07F, 0xD082, 0xD087, 0xD091, 0xD0C5, 0xD086, 0xD116, 0xCFE5, 0, 0, \
                             GB_LINEAR(0x25, 0x40ED), 0, 0xCEBF, 0xD7B7, 0xD0CF, 0x02, 0xD1FD, 0xD445, 0xD545, 0xD05D, 0xD555, \
-                            GB_LINEAR(0x05, 0x43C1), GB_LINEAR(0x01, movement), 0xFFA0, 0xFFD1, 0xD157, 0xFF96, 0, 0xC700 }
+                            GB_LINEAR(0x05, 0x43C1), GB_LINEAR(0x01, movement), 0xFFA0, 0xFFD1, 0xD157, 0xFF96, 0, GB_GOLD_TRANSITION }
     { 0x37A70702u, 2, GB_GOLD_SILVER_EU(0x4274) },   // Version Or
     { 0xE0C216EAu, 2, GB_GOLD_SILVER_EU(0x4274) },   // Version Argent
     { 0x4C184CE3u, 2, GB_GOLD_SILVER_EU(0x4273) },   // Versione Oro
@@ -124,7 +130,7 @@ static const struct GbGame { uint32_t crc; int gen; uint32_t a[GB_CONFIG]; } GB_
     // Pokémon Crystal rev 1, rev 0, Australia: pret/pokecrystal's symbols, the same in all three builds.
 #define GB_CRYSTAL { 0, 0, 0xC800, 0xD194, 0xDCB7, 0xD196, 0xD199, 0xD19E, 0xD1A8, 0xD1DC, 0xD19D, 0xD22D, 0xD0ED, 0, 0, \
                      GB_LINEAR(0x25, 0x4000), 0, 0xCF74, 0xDA72, 0xD1E6, 0x13, 0xD4D6, 0xD71E, 0xD81E, 0xD154, 0xD82E, \
-                     GB_LINEAR(0x05, 0x4736), GB_LINEAR(0x01, 0x4273), 0xFF9E, 0xFFCF, 0xD269, 0xFF94, 0, 0x5D100 }
+                     GB_LINEAR(0x05, 0x4736), GB_LINEAR(0x01, 0x4273), 0xFF9E, 0xFFCF, 0xD269, 0xFF94, 0, GB_CRYSTAL_TRANSITION }
     { 0x3358E30Au, 2, GB_CRYSTAL },
     { 0xEE6F5188u, 2, GB_CRYSTAL },
     { 0xBB6DD80Cu, 2, GB_CRYSTAL },
@@ -132,11 +138,11 @@ static const struct GbGame { uint32_t crc; int gen; uint32_t a[GB_CONFIG]; } GB_
     // Pokémon Kristall-Edition (Germany): Crystal's, SpriteMovementData 3 bytes later.
     { 0x616D85DEu, 2, { 0, 0, 0xC800, 0xD194, 0xDCB7, 0xD196, 0xD199, 0xD19E, 0xD1A8, 0xD1DC, 0xD19D, 0xD22D, 0xD0ED, 0, 0,
                         GB_LINEAR(0x25, 0x4000), 0, 0xCF74, 0xDA72, 0xD1E6, 0x13, 0xD4D6, 0xD71E, 0xD81E, 0xD154, 0xD82E,
-                        GB_LINEAR(0x05, 0x4736), GB_LINEAR(0x01, 0x4276), 0xFF9E, 0xFFCF, 0xD269, 0xFF94, 0, 0x5D100 } },
+                        GB_LINEAR(0x05, 0x4736), GB_LINEAR(0x01, 0x4276), 0xFF9E, 0xFFCF, 0xD269, 0xFF94, 0, GB_CRYSTAL_TRANSITION } },
     // French, Italian and Spanish Crystal: Crystal's, SpriteMovementData where each cart has it (found by its bytes).
 #define GB_CRYSTAL_EU(movement) { 0, 0, 0xC800, 0xD194, 0xDCB7, 0xD196, 0xD199, 0xD19E, 0xD1A8, 0xD1DC, 0xD19D, 0xD22D, 0xD0ED, 0, 0, \
                         GB_LINEAR(0x25, 0x4000), 0, 0xCF74, 0xDA72, 0xD1E6, 0x13, 0xD4D6, 0xD71E, 0xD81E, 0xD154, 0xD82E, \
-                        GB_LINEAR(0x05, 0x4736), GB_LINEAR(0x01, movement), 0xFF9E, 0xFFCF, 0xD269, 0xFF94, 0, 0x5D100 }
+                        GB_LINEAR(0x05, 0x4736), GB_LINEAR(0x01, movement), 0xFF9E, 0xFFCF, 0xD269, 0xFF94, 0, GB_CRYSTAL_TRANSITION }
     { 0x878B2AA7u, 2, GB_CRYSTAL_EU(0x4273) },   // Version Cristal
     { 0xD45AC039u, 2, GB_CRYSTAL_EU(0x4272) },   // Versione Cristallo
     { 0xFF0A6F8Au, 2, GB_CRYSTAL_EU(0x4272) },   // Edicion Cristal
@@ -1111,6 +1117,7 @@ static uint32_t gbRaw[GB_BUF];       // the last scene that checked out, for the
 static uint8_t gbBgIdx[GB_BUF];      // its BG colour index per pixel (| 0x80: the BG tile has priority), for objects
 static uint8_t gbObjMask[GB_BUF];    // an object already took this pixel
 static struct PkWideView gbRawView;
+static bool gbBgPal7;                 // every world tile in palette 7: a trainer's battle transition (gbTrTrainer)
 static bool gbDrawWhole;             // draw the world under the frame too (the START menu moves off it: gbFieldMenuLayout)
 static uint32_t gbOver[GB_MAX_OBJS * 64];   // gbRaw's pixels (an `over` object's) that go over the game's own picture
 static int gbNOver;
@@ -1152,6 +1159,7 @@ static void gbDraw(const struct GbSnap* s, int ox, int oy, int x0, int y0, int w
                     if (gbGen == 2) {
                         attr = gbAttrAt(s, tx, ty, t);
                         if (!gbPolished) t &= 0x7F;
+                        if (gbBgPal7) attr = (uint8_t) (attr | 7);
                     } else {
                         attr = gbAttrSeen[t] ? gbTileAttr[t] : gbAttrDefault;
                     }
@@ -1202,6 +1210,7 @@ static void gbDraw(const struct GbSnap* s, int ox, int oy, int x0, int y0, int w
                   attr = gbAttrAt(s, tx, ty, t);
                   if (!gbPolished)
                     t &= 0x7F;
+                  if (gbBgPal7) attr = (uint8_t) (attr | 7);
                 } else {
                     attr = gbAttrSeen[t] ? gbTileAttr[t] : gbAttrDefault;
                 }
@@ -2092,6 +2101,182 @@ static void gbMagnetTrain(const uint32_t* frame, uint32_t* out, struct PkWideVie
     }
 }
 
+// --- the battle transition ---------------------------------------------------------------------------------
+// Crystal's and Gold / Silver's DoBattleTransition (engine/battle/battle_transition.asm) runs on the field with hVBlank =
+// VBLANK_CUTSCENE, one step of its jumptable (wJumptableIndex) a frame or more: the flashes (the palettes, which the
+// strips follow by themselves), a trainer's Poké Ball (every tile turned to palette 7, the ball's squares in the middle),
+// then one of four ways to black - the cave's wave (SCX per line), the stronger cave foe's zoom (a box of black tiles
+// growing from the middle), the spin (black wedges clockwise from 9 o'clock) and the stronger foe's speckle (random black
+// tiles). The game draws them in its own 20 x 18 tiles; as they cover the screen it stops matching the field, and the
+// strips used to dissolve into flat bars. Now the strips keep the field where it was (it doesn't move) and the same way to
+// black runs across the whole view, timed by the game's own step: the wave moves the strips' lines with the screen's, the
+// spin sweeps the whole view by angle, the zoom's box grows to the view's edges in the game's nine steps, the speckle
+// blacks out the strips' tiles as thickly as the screen's.
+enum { GB_TR_NONE, GB_TR_FIELD, GB_TR_WAVE, GB_TR_ZOOM, GB_TR_SPIN, GB_TR_SPECKLE, GB_TR_EDGES, GB_TR_DONE };
+#define GB_TR_SQUARE 0xFE    // BATTLETRANSITION_SQUARE: the Poké Ball's tiles
+#define GB_TR_BLACK 0xFF     // BATTLETRANSITION_BLACK
+
+static int gbTrKind, gbTrLast, gbTrCounter;
+static bool gbTrTrainer;
+static bool gbTrBlackout;    // the transition went to black: the strips stay black (no field fading out) until a match
+static bool gbTrFieldOk;     // the field was matched since this transition began: gbTrOx / gbTrOy are where it is
+
+static inline bool gbTrOutro(void) { return gbTrKind >= GB_TR_WAVE && gbTrKind <= GB_TR_EDGES; }
+
+/** This frame's step of the battle transition (gbTrKind: NONE outside one). */
+static void gbReadTransition(void) {
+    gbTrKind = GB_TR_NONE;
+    gbTrTrainer = false;
+    if (gbGen == 1) {
+        // Red / Blue / Yellow keep no step in RAM: BattleTransition loads its solid black tile as tile $FF (where the
+        // font's 9 is otherwise) and each kind writes that tile into the screen, a few at a time. The black tiles on
+        // screen are the state; the strips carry each row's and column's edge tile on (GB_TR_EDGES).
+        bool solid = true;
+        for (int k = 0; k < 16 && solid; k++) solid = gbVram[0x0FF0 + k] == 0xFF;
+        bool any = false;
+        for (int j = 0; j < 18 && !any && solid; j++)
+            for (int i = 0; i < 20 && !any; i++) any = (gbScreen[j][i] & 0xFF) == GB_TR_BLACK;
+        gbTrKind = solid && any ? GB_TR_EDGES : GB_TR_FIELD;
+        if (gbTrKind == GB_TR_FIELD && gbTrLast != GB_TR_EDGES) gbTrFieldOk = false;
+        gbTrLast = gbTrKind;
+        return;
+    }
+    if (gbGen != 2 || gbPolished || !gbCfg[GB_TRANSITION] || gbHram(gbCfg[GB_VBLANK_MODE]) != 1) {
+        gbTrLast = GB_TR_FIELD;
+        gbTrFieldOk = false;
+        return;
+    }
+    int step = gbRam(gbCfg[GB_TRANSITION]);
+    if (step > 0x20) {   // JUMPTABLE_EXIT: the screen black while the battle loads - the strips with it, not the field again
+        if (gbTrLast >= GB_TR_WAVE) { gbTrKind = GB_TR_DONE; gbTrBlackout = true; }
+        return;
+    }
+    gbTrCounter = gbRam(gbCfg[GB_TRANSITION] + 1);
+    // The way to black is the last step of each kind; FINISH (0x20) is the frame after it, still showing it.
+    gbTrKind = step == 0x08 ? GB_TR_WAVE : step == 0x0F ? GB_TR_ZOOM : step == 0x17 ? GB_TR_SPIN
+             : step == 0x1F ? GB_TR_SPECKLE : step == 0x20 ? gbTrLast : GB_TR_FIELD;
+    gbTrLast = gbTrKind;
+    // A trainer's: LoadPokeBallGraphics (each kind's first step) turns every tile to palette 7 as it draws the ball. The
+    // magnet train shares hVBlank and the jumptable (steps 0-6): before the way to black, only with the ball on screen.
+    if (gbRam(gbCfg[GB_TRAINER_CLASS]) && step) {
+        bool ball = gbTrOutro();
+        for (int j = 0; j < 18 && !ball; j++)
+            for (int i = 0; i < 20 && !ball; i++) ball = (gbScreen[j][i] & 0xFF) == GB_TR_SQUARE;
+        gbTrTrainer = ball;
+    }
+}
+
+static inline bool gbTrScreenBlack(int i, int j) {
+    return i >= 0 && i < 20 && j >= 0 && j < 18 && (gbScreen[j][i] & 0xFF) == GB_TR_BLACK;
+}
+
+/** The zoom's box on screen: k (0-8) of ZoomToBlack's boxes, 4 + 2k x 2 + 2k tiles round the middle, -1 for none yet. */
+static int gbTrZoomStep(void) {
+    for (int k = 8; k >= 0; k--)
+        if (gbTrScreenBlack(8 - k, 8) && gbTrScreenBlack(11 + k, 9)) return k;
+    return -1;
+}
+
+/** Whether the transition has tile (ci, cj) black, in the frame's tile grid (0-19 x 0-17 on screen, past it in the
+ * strips). `kind`'s state: spin `a` = the angle swept (degrees x 16), zoom `a` / `b` = the box's half size (px x 16),
+ * speckle `a` = how many of 4096 tiles are black. */
+static bool gbTrCellBlack(int ci, int cj, int sx, int sy, int a, int b) {
+    int cx = ci * 8 - sx + 4 - GBW / 2, cy = cj * 8 - sy + 4 - GBH / 2;   // the tile's middle from the screen's
+    switch (gbTrKind) {
+    case GB_TR_SPIN: {
+        // Clockwise from 9 o'clock: 0 west, 90 north, 180 east, 270 south (SpinToBlack's quadrants, five wedges each).
+        float deg = atan2f((float) -cy, (float) cx) * (180.0f / 3.14159265f);   // counter-clockwise from east
+        float from = 180.0f - deg;
+        if (from < 0) from += 360.0f;
+        if (from >= 360.0f) from -= 360.0f;
+        return from * 16.0f < (float) a;
+    }
+    case GB_TR_ZOOM:
+        return a > 0 && abs(cx) * 16 < a && abs(cy) * 16 < b;
+    case GB_TR_EDGES:   // Gen 1: the screen's nearest tile (a row's edge tile beside it, a column's above / below it)
+        return gbTrScreenBlack(gbClamp(ci, 0, 19), gbClamp(cj, 0, 17));
+    case GB_TR_SPECKLE: {
+        uint32_t h = (uint32_t) ci * 0x9E3779B1u ^ (uint32_t) cj * 0x85EBCA77u;
+        h ^= h >> 15;
+        h *= 0x2C1B3C6Du;
+        h ^= h >> 12;
+        return (int) (h & 4095) < a;
+    }
+    }
+    return false;
+}
+
+/** The way to black over the view (after gbCompose): the strips' tiles the transition has black, and on the screen the
+ * tiles the wider pattern has black and the game not yet (the spin's and the zoom's: the screen follows the whole view's
+ * shape; the speckle's own random tiles are left as they are). The wave moves the strips' lines instead. */
+static void gbTransitionOverlay(const uint32_t* frame, uint32_t* out, struct PkWideView v) {
+    if (gbTrKind == GB_TR_WAVE) {
+        if (!gbCfg[GB_LY_OVERRIDES] || !gbRawView.w) return;
+        for (int j = 0; j < v.h; j++) {
+            int Y = v.y + j, ry = Y - gbRawView.y;
+            if (Y < 0 || Y >= GBH || ry < 0 || ry >= gbRawView.h) continue;
+            int d = (int8_t) gbRam(gbCfg[GB_LY_OVERRIDES] + (uint32_t) Y);   // this line's SCX: it shows the field d px on
+            if (!d) continue;
+            const uint32_t* raw = gbRaw + ry * gbRawView.w;
+            uint32_t* row = out + j * v.w;
+            for (int i = 0; i < v.w; i++) {
+                int X = v.x + i;
+                // On screen the game's line, but where it scrolled past its 20 tiles (black since ReanchorBGMap) the field
+                // that lies there.
+                if (X >= 0 && X < GBW && X + d >= 0 && X + d < GBW) continue;
+                row[i] = raw[gbClamp(X + d - gbRawView.x, 0, gbRawView.w - 1)];
+            }
+        }
+        return;
+    }
+    // The black: the screen's own black tile, as the frame shows it.
+    int sx = gbSrcX & 7, sy = gbSrcY & 7;
+    uint32_t black = 0;
+    bool have = false;
+    int count = 0;
+    for (int j = 0; j < 18; j++)
+        for (int i = 0; i < 20; i++)
+            if (gbTrScreenBlack(i, j)) {
+                count++;
+                int X = gbClamp(i * 8 - sx + 4, 0, GBW - 1), Y = gbClamp(j * 8 - sy + 4, 0, GBH - 1);
+                if (!have) { black = frame[Y * GBW + X]; have = true; }
+            }
+    if (!have) return;
+    int a = 0, b = 0;
+    if (gbTrKind == GB_TR_SPIN) {
+        a = gbTrCounter * 18 * 16;   // wedges done, 18 degrees each
+    } else if (gbTrKind == GB_TR_ZOOM) {
+        int k = gbTrZoomStep();
+        if (k < 0) return;
+        // Box k's half size on screen is (2 + k) x (1 + k) tiles; the view's, the same share of its own half: the last
+        // box covers it all.
+        int ex = GBW / 2 - v.x > v.x + v.w - GBW / 2 ? GBW / 2 - v.x : v.x + v.w - GBW / 2;
+        int ey = GBH / 2 - v.y > v.y + v.h - GBH / 2 ? GBH / 2 - v.y : v.y + v.h - GBH / 2;
+        if (ex < GBW / 2) ex = GBW / 2;
+        if (ey < GBH / 2) ey = GBH / 2;
+        a = k >= 8 ? 0x7FFFFFFF : (2 + k) * ex * 16 / 10;
+        b = k >= 8 ? 0x7FFFFFFF : (1 + k) * ey * 16 / 9;
+    } else if (gbTrKind == GB_TR_SPECKLE) {
+        a = count * 4096 / 360;
+    } else if (gbTrKind != GB_TR_EDGES) {
+        return;
+    }
+    bool screen = gbTrKind != GB_TR_SPECKLE && gbTrKind != GB_TR_EDGES;
+    int c0 = (v.x + sx) >> 3, c1 = (v.x + v.w - 1 + sx) >> 3, r0 = (v.y + sy) >> 3, r1 = (v.y + v.h - 1 + sy) >> 3;
+    for (int cj = r0; cj <= r1; cj++)
+        for (int ci = c0; ci <= c1; ci++) {
+            bool onScreen = ci >= 0 && ci < 20 && cj >= 0 && cj < 18;
+            if (onScreen && (!screen || gbTrScreenBlack(ci, cj))) continue;
+            if (!gbTrCellBlack(ci, cj, sx, sy, a, b)) continue;
+            int x0 = ci * 8 - sx - v.x, y0 = cj * 8 - sy - v.y;
+            for (int y = gbClamp(y0, 0, v.h); y < gbClamp(y0 + 8, 0, v.h); y++)
+                for (int x = gbClamp(x0, 0, v.w); x < gbClamp(x0 + 8, 0, v.w); x++) {
+                    // On screen only over the field: the game's people stay over its black (OBJ over BG).
+                    out[y * v.w + x] = black;
+                }
+        }
+}
+
 int pk_wide_gb_view(struct mCore* core, const uint32_t* frame, uint32_t* out, struct PkWideView v, uint32_t* centre) {
     if (!core || core->platform(core) != mPLATFORM_GB || !gbCfg) {
         if (out) {
@@ -2129,8 +2314,11 @@ int pk_wide_gb_view(struct mCore* core, const uint32_t* frame, uint32_t* out, st
     int best = -1, bestTx = 0, bestTy = 0, bestSnap = -1;
     bool option = false;
     gbScreenMap = 0;
+    bool held = false;
+    if (!(gbLcdc & 0x80)) { gbTrKind = GB_TR_NONE; gbTrFieldOk = false; }
     if (gbLcdc & 0x80) {
         gbReadScreen();
+        gbReadTransition();
         const int order[2] = { gbPrev, cur };
         // A screen that isn't the field (the Pokégear, the trainer card) makes the search below look through the whole
         // loaded world every frame - several times the rest of EXPAND. Its answer depends on nothing but the screen's
@@ -2234,9 +2422,25 @@ int pk_wide_gb_view(struct mCore* core, const uint32_t* frame, uint32_t* out, st
             bestSnap = 2;
             option = true;
         }
+        // The battle transition: the field doesn't move while it runs, but its ball, wedges, boxes and waves cover the
+        // screen until nothing matches - the field where it last was, under the transition carried across the view.
+        // Gold / Silver keep wLYOverrides over the top of wOverworldMapBlocks, so there the snapshots' blocks are
+        // the wave's scroll values and the field is the last match from the start.
+        bool trShared = gbCfg[GB_LY_OVERRIDES] && gbCfg[GB_LY_OVERRIDES] == gbCfg[GB_OVERWORLD];
+        if ((best < GB_MIN_SCORE || trShared) && gbTrKind != GB_TR_NONE && gbTrKind != GB_TR_DONE &&
+            (gbGen == 2 || gbTrKind == GB_TR_EDGES) && gbTrFieldOk && gbGood.ok) {
+            best = 1000;
+            bestTx = gbGoodTx;
+            bestTy = gbGoodTy;
+            bestSnap = 2;
+            held = true;
+        }
     }
     gbLastScore = best;
     bool valid = best >= GB_MIN_SCORE;
+    // Outside a transition: whether the field was matched last frame (a transition starts on it); inside one, whether it
+    // was matched at all since.
+    gbTrFieldOk = gbTrKind == GB_TR_NONE ? valid && !option : gbTrFieldOk || (valid && !held);
     const struct GbSnap* now = &gbSnaps[cur];
     bool battle = now->ok && now->battle;
     bool faded = !valid && gbFaded(frame);
@@ -2277,6 +2481,8 @@ int pk_wide_gb_view(struct mCore* core, const uint32_t* frame, uint32_t* out, st
         else gbObjsOffScreen(s, ox, oy);
         gbNOver = 0;
         gbDrawWhole = gbGen == 2 ? gbFindStartBox() : gbFindRightBoxesGen1();
+        if (gbTrKind == GB_TR_WAVE) gbDrawWhole = true;   // the wave's lines show the field past the screen's edges too
+        gbBgPal7 = gbTrTrainer;
         gbDraw(s, ox, oy, v.x, v.y, v.w, v.h, gbRaw, v.w, alpha, false);
         gbDrawWhole = false;
         gbRawView = v;
@@ -2286,13 +2492,15 @@ int pk_wide_gb_view(struct mCore* core, const uint32_t* frame, uint32_t* out, st
             gbDraw(s, ox, oy, 0, 0, GBW, GBH, centre, GBW, alpha, true);
             gbNObjs = n;
         }
+        gbBgPal7 = false;
         gbMix = gbMixSnap || gbMix + GB_MIX_STEP > 256 ? 256 : gbMix + GB_MIX_STEP;
         gbMixSnap = false;
     } else {
         gbMix = gbMix - GB_MIX_STEP < 0 ? 0 : gbMix - GB_MIX_STEP;   // the last scene, frozen, dissolves into the glow
         gbMixSnap = false; // pk_wide_jump's cut is the frame after it, as pk_wide.c's mixSnap
     }
-    if (!gbRawView.w) gbMix = 0;
+    if (valid) gbTrBlackout = false;
+    if (!gbRawView.w || gbTrBlackout) gbMix = 0;
     if (!PK_WIDE_GB_GLOW) {
         if (!valid || !gbFillSet) gbBackgroundRows(frame);   // fading in again from a menu: from its bars
     } else if (gbMix < 256) gbAmbientPrepare(frame);
@@ -2316,6 +2524,13 @@ int pk_wide_gb_view(struct mCore* core, const uint32_t* frame, uint32_t* out, st
                 for (int Y = 0; Y < GBH; Y++) if (gbMoveCol[Y / GB_TILE]) gbBoxRow[Y] &= (uint8_t) ~0x0A;
         }
         gbBattleLayout(frame, out, v);
+    }
+    if (valid && gbTrOutro()) gbTransitionOverlay(frame, out, v);
+    else if (gbTrKind == GB_TR_DONE) {
+        uint32_t black = frame[(GBH / 2) * GBW + GBW / 2];
+        for (int j = 0; j < v.h; j++)
+            for (int i = 0; i < v.w; i++)
+                if (!gbOnFrame(v.x + i, v.y + j)) out[j * v.w + i] = black;
     }
     gbPrev = cur;
     return gbMix;

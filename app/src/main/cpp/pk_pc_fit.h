@@ -40,4 +40,40 @@ static inline PkPcFit pk_pc_fit(int w, int h, int viewW, int viewH, int maxTex) 
     return f;
 }
 
+/*
+ * ZOOM: [level] steps past the fitted scale [fit], each to the next whole number (the Thor's 2.81 -> 3, 4), so a
+ * zoomed picture keeps hard, even pixels. Level 0 is the fit itself.
+ */
+#define PK_PC_ZOOM_LEVELS 2
+
+static inline double pk_pc_zoom_scale(double fit, int level) {
+    if (level <= 0 || fit <= 0) return fit;
+    int base = (int) fit;
+    if (base < 1) base = 1;
+    return (double) (base + level);
+}
+
+typedef struct {
+    int sx, sy, sw, sh;  // the part of the picture shown (pixels, rows from the bottom, as the framebuffer has them)
+    int dx, dy, dw, dh;  // where it goes in the view (from the bottom left; can reach past the view, which clips it)
+} PkPcCrop;
+
+/** The middle of a [w] x [h] picture at [scale] over a [viewW] x [viewH] view, filling it. */
+static inline PkPcCrop pk_pc_zoom_crop(int w, int h, int viewW, int viewH, double scale) {
+    PkPcCrop c;
+    // Enough whole pixels to cover the view, never more than the picture has.
+    int sw = (int) (viewW / scale) + 2, sh = (int) (viewH / scale) + 2;
+    if (sw > w) sw = w;
+    if (sh > h) sh = h;
+    c.sw = sw;
+    c.sh = sh;
+    c.sx = (w - sw) / 2;
+    c.sy = (h - sh) / 2;
+    c.dw = (int) (sw * scale + 0.5);
+    c.dh = (int) (sh * scale + 0.5);
+    c.dx = (viewW - c.dw) / 2;
+    c.dy = (viewH - c.dh) / 2;
+    return c;
+}
+
 #endif

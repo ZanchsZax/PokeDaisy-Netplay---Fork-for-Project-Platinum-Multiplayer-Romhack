@@ -76,6 +76,7 @@ X Y`, joined with commas (`A,UP`), or `NONE`.
 | `itemfx HEAL HEALDIV REVIVE STATUS PP PPALL` | Gen 5's USE effect for the next `action 4` (the bag on a Pokémon: `DsBag.kt` sets it in the app). |
 | `script FILE` / `scriptgo FILE` | A field script (the game's bytecode) run as the PC job runs its own; `scriptgo` returns once it has started. |
 | `itcm32 ADDR V` | A word into the hook's spare ITCM (an argument a call points at). |
+| `itcmkeep FILE ADDR` | A hack's own ITCM bytes from ADDR (the whole FILE), put back after every job and over a loaded state as the app does (`pk_nds_call_keep_itcm`: Boundless Black 2's); `itcmkeep - 0` forgets them. |
 | `watch LO HI [r\|w\|rw] [N]`, `watch off` | The game's own reads / writes of main RAM in [LO, HI) (at most N, default 20), each with the ARM9's PC, LR, r0-r5 and SP; `WATCH_STACK=N` in the environment adds N stack words (the callers' return addresses). The interpreter only: run without `--jit`. How Black's PC and FLY were traced. |
 | `expshare MODE MASK` | EXP SHARE from now on as the app runs it (`pk_nds_exp_share_tick`, after every frame): MODE 0 off / 1 SPLIT / 2 FULL EXP, MASK the party slots (Gen 4's US carts). |
 | `wildoff 1/0`, `battles` | WILD ENCOUNTERS OFF / back on, and the battles started since. |

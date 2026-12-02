@@ -153,10 +153,21 @@ class NdsBattleTapsTest {
     }
 
     @Test
-    fun blackAndWhiteHaveNoSwitchYet() {
-        taps.layout = NdsBattleTaps.layoutFor("IRBO")
+    fun gen5SwitchWaitsLongerForItsPartyScreen() {
+        // Black 2's (headless): POKéMON at its own place, then the party screen's panel only 75 frames after it's reported
+        // up (a panel at 65 / 66 frames after POKéMON was lost or opened another page), then SHIFT at HeartGold's places.
+        taps.layout = NdsBattleTaps.layoutFor("IREO")
         taps.onState(BATTLE_INPUT_ACTION_SELECT)
         taps.switchTo(2)
+        run(10)
+        assertEquals(listOf(222 to 172), presses())
+        taps.onState(BATTLE_INPUT_PARTY_OPEN)
+        run(70)
+        assertEquals(listOf(222 to 172), presses())
+        run(30)
+        assertEquals(listOf(222 to 172, 64 to 71, 128 to 80), presses())
+        taps.onState(BATTLE_INPUT_BUSY)
+        run(100)
         assertFalse(taps.busy)
     }
 

@@ -175,6 +175,25 @@ GAMES = {
                     items={1: "Master Ball", 13: "Potion", 740: "Gay Scarf", 256: "Trans Scarf"},
                     mapsecs={0x58: "Pallet Town", 0x59: "Viridian City"}),
     ),
+    # Pokemon Gaia v3.2 (its species names have their own generator, gen_gaia_species.py; only the moves come from here): FireRed
+    # 1.0's literal pools say gMoveNames 0x08905C00 (13-byte names, all 32 refs) and gBattleMoves 0x08900000 (135 of 137), moves
+    # to ICICLE CRASH, 510; gBaseStats 0x08ACD000 (56), gItems retail's. Past FireRed's 354 its moves read "Move#N" in battle
+    # (a website report).
+    "gaia": dict(
+        suffix="Gaia",
+        label="Pokemon Gaia v3.2",
+        only={"MoveData"},
+        sha1="d5b1e77975fcda831e0e9a7b527906bf3f40ecd0",
+        species_names=0x08745850, species_max=1000,
+        base_stats=0x08ACD000,
+        move_names=0x08905C00, move_name_len=13, battle_moves=0x08900000, moves_max=510,
+        items=0x083DB028, items_max=375,
+        checks=dict(species={1: "Bulbasaur", 25: "Pikachu"},
+                    types={25: (13, 13)},
+                    moves={1: ("Pound", 0, 40), 355: ("Roost", 2, 0), 356: ("Inferno", 10, 100)},
+                    items={1: "Master Ball", 13: "Potion"},
+                    mapsecs={}),
+    ),
 }
 
 

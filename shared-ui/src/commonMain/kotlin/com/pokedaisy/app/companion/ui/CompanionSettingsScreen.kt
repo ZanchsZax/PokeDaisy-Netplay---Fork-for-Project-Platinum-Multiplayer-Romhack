@@ -1020,12 +1020,18 @@ private fun homeRows(
         ) {
             if (s.wildPinSupported) { s.setWildPin(!s.wildPin); changed() }
         },
+        // HeartGold / SoulSilver: the other version's wild Pokémon too, half the time (Gen4World.otherVersionSlots). Only there.
+        if (s.otherVersionSupported) SettingRow(
+            tk("OTHER VERSION"), onOff(s.otherVersion), labelBadge = NewFeatures.badge(NewFeatures.OTHER_VERSION),
+            subtitle = "The other version's wild POKéMON too",
+        ) { s.setOtherVersion(!s.otherVersion); changed() } else null,
         // The whole party and PC brought up to one level (LevelUpAll.kt), only in a game whose records it knows.
         if (s.levelUpAllSupported) SettingRow(
             tk("LEVEL UP ALL"), null, labelBadge = NewFeatures.badge(NewFeatures.LEVEL_UP_ALL),
             subtitle = "Bring your party and PC up to one level",
         ) { levelUpAll() } else null,
-        // A new wild foe made shiny at these odds before its battle draws it (ShinyOdds.kt; the versions it knows by hash).
+        // A new wild foe made shiny at these odds before its battle draws it, and in the retail GBA games a starter or a
+        // gift as it lands in the party (ShinyOdds.kt; the versions it knows by hash).
         SettingRow(
             tk("SHINY ODDS"), if (s.shinyOddsSupported) shinyOddsLabel(s.shinyOdds) else tk("N/A"), setting = SharedSetting.SHINY_ODDS,
             enabled = s.shinyOddsSupported, labelBadge = s.shinyOddsBadge,
@@ -1141,6 +1147,10 @@ private fun homeRows(
         // EXPAND only: whether a conversation, sign, menu or picture over the field pulls the zoom in (battles always do).
         SettingRow(tk("AUTO ZOOM IN"), onOff(s.expandZoomOnText), setting = SharedSetting.AUTO_ZOOM_IN, labelBadge = s.pictureBadge) { s.setExpandZoomOnText(!s.expandZoomOnText); changed() }
             .takeIf { s.gameAspect == GameAspect.WIDE },
+        // EXPAND only: the game's menu screens wide too, or (off, the default) plain bars beside them.
+        SettingRow(tk("EXPAND MENUS"), onOff(s.expandMenus), subtitle = "Off: plain bars beside the game's menus",
+            labelBadge = NewFeatures.badge(NewFeatures.EXPAND_MENUS)) { s.setExpandMenus(!s.expandMenus); changed() }
+            .takeIf { s.gameAspect == GameAspect.WIDE && s.expandMenusOffered },
         // EXPAND only: the right stick moves the view.
         SettingRow(
             tk("LOOK AROUND"), onOff(s.lookAround), setting = SharedSetting.LOOK_AROUND, subtitle = "The right stick moves the view",
@@ -1393,6 +1403,11 @@ private fun homeRows(
         ) { com.pokedaisy.app.companion.Spoilers.set(!com.pokedaisy.app.companion.Spoilers.hiding); changed() }
             .takeIf { com.pokedaisy.app.companion.FlaggedFeatures.spoilerFree },
         SettingRow(tk("TAB BAR"), tr("{0} TABS", barTabs), setting = SharedSetting.TAB_BAR, labelBadge = NewFeatures.badge(NewFeatures.TAB_ICONS) ?: NewFeatures.badge(NewFeatures.MORE_TAB) ?: NewFeatures.badge(NewFeatures.BOXES_TAB) ?: NewFeatures.badge(NewFeatures.MISSIONS_TAB)?.takeIf { com.pokedaisy.app.companion.FlaggedFeatures.missions && com.pokedaisy.app.companion.data.activeNativeConfig?.missions != null }, opensPage = true, subtitle = "Which tabs sit next to the gear") { navigate(Page.TABS) },
+        // Which map MAP and the HUD's minimap start on (AreaMapChoice.mode, kept by the app).
+        mapOpensOnRow {
+            val modes = MapOpensOn.entries
+            select(Selector(tk("MAP OPENS ON"), modes.map { it.label }, AreaMapChoice.mode.label) { l -> AreaMapChoice.pick(modes.first { it.label == l }) })
+        },
         // HOME's cards and shortcuts (docs/plans/companion-home.md).
         SettingRow(
             tk("HOME TAB"), tr("{0} CARDS", com.pokedaisy.app.companion.HomeTab.cards(s.homeCards).size), opensPage = true,
@@ -1544,8 +1559,18 @@ private fun cheatRows(s: CompanionSettings, changed: () -> Unit, removing: Boole
     fun onOff(on: Boolean) = if (on) tk("ON") else tk("OFF")
     val master = s.cheatsEnabled
     val cheats = s.cheats
+    // BUILT IN: cheats with no code to find (BuiltInCheats), then the player's own codes.
+    val builtIn = s.builtInCheats
     return listOf(SettingRow(tk("CHEATS"), onOff(master), labelBadge = s.cheatsBadge,
         subtitle = "GameShark, Action Replay and CodeBreaker codes") { s.setCheatsEnabled(!master); changed() }) +
+        (if (builtIn.isEmpty()) emptyList() else listOf(groupTitle(tk("BUILT IN"))) + builtIn.map { (kind, on) ->
+            SettingRow(tk(kind.label), onOff(on), enabled = master, labelBadge = NewFeatures.badge(NewFeatures.BUILT_IN_CHEATS),
+                subtitle = when (kind) {
+                    com.pokedaisy.app.companion.data.BuiltInCheats.Kind.INFINITE_HP -> "Your POKéMON's HP stays full in battle"
+                    com.pokedaisy.app.companion.data.BuiltInCheats.Kind.INFINITE_PP -> "Moves never run out of PP in battle"
+                    com.pokedaisy.app.companion.data.BuiltInCheats.Kind.MAX_MONEY -> "Your money stays at the most the game allows"
+                }) { s.setBuiltInCheat(kind, !on); changed() }
+        } + listOf(groupTitle(tk("YOUR CODES")))) +
         (if (cheats.isEmpty()) {
             listOfNotNull(
                 SettingRow(tk("NO CHEATS FOR THIS GAME"), null, enabled = false) {},
@@ -1596,7 +1621,11 @@ private fun displayRows(s: CompanionSettings, changed: () -> Unit, navigate: (Pa
         // A frame around the game: NONE, the built-in ones, the player's imports (added on the top screen). Live.
         s.overlayChoices.takeIf { it.isNotEmpty() }?.let { choices ->
             val current = choices.firstOrNull { it.first == s.overlay }?.second ?: choices.first().second
-            SettingRow(tk("OVERLAY"), current, setting = SharedSetting.OVERLAY, subtitle = "A frame around the game", labelBadge = s.overlayBadge, opensPage = s.importOverlay != null) {
+            // Off where the game screen has no room for a frame: the row says why rather than doing nothing (players picked
+            // one on a DS game and saw the blurred sides stay).
+            val off = s.overlayOff
+            SettingRow(tk("OVERLAY"), current, setting = SharedSetting.OVERLAY, subtitle = off ?: "A frame around the game", alwaysSubtitle = off != null,
+                labelBadge = s.overlayBadge, opensPage = s.importOverlay != null, enabled = off == null) {
                 if (s.importOverlay != null) navigate(Page.OVERLAYS) else select(Selector(tk("OVERLAY"), choices.map { it.second }, current) { l ->
                     choices.firstOrNull { it.second == l }?.let { s.setOverlay(it.first) }
                 })

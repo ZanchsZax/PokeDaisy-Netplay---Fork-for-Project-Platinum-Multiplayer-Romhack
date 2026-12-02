@@ -153,16 +153,17 @@ class SaveEditorActivity : ComponentActivity() {
         com.pokedaisy.app.companion.i18n.L10n.apply(prefs.appLanguage, null)
         FeatureFlags.applySaveEditorHacks(this)
         val path = intent?.getStringExtra(EXTRA_ROM)
-        tradeOnly = path == null && intent?.getBooleanExtra(EXTRA_TRADE, false) == true
-        palParkOnly = path == null && intent?.getBooleanExtra(EXTRA_PAL_PARK, false) == true
+        // With [EXTRA_ROM] too (a game's SAVE TOOLS, the launcher's save card): that game is the first one, already picked.
+        tradeOnly = intent?.getBooleanExtra(EXTRA_TRADE, false) == true
+        palParkOnly = intent?.getBooleanExtra(EXTRA_PAL_PARK, false) == true
         collectionOnly = path == null && intent?.getBooleanExtra(EXTRA_COLLECTION, false) == true
-        transferOnly = path == null && intent?.getBooleanExtra(EXTRA_POKE_TRANSFER, false) == true
+        transferOnly = intent?.getBooleanExtra(EXTRA_POKE_TRANSFER, false) == true
         val pick = path == null && intent?.getBooleanExtra(EXTRA_PICK, false) == true
         if (path == null && !tradeOnly && !pick && !palParkOnly && !collectionOnly && !transferOnly) { finish(); return }
         // The editor's text a step smaller everywhere (the user's call: more of the save on screen), like Settings':
         // a font pixel down, so it stays crisp.
         setContent {
-            AppTheme {
+            AppTheme { com.pokedaisy.app.companion.ui.SnowOver {
                 com.pokedaisy.app.companion.ui.SaveEditorText {
                     // The D-pad's pop-ups (focus in, out and back, B closes the newest) and where it starts ([FocusStarts]).
                     androidx.compose.runtime.CompositionLocalProvider(
@@ -172,9 +173,12 @@ class SaveEditorActivity : ComponentActivity() {
                         Box(Modifier.fillMaxSize().onFocusChanged { composeHasFocus = it.hasFocus }) { Root() }
                     }
                 }
-            }
+            } }
         }
         when {
+            path != null && tradeOnly -> openTradeFrom(File(path))
+            path != null && palParkOnly -> openPalParkFrom(File(path))
+            path != null && transferOnly -> startTransferFrom(File(path))
             path != null -> openGame(File(path))
             tradeOnly -> pickFirst()
             palParkOnly -> pickPalParkFrom()
@@ -201,6 +205,19 @@ class SaveEditorActivity : ComponentActivity() {
     private fun gen5Games(): List<Pair<File, String>> = RomFolder.libraryRoms(this, prefs)
         .filter { SaveFileEdits.isGen5(it) && SavesLocation.saveFor(this, prefs, it).isFile }
         .map { it to GameTitles.label(this, prefs, it) }
+
+    /** POKé TRANSFER from [gen4Rom] (a game's SAVE TOOLS): straight to the Black / White pick, or why there's none. */
+    private fun startTransferFrom(gen4Rom: File) {
+        transferFrom = gen4Rom
+        page = Page.Picking
+        Thread {
+            val to = gen5Games()
+            runOnUiThread {
+                if (to.isEmpty()) page = Page.Message(tr("POKé TRANSFER needs Diamond, Pearl, HeartGold, SoulSilver or Platinum and Black, White, Black 2 or White 2, each with a save it can read, saved once in the game."))
+                else transferToPick = to
+            }
+        }.start()
+    }
 
     private fun pickTransferTo() {
         Thread {

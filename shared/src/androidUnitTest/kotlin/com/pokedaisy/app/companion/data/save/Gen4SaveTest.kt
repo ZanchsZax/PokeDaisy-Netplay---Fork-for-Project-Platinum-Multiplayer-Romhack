@@ -355,6 +355,15 @@ class Gen4SaveTest {
         layout = Gen4Layout.PLATINUM,
     )
 
+    /** Platinum keeps no aprijuice bytes: a party Pokemon taken out (TRADE AND BACK's first leg) closes the party up
+     * without touching them - it threw an index of -1 (Crashlytics, 1.6.2.1). */
+    @Test
+    fun aPlatinumPartyPokemonTakenOutClosesTheParty() {
+        val e = Gen4SaveEditor(parse(SyntheticGen4.savePlatinum()), ptGame)
+        e.takeOut(MonRef.Party(0))
+        assertEquals(listOf(25), e.data.partyMons.map { it.mon.species })
+    }
+
     @Test
     fun readsAPlatinumSave() {
         val s = parse(SyntheticGen4.savePlatinum())

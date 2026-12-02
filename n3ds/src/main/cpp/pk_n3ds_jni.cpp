@@ -279,28 +279,46 @@ void runReads(Core::System& system) {
     requestDone.notify_all();
 }
 
+// A state can't hold the game's async work (a file read on a worker thread: AsyncWakeUpCallback can't be serialized):
+// Azahar's own loop waits for it, and so do we, for at most this many passes of the run loop (~2 s) while the game runs.
+constexpr int ASYNC_WAITS = 120;
+int asyncWaits = 0;
+
 void runRequests(Core::System& system) {
     std::unique_lock lock(requestMutex);
     if (!requestPending) return;
     bool ok = false;
-    if (!saveStateRequest.empty()) {
-        const std::vector<u8> buffer = system.SaveStateBuffer();
-        if (FILE* f = std::fopen((saveStateRequest + ".tmp").c_str(), "wb")) {
-            ok = std::fwrite(buffer.data(), 1, buffer.size(), f) == buffer.size();
-            ok = (std::fclose(f) == 0) && ok;
-            ok = ok && std::rename((saveStateRequest + ".tmp").c_str(), saveStateRequest.c_str()) == 0;
+    if (system.KernelRunning() && system.Kernel().AreAsyncOperationsPending()) {
+        // Running: let RunLoop finish it. Paused (nothing finishes it then) or waited out: no state this time - a
+        // state taken now threw boost's archive_exception and aborted the app (Crashlytics, 1.7.0 beta 1: 15 crashes,
+        // 5 players, the resume state on HOME / sleep).
+        if (!paused && ++asyncWaits < ASYNC_WAITS) return;
+        PKLOG("state request skipped: the game's async work is still running");
+    } else try {
+        if (!saveStateRequest.empty()) {
+            const std::vector<u8> buffer = system.SaveStateBuffer();
+            if (FILE* f = std::fopen((saveStateRequest + ".tmp").c_str(), "wb")) {
+                ok = std::fwrite(buffer.data(), 1, buffer.size(), f) == buffer.size();
+                ok = (std::fclose(f) == 0) && ok;
+                ok = ok && std::rename((saveStateRequest + ".tmp").c_str(), saveStateRequest.c_str()) == 0;
+            }
+        } else if (!loadStateRequest.empty()) {
+            std::vector<u8> buffer;
+            if (FILE* f = std::fopen(loadStateRequest.c_str(), "rb")) {
+                std::fseek(f, 0, SEEK_END);
+                buffer.resize(std::ftell(f));
+                std::fseek(f, 0, SEEK_SET);
+                ok = std::fread(buffer.data(), 1, buffer.size(), f) == buffer.size();
+                std::fclose(f);
+            }
+            ok = ok && system.LoadStateBuffer(std::move(buffer));
         }
-    } else if (!loadStateRequest.empty()) {
-        std::vector<u8> buffer;
-        if (FILE* f = std::fopen(loadStateRequest.c_str(), "rb")) {
-            std::fseek(f, 0, SEEK_END);
-            buffer.resize(std::ftell(f));
-            std::fseek(f, 0, SEEK_SET);
-            ok = std::fread(buffer.data(), 1, buffer.size(), f) == buffer.size();
-            std::fclose(f);
-        }
-        ok = ok && system.LoadStateBuffer(std::move(buffer));
+    } catch (const std::exception& e) {
+        // Anything else a state can't hold: the request fails, the game goes on.
+        PKLOG("state request failed: %s", e.what());
+        ok = false;
     }
+    asyncWaits = 0;
     saveStateRequest.clear(), loadStateRequest.clear();
     requestOk = ok, requestPending = false;
     requestDone.notify_all();

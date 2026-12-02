@@ -46,6 +46,8 @@ interface StoredCompanionSettings {
      * ([com.pokedaisy.app.companion.data.InstantText]). */
     val lowHpBeep: Boolean get() = true
     fun setLowHpBeep(on: Boolean) {}
+    val otherVersion: Boolean get() = false
+    fun setOtherVersion(on: Boolean) {}
     val fieldPoison: Boolean get() = true
     fun setFieldPoison(on: Boolean) {}
     /** RUNNING SHOES (a Game Boy game): B held while walking moves at the bike's speed. Off by default. */

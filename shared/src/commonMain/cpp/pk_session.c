@@ -759,6 +759,7 @@ const void* pk_api_wide_video(void) { return g.wide; }
 int pk_api_wide_width(void) { return g.wideW; }
 int pk_api_wide_height(void) { return g.wideH; }
 void pk_api_wide_set_draw(bool draw) { g.wideSkipNext = !draw; }
+void pk_api_wide_menu_wide(bool wide) { pk_wide_menu_bars(!wide); }
 bool pk_api_wide_skipped(void) { return g.wideSkipped; }
 int pk_api_wide_fault(void) { return g.core ? pk_wide_fault() : 0; }
 bool pk_api_wide_wants_close(void) { return !g.wideW || pk_wide_wants_close(); }

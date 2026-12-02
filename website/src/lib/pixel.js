@@ -815,9 +815,9 @@ SPRITES.android = {
 SPRITES.gitlab = {
   pal: { R: '#e24329', O: '#fc6d26', Y: '#fca326' },
   rows: [
-    'R.............R', 'RR...........RR', 'RRR.........RRR', 'ORRR.......RRRO', 'OORRRRRRRRRRROO',
-    'YOORRRRRRRRROOY', 'YYOORRRRRRROOYY', '.YYOORRRRROOYY.', '..YYOORRROOYY..', '...YYOOROOYY...',
-    '....YYOOOYY....', '.....YYOYY.....', '......YYY......', '.......Y.......',
+    // 12 rows, the sun's and the moon's height, so the header's icons line up.
+    'R...........R', 'RR.........RR', 'ORR.......RRO', 'OORRRRRRRRROO', 'YOORRRRRRROOY', 'YYOORRRRROOYY',
+    '.YYOORRROOYY.', '..YYOOROOYY..', '...YYOOOYY...', '....YYOYY....', '.....YYY.....', '......Y......',
   ],
 };
 SPRITES.tux = {

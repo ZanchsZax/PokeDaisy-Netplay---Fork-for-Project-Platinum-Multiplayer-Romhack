@@ -241,6 +241,33 @@ class PcCompanionTest {
         assertTrue(v.battlePlayer.isEmpty() && v.enemyParty.isEmpty())
     }
 
+    @Test fun theHudsField() {
+        fun onField(edit: org.json.JSONObject.() -> Unit) = PcCompanion(tmp.newFolder(), tmp.newFolder()).run {
+            snapshot(org.json.JSONObject(PcCompanionSample.JSON).apply(edit).toString())
+            onField
+        }
+        // The preload's own say: free on the map, or not (a menu, a message, an event).
+        assertTrue(onField { put("field", true) })
+        assertTrue(!onField { put("field", false) })
+        // A state from an older build carries a preload without it: the map's scene out of a battle.
+        assertTrue(onField { remove("field") })
+        assertTrue(!onField { remove("field"); put("scene", "Scene_Pokegear") })
+        assertTrue(!onField { put("field", true); put("inBattle", true) })
+    }
+
+    @Test fun theHudsWild() {
+        val c = PcCompanion(tmp.newFolder(), tmp.newFolder())
+        c.snapshot(PcCompanionSample.JSON)
+        val wild = c.hudWild!!
+        // The game's names under GUIDE's headings, each Pokémon once a way, seen and caught as the Pokédex says.
+        assertEquals(listOf("THORNLET", "EMBERPUP", "BUBBLEFIN"), wild.filter { it.method == "GRASS / CAVE" }.map { it.name }.take(3))
+        assertTrue(!wild.first { it.name == "THORNLET" }.seen)
+        assertTrue(wild.first { it.name == "EMBERPUP" }.caught)
+        // No encounter data at all: no WILD button.
+        c.snapshot(org.json.JSONObject(PcCompanionSample.JSON).apply { remove("wild") }.toString())
+        assertNull(c.hudWild)
+    }
+
     @Test fun anErrorSnapshotIsNone() {
         assertNull(PcCompanion(tmp.newFolder("g"), tmp.newFolder("f")).snapshot("""{"v":3,"error":"NoMethodError"}"""))
     }

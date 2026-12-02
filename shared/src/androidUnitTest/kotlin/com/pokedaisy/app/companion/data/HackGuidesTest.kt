@@ -501,6 +501,18 @@ class HackGuidesTest {
         }
     }
 
+    /** HERE's DIVING (a player's report: Imperium and Quetzal showed none): Route 124's dive connection leads to its
+     * underwater map (0.50), whose water table is what DIVE meets. */
+    @Test fun `imperium and quetzal HERE has the dive Pokemon`() {
+        for (g in listOf(imperium, quetzal)) {
+            load(g) ?: continue
+            MapSections.romChanged()
+            val dive = GuideRomSource.encounters(g.t, 0, 39)!!.dive
+            assertTrue(g.rom, dive.isNotEmpty())
+            assertEquals(g.rom, GuideRomSource.encounters(g.t, 0, 50)!!.water, dive)
+        }
+    }
+
     private val lazarus = Game("Pokemon Lazarus (v2.0).gba", GameKind.LAZARUS, NATIVE_LAZARUS, "lazarus")
     private val seaglass = Game("Pokemon Emerald Seaglass (v3.0).gba", GameKind.EMERALD_SEAGLASS, NATIVE_EMERALD_SEAGLASS, "emerald_seaglass")
     private val tmt2 = Game("Pokemon Too Many Types 2 (v1.5.2).gba", GameKind.TMT2, NATIVE_TMT2, "tmt2")

@@ -64,6 +64,15 @@ class PcCompanion(private val gameDir: File, filesDir: File) {
         PcGuide.clear()
     }
 
+    /** The player walks the map with nothing in the way (the preload's `field`): the HUD shows only then. */
+    @Volatile var onField: Boolean = false
+        private set
+
+    /** The map's wild Pokémon as the HUD's WILD lists them ([PcGuide]'s headings, the game's names and icons); null = the
+     * game sends none (no encounter tables: no WILD button). */
+    @Volatile var hudWild: List<com.pokedaisy.app.companion.ui.HudWild>? = null
+        private set
+
     /** The bag's names by the [ItemView.itemId]s [snapshot] made up (the companion's item names lookup). */
     @Volatile var itemNames: Map<Int, String> = emptyMap()
         private set
@@ -71,6 +80,9 @@ class PcCompanion(private val gameDir: File, filesDir: File) {
     fun snapshot(json: String): SnapshotView? {
         val o = runCatching { JSONObject(json) }.getOrNull() ?: return null
         if (o.has("error")) return null
+        // A state saved by an older build carries that build's preload, without `field`: the map's scene out of a battle.
+        onField = !o.has("battle") && !o.optBoolean("inBattle") &&
+            if (o.has("field")) o.optBoolean("field") else o.optString("scene") == "Scene_Map"
         o.optJSONArray("typeTable")?.let { t ->
             val raw = t.toString()
             if (raw != lastTypes) {
@@ -138,6 +150,22 @@ class PcCompanion(private val gameDir: File, filesDir: File) {
         val key = a?.let { "$place|$it" }
         if (key == lastWild) return
         lastWild = key
+        hudWild = a?.let { list ->
+            (0 until list.length()).flatMap { i ->
+                val k = list.optJSONObject(i) ?: return@flatMap emptyList()
+                val slots = k.optJSONArray("slots") ?: return@flatMap emptyList()
+                (0 until slots.length()).mapNotNull { j ->
+                    val sl = slots.optJSONObject(j) ?: return@mapNotNull null
+                    val name = sl.optString("name")
+                    com.pokedaisy.app.companion.ui.HudWild(
+                        PcGuide.heading(k.optString("kind")), name.hashCode(), sl.optInt("min"), sl.optInt("max"), sl.optInt("percent"),
+                        seen = !(sl.has("seen") && !sl.isNull("seen") && !sl.optBoolean("seen")),
+                        caught = sl.optBoolean("owned"),
+                        name = name, icon = icon(sl.optJSONObject("icon")),
+                    )
+                }
+            }.distinctBy { it.method to it.name }
+        }
         PcGuide.set(a?.let {
             PcGuide.of(place, (0 until it.length()).mapNotNull { i ->
                 val k = it.optJSONObject(i) ?: return@mapNotNull null

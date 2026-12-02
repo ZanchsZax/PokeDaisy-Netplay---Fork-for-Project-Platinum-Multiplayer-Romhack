@@ -59,6 +59,9 @@ private const val MAX_SETTLE_IDS = 6
 
 private const val BAG_STACK_MAX = 999
 
+/** After a battle the bag can still read the battle's counts for a moment: no cards yet. */
+private const val AFTER_BATTLE_MS = 3000L
+
 /**
  * Whether the game's clock went from [before] to [after] the way play does: forward, by less than a minute of frames
  * (samples come about once a second, faster in FF). Anything else is the game somewhere else (a state loaded from the
@@ -83,6 +86,8 @@ fun ItemToastHost(
     /** The game's own frame clock ([com.pokedaisy.app.companion.data.SnapshotView.frameCounter]): a jump in it is a load. */
     frame: Long,
     modifier: Modifier = Modifier,
+    /** A battle up ([com.pokedaisy.app.companion.data.SnapshotView.inBattle]): the bag goes on being read, no cards. */
+    inBattle: Boolean = false,
 ) {
     val m = rememberGbaTextMetrics(1f)
     val small = rememberGbaTextMetrics(0.8f)
@@ -94,6 +99,9 @@ fun ItemToastHost(
     var previousFrame by remember { mutableStateOf(-1L) }
     val latestFrame by rememberUpdatedState(frame)
     val latest by rememberUpdatedState(items)
+    val battleNow by rememberUpdatedState(inBattle)
+    var battleEnded by remember { mutableStateOf<kotlin.time.TimeSource.Monotonic.ValueTimeMark?>(null) }
+    LaunchedEffect(inBattle) { battleEnded = if (inBattle) null else kotlin.time.TimeSource.Monotonic.markNow() }
     LaunchedEffect(connected, hasData, reset) {
         ready = false
         previous = null
@@ -120,6 +128,10 @@ fun ItemToastHost(
         if (before == null) return@LaunchedEffect
         // The game somewhere else since the last bag (any load, not only the hotkeys'): a new baseline, no cards.
         if (!playedOn(beforeFrame, latestFrame)) return@LaunchedEffect
+        // No item comes into the bag in a battle, but its count read there can step back up for a sample (a player's
+        // Boundless Black 2 report: a ball thrown, then "obtained"): a battle, and a moment after it, only moves the baseline.
+        val sinceBattle = battleEnded?.elapsedNow()?.inWholeMilliseconds
+        if (battleNow || sinceBattle != null && sinceBattle < AFTER_BATTLE_MS) return@LaunchedEffect
         for ((id, count) in itemGainNotices(before, now)) {
             latest.firstOrNull { it.itemId == id }?.let { queue.trySend(ItemGain(it, count)) }
         }

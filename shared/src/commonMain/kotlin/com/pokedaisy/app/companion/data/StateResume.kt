@@ -51,8 +51,11 @@ class StateResume(
 
         /** Also used before importing battery data while no core is running. */
         fun startFresh(files: StateFiles) {
-            files.freshBootFile.writeTextAtomically("fresh")
-            files.removeState(files.resumeFile)
+            // A states folder that can't be made (the RG Rotate: Android never made the app's own Android/data folder)
+            // holds no state to resume from either: the game boots from its save all the same. The marker's write
+            // threw there and took the game down as it opened (Crashlytics, 1.6.2.x: ENOENT on boot_fresh.tmp).
+            runCatching { files.freshBootFile.writeTextAtomically("fresh") }
+            runCatching { files.removeState(files.resumeFile) }
         }
     }
 }

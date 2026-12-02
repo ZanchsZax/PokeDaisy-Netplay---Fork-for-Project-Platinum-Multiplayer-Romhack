@@ -418,6 +418,8 @@ static void runFrame(bool flushSave)
     PMBridge::Pump(nds);
 #endif
     nds->SetKeyMask(~ds->keys & 0xFFF);
+    // L and R held together: the player blows into the microphone (pk_nds_platform.h).
+    pkNdsSetBlowing((ds->keys & 0x300) == 0x300);
     u32 t = touch.load();
     if (t & 0x80000000u) nds->TouchScreen((u16) ((t >> 8) & 0xFF), (u16) (t & 0xFF));
     else nds->ReleaseScreen();
@@ -517,7 +519,8 @@ int pk_ndsm_finish_save(int maxFrames)
     u32 keys = ds->keys;
     u32 t = touch.exchange(0);
     ds->keys = 0;
-    while (ds->battery.settling() && n < maxFrames) {
+    const auto start = std::chrono::steady_clock::now();
+    while (ds->battery.settling() && n < maxFrames && pk_nds_finish_save_in_time(start)) {
         runFrame(false);
         n++;
     }
@@ -880,12 +883,23 @@ int pk_nds_set_kit_port(int base, const char code[4], int revision, const uint32
     return ok;
 }
 
+void pk_nds_keep_itcm(uint32_t addr, const uint8_t* bytes, uint32_t len)
+{
+    pk_nds_call_keep_itcm(addr, bytes, len);
+}
+
 void pk_nds_set_wild_rates(const int32_t* triples, int n)
 {
     pk_nds_field_set_rates(triples, n);
 #ifdef PK_NDS_MULTI_CORE
     pk_ndsb_set_wild_rates(triples, n);   // BananaDS's own copy of the field read
 #endif
+}
+
+void pk_nds_set_other_version(const int32_t* quads, int n)
+{
+    // melonDS's field read only: BananaDS keeps its own copy, which doesn't take it (yet).
+    pk_nds_field_set_other_version(quads, n);
 }
 
 int pk_ndsm_set_cheats(const uint32_t* words, int nWords, const int32_t* lengths, int nCheats)

@@ -190,6 +190,9 @@ interface TrainerBagEditor {
     val maxMoney: Long
     /** "H:MM" played, or null where it isn't read. */
     val playTime: String?
+    /** The badges won and how many the game gives (HeartGold / SoulSilver: Johto's and Kanto's 16), or null where they
+     * aren't read. For the library's save card (SaveGlance). */
+    val badges: Pair<Int, Int>? get() = null
     /** The pockets in the order the game's bag shows them. */
     val pockets: List<SavePocket>
     fun pocket(kind: PocketKind): SavePocket? = pockets.firstOrNull { it.kind == kind }

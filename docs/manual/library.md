@@ -30,7 +30,7 @@ The game you have open says `PLAYING`, and a small save icon next to a name mean
 The view button in the header opens `LIBRARY VIEW`:
 
 - `LIST`: one game per row, with its cover, its name and where its file is.
-- `GRID`: covers side by side, the name under each.
+- `GRID`: covers side by side, the name under each. A name too long for its tile scrolls once the cursor rests on it.
 - `CARTRIDGES`: each game a cartridge standing in a rack, the game's cover as its label, the cartridge shaped for its console (a Game Boy cart, an Advance cart, a DS card). The one you pick rises out of its slot with its name and facts above the rack; tap it again (or press A) and it slides into its slot and the game starts.
 - `CAROUSEL`: the covers in a row turned like you're flipping through them, the one in front big and the others angled away, with its art blurred behind and its name under it.
 - `SPOTLIGHT`: the game you pick across the whole view (its art slowly drifting, its logo or name, its facts, `PLAY` and its menu), the others in a row along the bottom.
@@ -51,7 +51,7 @@ Down the left edge of the library are three buttons: `GAMES`, `TOOLS` and `SETTI
 
 | Tool | What it does |
 | --- | --- |
-| `PATCH A ROM` | Turns a `.bps` or `.xdelta` patch into a game (see [Patch a ROM hack](#patch-a-rom-hack)). |
+| `PATCH A ROM` | Turns a `.bps`, `.ips`, `.ups` or `.xdelta` patch into a game (see [Patch a ROM hack](#patch-a-rom-hack)). |
 | `LINK PLAY` | Runs two to four GBA games joined as if by a link cable, to trade and battle between them (see [Link play](link-play.md)). |
 | `SAVE EDITOR` | Opens a game's save (a GBA game, Diamond / Pearl / Platinum / HeartGold / SoulSilver, or Black / White and their sequels): move Pokémon between the party and the PC, change a Pokémon's nature, IVs, EVs, level and moves, the bag, money and Pokédex, and see what the Pokédex is missing (see [Save editor and save trades](save-trade.md)). |
 | `TRADE SAVES` | Trades Pokémon between two of your games' save files, from the party or the PC, or sends one away and back to evolve it (see [Save editor and save trades](save-trade.md)). |
@@ -115,16 +115,18 @@ Games copied straight into `Android/data/com.pokedaisy.app/files/roms/` on the d
 
 ### Patch a ROM hack
 
-Most ROM hacks come as a patch: a file that turns a game you already have into the hack. PokeDaisy can apply the two usual kinds for you, `.bps` (most GBA and Game Boy hacks) and `.xdelta` (most DS hacks).
+Most ROM hacks come as a patch: a file that turns a game you already have into the hack. PokeDaisy can apply the two usual kinds for you, `.bps` (most GBA and Game Boy hacks) and `.xdelta` (most DS hacks), and the older `.ups` and `.ips` too.
 
 1. Tap `+` and pick `PATCH A ROM` (it's also under `TOOLS`), then pick the patch file. Picking a patch with `ADD A ROM FILE`, or opening one with PokeDaisy from a file manager, does the same.
-2. PokeDaisy reads the patch and looks through your library for the game it was made for. A `.bps` patch names that game by its checksum (CRC32, a fingerprint of every byte), so it finds the right file whatever it's called, zipped ones too. An `.xdelta` patch has no such fingerprint of its game, only one of every block of the result, so PokeDaisy tries the patch against your games and takes the one where every block comes out right (zipped games are left out there). You don't pick it yourself.
+2. PokeDaisy reads the patch and looks through your library for the game it was made for. A `.bps` patch names that game by its checksum (CRC32, a fingerprint of every byte), so it finds the right file whatever it's called, zipped ones too. An `.xdelta` patch has no such fingerprint of its game, only one of every block of the result, so PokeDaisy tries the patch against your games and takes the one where every block comes out right (zipped games are left out there). A `.ups` patch names its game by checksum like a `.bps` one. You don't pick it yourself.
 3. When it's found, you see the patch, the game it goes on and where the patched game will be saved. Tap `APPLY PATCH` and a bar shows how far along it is.
 4. When it's done, you're told where the new game is. If the companion can read it, it's in your library right away and `PLAY` starts it.
 
 Your original game is never changed: the patched game is a new file, named after the patch (`My Hack.bps` makes `My Hack.gba`). It goes with your other games of its kind: a linked folder called `gba`, `gb`, `gbc` or `nds`, else the folder the original game is in, else PokeDaisy's own games folder. If a file with that name is already there, the new one gets a number (`My Hack (2).gba`); the same patched game made before is just kept.
 
 If you see `BASE ROM NOT FOUND`, none of your games is the one the patch wants. For an `.xdelta` patch the message names the closest game you have and how many blocks didn't fit: that means you have another dump of the right game (for example a DS game without the extra part newer dumps carry), and the patch needs the exact one it was made from. For a `.bps` patch, none of your games has the checksum the patch wants. The message says which game it is when PokeDaisy knows it (an exact version, such as the first or second release of FireRed). Add that game to your library or a ROMs folder, then try again. Most hacks want a clean, unmodified US FireRed or Emerald: a game that was already patched, or another language or version, has a different checksum.
+
+An `.ips` patch is the exception: it says nothing about the game it was made for and has no checksums at all. PokeDaisy takes a game of yours when the patched result is a hack it knows. Otherwise it goes by the patch's file name: if the name says the base game (for example `Hack (FireRed).ips`) and your library has exactly one copy of that game, it uses it, and the window says it was matched by name and couldn't be checked. If neither works, rename the patch to include its base game, keep one copy of that game, and try again. When a hack offers a `.bps` or `.ups` patch as well, pick that one instead.
 
 X Legacy and Y Legacy, the 3DS hacks, come as a `.zip` of patches: pick that zip the same way and PokeDaisy builds the hack from your own decrypted Pokémon X or Y (see [3DS games](3ds-games.md#x-legacy-and-y-legacy)).
 
@@ -180,6 +182,7 @@ Long-press a game, in the list or the grid, to open its menu. In list view, the 
 | `RESET COVER` | Goes back to the automatic cover. Only shows after you picked one yourself. |
 | `LINK PLAY` | Runs this GBA game with up to three others, joined as if by a link cable. See [Link play](link-play.md). |
 | `SAVE EDITOR` | Opens the game's save: move Pokémon, change them, the bag and the Pokédex, or trade with another game's save. See [Save editor and save trades](save-trade.md). |
+| `SAVE TOOLS` | Opens the game's save in one of the tools: `SAVE EDITOR`, `TRADE SAVES` (with this game as the first one), `COLLECTION`, and `PAL PARK` for a GBA game or `POKé TRANSFER` for Diamond, Pearl, Platinum, HeartGold or SoulSilver. Only shows when the game has a save the tools can read. |
 | `LOAD SAVE` | Puts another save file into the game. Your current save is kept as a dated copy. |
 | `RESTORE BACKUP` | Brings back one of the automatic save backups. |
 | `SAVE FOLDER` | Gives this game its own save folder, such as another emulator's. |
@@ -242,6 +245,8 @@ On a screen held upright the legend floats just above the bar of `GAMES`, `TOOLS
 With the touch screen, a tap on a game opens it straight away, and a long press opens its menu.
 
 Signed in to [ScreenScraper](#game-media-from-screenscraper), the other screen shows the game under the cursor: its box art, its logo, a screenshot or its video (after a moment), its facts and its story scrolling by. **X** swaps the two screens, the list and the game's media trading places.
+
+When the game has a save the [save tools](save-trade.md) can read, a save card takes the story's place, read from the save file itself: your trainer's name and ID, play time, money, badges, how many Pokémon your Pokédex has caught, and your party with their levels. Its buttons open the save in `SAVE EDITOR`, `TRADE SAVES`, `COLLECTION`, and `PAL PARK` or `POKé TRANSFER` where the game has them. With the buttons, B's menu has the same under `SAVE TOOLS`.
 
 Prefer the library without the cursor and legend? Turn off `DUAL-SCREEN LAUNCHER` in Settings, in the `LIBRARY` group.
 

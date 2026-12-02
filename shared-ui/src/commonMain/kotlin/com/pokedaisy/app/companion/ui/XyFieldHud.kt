@@ -114,7 +114,7 @@ fun XyFieldHud(
     wild: List<XyWildRow> = emptyList(),
     /** The Town Map and the player's place on it: the minimap (and its whole map); null = none. */
     map: XyMapSpot? = null,
-    /** The game holds the player (its text box is up): the bottom row (party, buttons) steps away. */
+    /** The game holds the player (its text box is up): the bottom row (party, buttons) and the minimap step away. */
     bottomHidden: Boolean = false,
     itemUse: ItemUse? = null,
     onTouchScreen: (() -> Unit)? = null,
@@ -179,7 +179,11 @@ fun XyFieldHud(
             }
         }
         // The minimap, top right: the Town Map round the player's place, the pin on it; a tap opens the whole map.
-        if (map != null) XyMinimap(map, frame, p, tint) { open(if (panel == XyPanel.MAP) null else XyPanel.MAP) }
+        // It steps away with the bottom row while the game holds the player: X / Y's speech bubbles come up at the top
+        // too, and it sat over their text (a 1.7.0 beta 1 report, X / Y Legacy).
+        if (map != null && bottom > 0f) Box(Modifier.fillMaxSize().graphicsLayer { this.alpha = bottom }) {
+            XyMinimap(map, frame, p, tint) { if (!bottomHidden) open(if (panel == XyPanel.MAP) null else XyPanel.MAP) }
+        }
         // The buttons, bottom right: WILD, TOUCH, COMPANION (each where there's something for it; the minimap is MAP's).
         val buttons = listOfNotNull(
             if (wild.isNotEmpty()) WILD_BUTTON to { open(if (panel == XyPanel.WILD) null else XyPanel.WILD) } else null,

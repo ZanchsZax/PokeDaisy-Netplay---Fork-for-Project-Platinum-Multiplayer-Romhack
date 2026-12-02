@@ -33,6 +33,7 @@ npx --yes firebase-tools@15.31.0 deploy --only hosting,functions:downloads --pro
 if [ -f "$HOME/.config/pokedaisy/cloudflare.env" ]; then
     # shellcheck disable=SC1091
     . "$HOME/.config/pokedaisy/cloudflare.env"
+    CF_TOKEN="${CF_TOKEN:-${CLOUDFLARE_PURGE_TOKEN:-}}"; CF_ZONE="${CF_ZONE:-${CLOUDFLARE_ZONE_ID:-}}" # the file's own names
     if [ -n "${CF_TOKEN:-}" ] && [ -n "${CF_ZONE:-}" ]; then
         curl -fsS -X POST "https://api.cloudflare.com/client/v4/zones/$CF_ZONE/purge_cache" \
             -H "Authorization: Bearer $CF_TOKEN" -H "Content-Type: application/json" --data '{"purge_everything":true}' >/dev/null

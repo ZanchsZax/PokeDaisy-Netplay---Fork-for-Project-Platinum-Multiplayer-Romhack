@@ -5,11 +5,14 @@
 import Pixel from './Pixel.astro';
 import { getReleases } from '../lib/releases.js';
 import { downloadsFrom, formatSize } from '../lib/downloads.js';
+import { ALTSTORE_URL } from '../lib/links.js';
 import { trFor, langOfPath, DEFAULT_LANG } from '../i18n/index.js';
 
 const tr = trFor(Astro.url);
 const lang = langOfPath(Astro.url.pathname);
-const platforms = downloadsFrom(await getReleases());
+const releases = await getReleases();
+const platforms = downloadsFrom(releases);
+const hasAltstore = releases.some((r) => (r.assets ?? []).some((a) => a.name === 'source.json'));
 // The 3DS and Linux guides come in every site language (docs/manual/translations/); the rest of the manual is English.
 const guide = (p: { guide: string; localGuide?: boolean }) =>
   p.localGuide && lang !== DEFAULT_LANG ? `/${lang}${p.guide}` : p.guide;
@@ -51,6 +54,11 @@ const soon = platforms.filter((p) => p.soon);
           {p.id === 'android' && (
             <a class="dl-guide small" href="/obtainium" title={tr('Installs PokeDaisy through Obtainium, which keeps it up to date.')}>
               <Pixel name="download" scale={0.5} /> {tr('ADD TO OBTAINIUM')}
+            </a>
+          )}
+          {p.id === 'ios' && hasAltstore && (
+            <a class="dl-guide small" href={ALTSTORE_URL} title={tr('Installs PokeDaisy through AltStore Classic, which keeps it up to date.')}>
+              <Pixel name="download" scale={0.5} /> {tr('ADD TO ALTSTORE')}
             </a>
           )}
         </div>

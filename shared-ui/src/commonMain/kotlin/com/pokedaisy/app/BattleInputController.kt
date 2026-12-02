@@ -1214,9 +1214,10 @@ fun battleSwitchAddrsFor(
     game == com.pokedaisy.app.companion.data.GameKind.DREAMSTONE ->
         BattleInputController.SwitchAddrs(partyMenu = 0x02031E04L, party = 0x02032314L, grid = true)
     // Monomyth: a two-column grid at its own gPartyMenu (NATIVE_MONOMYTH). Headless: a written POKéMON cell + A opened
-    // it, DOWN (slotId 0 -> 2), A, SHIFT put slot 2 into gBattlerPartyIndexes[0].
+    // it, DOWN (slotId 0 -> 2), A, SHIFT put slot 2 into gBattlerPartyIndexes[0]. Each release's from its config: v1.2's
+    // sits 4 bytes later (a player's report: the switch opened the party and stopped there).
     game == com.pokedaisy.app.companion.data.GameKind.MONOMYTH ->
-        BattleInputController.SwitchAddrs(partyMenu = 0x0203D8D0L, party = 0x02025908L, grid = true)
+        telemetry.knownPartyMenu()?.let { (menu, party) -> BattleInputController.SwitchAddrs(partyMenu = menu, party = party, grid = true) }
     // Glazed is retail Emerald's RAM and party menu code (NATIVE_GLAZED).
     game == com.pokedaisy.app.companion.data.GameKind.GLAZED ->
         BattleInputController.SwitchAddrs(partyMenu = 0x0203CEC8L, party = 0x020244ECL)

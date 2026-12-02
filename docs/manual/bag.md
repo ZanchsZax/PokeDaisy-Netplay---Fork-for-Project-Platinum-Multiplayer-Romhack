@@ -12,7 +12,7 @@ The tab's name follows the game: `BAG` in most games, `ITEM` in Red, Blue, Yello
 
 ## Pockets and sorting
 
-The pockets run down the left like folder tabs. `ALL` shows everything at once; the others are the game's own pockets (items, balls, TMs and HMs, berries, key items, and whatever extra pockets a hack adds). Only pockets with something in them get a tab.
+The pockets run down the left like folder tabs. `ALL` shows everything at once; the others are the game's own pockets (items, balls, TMs and HMs, berries, key items, and whatever extra pockets a hack adds). The DS games show theirs as their bags do: Medicine in Black, White, Black 2 and White 2 (where balls sit with your items), and Medicine, Mail and Battle Items in Platinum and HeartGold / SoulSilver. Only pockets with something in them get a tab.
 
 Each row has the item's name and how many you have. TMs and HMs show the move they teach after their number, the way the game's TM case does. In Prism and Polished Crystal TMs never run out, so each one shows a count of 1. Polished Crystal's Medicine pocket shows with your items, and so do Dreamstone Mysteries' Medicine and Battle Items pockets and Monomyth's Medicine and held items pockets. Elite Redux keeps no counts at all (an item you have can be used again and again), so its rows show names only.
 
@@ -29,6 +29,8 @@ When your bag gains an item, a small `OBTAINED` card slides in at the top of the
 Tap an item to open its description at the bottom of the screen, with the item's icon. Tap another item to switch, or the same one to close it.
 
 ![SODA SPRAY selected in the bag, its icon and description in a box along the bottom](shots/companion-bag-item.png "An item's description")
+
+Under the description, `FOUND IN` names where in the game the item lies around, is hidden or is handed out (the first two places, then how many more), in the games where the [GUIDE](guide.md) knows what's in each area.
 
 Descriptions are read from your own ROM, in your game's words and language. That means a hack's changed items describe themselves correctly. If an item has no text here, the game's description couldn't be found in that ROM. In Gold, Silver, Crystal, Crystal Legacy, Crystal Clear, Prism and Polished Crystal a TM shows the description of the move it teaches, as those games' own TM pocket does.
 

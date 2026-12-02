@@ -25,6 +25,11 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
+// The microphone while the player blows (pkNdsSetBlowing): a flag and a noise generator's state.
+static bool pkNdsBlowing = false;
+static uint32_t pkNdsNoise = 0x1234567u;
+void pkNdsSetBlowing(bool on) { pkNdsBlowing = on; }
+
 namespace melonDS::Platform
 {
 
@@ -219,7 +224,16 @@ void Camera_Stop(int, void*) {}
 void Camera_CaptureFrame(int, u32*, int, int, bool, void*) {}
 void Mic_Start(void*) {}
 void Mic_Stop(void*) {}
-int Mic_ReadInput(s16*, int, void*) { return 0; }
+// Blowing (pkNdsSetBlowing): loud noise for as much as melonDS asks; else nothing, a quiet microphone.
+int Mic_ReadInput(s16* data, int maxlength, void*)
+{
+    if (!pkNdsBlowing || maxlength <= 0) return 0;
+    for (int i = 0; i < maxlength; i++) {
+        pkNdsNoise = pkNdsNoise * 1103515245u + 12345u;
+        data[i] = (s16) ((int) ((pkNdsNoise >> 16) & 0xFFFF) - 0x8000);
+    }
+    return maxlength;
+}
 AACDecoder* AAC_Init() { return nullptr; }
 void AAC_DeInit(AACDecoder*) {}
 bool AAC_Configure(AACDecoder*, int, int) { return false; }

@@ -79,3 +79,8 @@ bool pk_nds_call_disarm_loaded(melonDS::NDS* nds, const PkNdsFieldGame* game);
 
 /** Forget any host-side pending job metadata (a reset or after disarming a loaded state). */
 void pk_nds_call_reset(void);
+
+/** A hack's own code where the hook and its job sit (Boundless Black 2 fills the ITCM to 0x01FFFDA0): [len] bytes from
+ * [addr] as its cart has them, written back on the first frame no job of ours is in there (after each job, after a reset
+ * or a loaded state) if they differ. A null [bytes] or [len] 0 forgets them. */
+void pk_nds_call_keep_itcm(uint32_t addr, const uint8_t* bytes, uint32_t len);

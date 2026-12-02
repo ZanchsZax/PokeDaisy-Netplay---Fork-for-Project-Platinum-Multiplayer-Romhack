@@ -145,6 +145,81 @@ object ThemeMotifs {
         ),
         mapOf('K' to Color(0xFF301808), 'O' to Color(0xFFF08820), 'o' to Color(0xFFFFC060), 'D' to Color(0xFFC05810), 'G' to Color(0xFF408830), 'Y' to Color(0xFFFFE060)),
     )
+    /** CHRISTMAS's tree: a star on top, baubles, its trunk (ours). */
+    val TREE = ThemeMotif(
+        listOf(
+            ".......Y........",
+            "......YYY.......",
+            ".......Y........",
+            ".......D........",
+            "......DGD.......",
+            ".....DGRGD......",
+            "....DWGGGGD.....",
+            ".....DGGgD......",
+            "....DGGGYGD.....",
+            "...DGRGGGGGD....",
+            "..DGGGgGGGBGD...",
+            "...DGGWGGGGD....",
+            "..DGgGGGGRGGD...",
+            ".DGYGGGGBGGGGD..",
+            "......KKK.......",
+            "......KKK.......",
+        ),
+        mapOf(
+            'Y' to Color(0xFFFFD34A), 'G' to Color(0xFF2E9E4A), 'g' to Color(0xFF5CC86A), 'D' to Color(0xFF14592A),
+            'R' to Color(0xFFE0303A), 'W' to Color(0xFFFFFFFF), 'B' to Color(0xFF4A8CE8), 'K' to Color(0xFF6B3A1E),
+        ),
+    )
+    /** CHRISTMAS's present: a green box, a red ribbon and bow. */
+    val PRESENT = ThemeMotif(
+        listOf(
+            "................",
+            "....RR...RR.....",
+            "...R..RrR..R....",
+            "....RRRrRRR.....",
+            "..LLLLLRrLLLLL..",
+            "..LLLLLRrLLLLL..",
+            "...GGGGRrGGGD...",
+            "...GGGGRrGGGD...",
+            "...GGGGRrGGGD...",
+            "...GGGGRrGGGD...",
+            "...GGGGRrGGGD...",
+            "...GGGGRrGGGD...",
+            "...GGGGRrGGGD...",
+            "...GGGGRrGGGD...",
+            "...DDDDRrDDDD...",
+            "................",
+        ),
+        mapOf(
+            'R' to Color(0xFFE0303A), 'r' to Color(0xFFA81822), 'L' to Color(0xFF4CC060), 'G' to Color(0xFF2E9E4A),
+            'D' to Color(0xFF14592A),
+        ),
+    )
+    /** CHRISTMAS's tree ornament: a red bauble with a gold band and cap. */
+    val ORNAMENT = ThemeMotif(
+        listOf(
+            "................",
+            ".......YY.......",
+            "......YYYY......",
+            "......yyyy......",
+            ".......DD.......",
+            ".....DDRRDD.....",
+            "....DWWRRRRD....",
+            "...DWWRRRRRRD...",
+            "...DWRRRRRRRD...",
+            "..DRRRRRRRRRRD..",
+            "..DYYYYYYYYYYD..",
+            "...DRRRRRRRRD...",
+            "...DRRRRRRRRD...",
+            "....DRRRRRRD....",
+            ".....DDRRDD.....",
+            ".......DD.......",
+        ),
+        mapOf(
+            'Y' to Color(0xFFFFD34A), 'y' to Color(0xFFC89A20), 'D' to Color(0xFF8A1018), 'R' to Color(0xFFE0303A),
+            'W' to Color(0xFFFFE8E8),
+        ),
+    )
     /** CHRISTMAS's snowflake. */
     val SNOWFLAKE = ThemeMotif(
         listOf(

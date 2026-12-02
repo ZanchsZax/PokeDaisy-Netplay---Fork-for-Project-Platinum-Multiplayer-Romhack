@@ -242,3 +242,18 @@ fun TmLearnersRow(ctx: LearnContext, party: List<MonView>, item: ItemView, text:
         }
     }
 }
+
+/** BAG's FOUND IN: where the item lies or is handed out in this game (GUIDE's area data, [itemPlaces]), the first few by
+ *  name, under its description. Nothing where the game has no area data or the item isn't in it. */
+@Composable
+fun ItemPlacesRow(guide: com.pokedaisy.app.companion.data.GuideId?, item: com.pokedaisy.app.companion.data.ItemView, text: Color, shadow: Color, m: GbaTextMetrics) {
+    val names = remember(guide, item.itemId) {
+        com.pokedaisy.app.companion.data.itemPlaces(guide, item.itemId)
+            .mapNotNull { com.pokedaisy.app.companion.data.activeMapSecData[it]?.name?.uppercase() }.distinct()
+    }
+    if (names.isEmpty()) return
+    val shown = names.take(2).joinToString(", ")
+    val line = if (names.size > 2) com.pokedaisy.app.companion.i18n.tr("FOUND IN {0} AND {1} MORE", shown, names.size - 2)
+        else com.pokedaisy.app.companion.i18n.tr("FOUND IN {0}", shown)
+    GbaText(line, text, shadow, m, maxLines = 2, modifier = Modifier.padding(top = m.u * 3))
+}

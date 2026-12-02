@@ -99,6 +99,11 @@ void pk_nds_set_cpu_boost(bool on);
 int pk_nds_set_cheats(const uint32_t* words, int nWords, const int32_t* lengths, int nCheats);
 // The cart's grass / surf rates by map header id, [map, grass, surf] x n (pk_nds_field_set_rates). Emu thread.
 void pk_nds_set_wild_rates(const int32_t* triples, int n);
+// A hack's own code in the ITCM our jobs borrow (Boundless Black 2's), [len] bytes from [addr] as its cart has them: put back
+// after every job and over a loaded state's (pk_nds_call_keep_itcm). [len] 0 = none. Emu thread.
+void pk_nds_keep_itcm(uint32_t addr, const uint8_t* bytes, uint32_t len);
+// OTHER VERSION: [map, offset, own species, other species] x n (pk_nds_field_set_other_version; 0 = off). Emu thread.
+void pk_nds_set_other_version(const int32_t* quads, int n);
 // A game kit's DS cart, its port row (pk_nds_field_set_kit: base 0 clears it), for every core's field read. Before the
 // game starts (no core needs to be up). 0 = refused.
 int pk_nds_set_kit_port(int base, const char code[4], int revision, const uint32_t* words, int count);

@@ -29,6 +29,8 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
         /** The party screen's six panels (left to right, then down) and the SHIFT a panel opens; null = no switch here. */
         val partySlots: List<Pair<Int, Int>>? = null,
         val shift: Pair<Int, Int>? = null,
+        /** Frames the party screen is reported up before its panels take a touch, with a margin ([PARTY_SETTLE]). */
+        val partySettle: Int = PARTY_SETTLE,
     )
 
     /** The running game's panels ([layoutFor]); set before its battles. */
@@ -92,7 +94,7 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
         val again = listOf(Step.Wait(SWITCH_CHECK_FRAMES), Step.IfStill(BATTLE_INPUT_PARTY_OPEN, pick))
         val open = if (state == BATTLE_INPUT_PARTY_OPEN) emptyList()
             else listOf(Step.Tap(l.actions[2].first, l.actions[2].second))
-        queue(open + Step.WaitFor(BATTLE_INPUT_PARTY_OPEN, settle = PARTY_SETTLE) + pick + again, party = true)
+        queue(open + Step.WaitFor(BATTLE_INPUT_PARTY_OPEN, settle = l.partySettle) + pick + again, party = true)
     }
 
     /** The move panel's CANCEL (back to FIGHT / BAG / RUN / POKéMON). */
@@ -200,11 +202,17 @@ class NdsBattleTaps(private val touch: (down: Boolean, x: Int, y: Int) -> Unit) 
             shift = 128 to 80,
         )
         /** Black / White's and their sequels' (headless in White and Black 2: FIGHT the big plate up top, BAG / RUN /
-         * POKéMON along the bottom, the cards 2 x 2 from y 35, the return arrow bottom right). */
+         * POKéMON along the bottom, the cards 2 x 2 from y 35, the return arrow bottom right). The party screen's panels and
+         * the SHIFT a panel opens are HeartGold's places (headless on Black 2, 2026-11-30: a panel then SHIFT switched). It's
+         * reported up 11 frames after POKéMON, but a panel tapped 66 frames after POKéMON was lost and one at 65 opened
+         * another Pokémon's page; from 72 on each took: so 75 frames' settle (the panel at about 86). */
         val GEN5 = Layout(
             actions = listOf(128 to 80, 30 to 172, 222 to 172, 128 to 178),
             moves = listOf(63 to 56, 191 to 56, 63 to 104, 191 to 104),
             cancel = 230 to 175,
+            partySlots = GEN4.partySlots,
+            shift = GEN4.shift,
+            partySettle = 75,
         )
 
         /** The panels of the DS game with this header code: Black, White and their sequels' start IR, and Boundless

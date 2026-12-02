@@ -75,6 +75,8 @@ fun DaisyBackdrop(logos: Boolean = false) {
     }
     val blobs = colors.mapIndexed { i, c -> BLOB_PLACES[i % BLOB_PLACES.size].let { b -> Blob(b.x, b.y, b.yw, b.r, c, b.delay) } }
     val logo = motifBitmap(theme.motif)
+    // A theme with several pictures (CHRISTMAS): the petals take them in turn.
+    val pictures = if (theme.motif != null && theme.moreMotifs.isNotEmpty()) (listOf(theme.motif) + theme.moreMotifs).map { motifBitmap(it) } else listOf(logo)
     // Its own offscreen layer: a tick redraws the backdrop alone (not the menus over it), and a frame of the menus
     // (a scroll, a cursor) puts the backdrop up as one picture instead of painting its blobs and dots again.
     Canvas(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) {
@@ -101,19 +103,20 @@ fun DaisyBackdrop(logos: Boolean = false) {
         }
         drawRect(dotBrush(1.dp.toPx().roundToInt().coerceAtLeast(1), 12.dp.toPx().roundToInt().coerceAtLeast(4), dark))
         if (logos) {
-            for (petal in PETALS) {
+            for ((i, petal) in PETALS.withIndex()) {
+                val pic = pictures[i % pictures.size]
                 // The site's float: up 60 px and back while turning once, in 48 steps.
                 val phase = floor((((t + petal.delay) / petal.duration) % 1f) * 48f) / 48f
                 val lift = -60.dp.toPx() * (1 - abs(2 * phase - 1))
                 // A 16-pixel motif at twice the cell, as big as the 32-pixel mark.
-                val cell = max(1, (petal.scale * 2.dp.toPx() * 32 / logo.width).roundToInt())
-                val side = cell * logo.width
+                val cell = max(1, (petal.scale * 2.dp.toPx() * 32 / pic.width).roundToInt())
+                val side = cell * pic.width
                 val x = petal.x / 100f * size.width
                 val y = petal.y / 100f * size.height + lift
                 translate(x, y) {
                     rotate(phase * 360f, pivot = Offset(side / 2f, side / 2f)) {
                         drawImage(
-                            logo, dstOffset = IntOffset.Zero, dstSize = IntSize(side, side),
+                            pic, dstOffset = IntOffset.Zero, dstSize = IntSize(side, side),
                             alpha = when {
                                 theme.motif != null -> if (dark) MOTIF_NIGHT_ALPHA else MOTIF_ALPHA
                                 dark -> NIGHT_LOGO_ALPHA

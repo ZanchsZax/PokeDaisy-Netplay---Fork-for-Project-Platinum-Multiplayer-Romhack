@@ -87,6 +87,10 @@ data class ThemeSpec(
     val accentHue: Float? = null,
     /** How the companion's tab bar is drawn: the look's own keys, or [TabLook.NAV]'s. */
     val tabLook: TabLook = TabLook.DEFAULT,
+    /** More pictures floating with [motif] over the Library's backdrop, one each in turn (CHRISTMAS's tree, present...). */
+    val moreMotifs: List<ThemeMotif> = emptyList(),
+    /** Snow falls in front of the app's own pages (the library, TOOLS, Settings; never over a game: SnowOver). */
+    val snow: Boolean = false,
 )
 
 /**
@@ -199,11 +203,16 @@ val SEASONAL_THEMES = listOf(
         page = Color(0xFF22162E), blobs = listOf(Color(0xFF6E3A0E), Color(0xFF4A2268), Color(0xFF2C561C)),
         darkPage = true, gameWash = Color(0xFFFFC890), motif = ThemeMotifs.PUMPKIN, season = Season.HALLOWEEN,
     ),
+    // CHRISTMAS (the user's calls, 2026-12-01: more Christmasy, light by day): a snowy page with red, gold and green glows (DARK
+    // MODE's night page at night), the windows a pine green with red bands, buttons and tabs, a tree, a present, an ornament and a
+    // snowflake floating, snow falling in front (SnowOver), the logo a snowflake.
     ThemeSpec(
-        46, tk("CHRISTMAS"), hue = 140f, wash = 0.4f,
+        46, tk("CHRISTMAS"), hue = 140f, wash = 0.45f,
         value = Color(0xFFC41C26), valueNight = Color(0xFFFF6A6A),
-        page = Color(0xFFF4FAF5), blobs = listOf(Color(0xFFFFC4C4), Color(0xFFC4EACA), Color(0xFFFFEEBC)),
-        gameWash = Color(0xFFE0F0E0), motif = ThemeMotifs.SNOWFLAKE, season = Season.CHRISTMAS,
+        page = Color(0xFFF3F8F5),
+        blobs = listOf(Color(0xFFFFC2C6), Color(0xFFC2E8CC), Color(0xFFFFE4A6), Color(0xFFFFB6BE), Color(0xFFB6E2C2)),
+        gameWash = Color(0xFFE0F0E0), motif = ThemeMotifs.TREE, season = Season.CHRISTMAS,
+        accentHue = 355f, moreMotifs = listOf(ThemeMotifs.PRESENT, ThemeMotifs.SNOWFLAKE, ThemeMotifs.ORNAMENT), snow = true,
     ),
     ThemeSpec(
         47, tk("NEW YEAR"), hue = 45f, wash = 0.38f,

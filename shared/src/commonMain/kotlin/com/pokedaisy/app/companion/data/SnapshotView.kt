@@ -543,6 +543,9 @@ fun buildSnapshotView(t: Telemetry): SnapshotView {
                 iconAsset = monIconAsset(b.species, b.shiny, female(b)),
                 moves = moves,
                 stats = statsFor(b, t.party, usedParty),
+                // The battle's own stats and stages: INFO's damage ranges (DamageRange) work from them.
+                battleStats = b.stats?.toList(),
+                statStages = b.statStages?.map { it - 6 },
                 // POKéMON PICTURES draws it in its shiny colours, as the foe's (buildOpponentMon).
                 shiny = b.shiny,
             )

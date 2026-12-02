@@ -18,7 +18,7 @@ There are three ways, and you can mix them:
 
 - **The `FF` row** in the companion's `SETTINGS`: tap it to switch fast-forward `ON` or `OFF`. It stays the way you left it, even after you close the app.
 - **`FF TOGGLE`**, a hotkey that does the same thing. It's on the Tab key of a keyboard by default; you can put it on a controller button under `HOTKEYS`.
-- **`FF HOLD`**, a hotkey that fast-forwards only while you hold it: R2 on a controller, or the space bar. Let go and you're back to normal speed.
+- **`FF HOLD`**, a hotkey that fast-forwards only while you hold it: R2 on a controller, or the space bar. Let go and you're back to normal speed. While you hold it, a new press on the D-pad in a menu or a battle runs at normal speed for a moment (up to a quarter second), so a tap moves the cursor one place instead of skipping past what you wanted. Keep the direction held and fast-forward carries on. Walking around isn't slowed.
 
 A short message on the game screen tells you what speed you're at whenever it changes. See [Controls, hotkeys and touch](controls.md) to change these buttons.
 

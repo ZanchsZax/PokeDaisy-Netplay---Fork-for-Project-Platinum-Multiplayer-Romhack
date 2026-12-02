@@ -41,6 +41,15 @@ private fun ptLeague(title: String, key: String): Boss {
     return gen4Boss(PLATINUM_WORLD, title, "POKéMON LEAGUE", key, flag, doneIf = { p -> p.flag(PT_FLAG_GAME_COMPLETED) || p.flag(flag) })
 }
 
+/** The League's rematch (scripts/gen_gen4_rematch.py): once Charon is arrested at Stark Mountain (PT_FLAG_E4_REMATCH) its
+ *  rooms start these stronger teams. Listed last, after the first run: due from then until that trainer is beaten once
+ *  (its own defeated flag); before then it's not offered (counted done). */
+private fun ptRematch(title: String, key: String): Boss {
+    val id = PLATINUM_WORLD.trainer("${key}_2")
+    return Boss(title, "POKéMON LEAGUE REMATCH", PT_TRAINER_FLAGS + id,
+        doneIf = { p -> !p.flag(PT_FLAG_E4_REMATCH) || p.flag(PT_TRAINER_FLAGS + id) }) { id }
+}
+
 private val BOSSES_PLATINUM = listOf(
     ptGym("LEADER ROARK", "OREBURGH CITY GYM", "ROARK", 0),
     ptGym("LEADER GARDENIA", "ETERNA CITY GYM", "GARDENIA", 1),
@@ -55,6 +64,11 @@ private val BOSSES_PLATINUM = listOf(
     ptLeague("ELITE FOUR FLINT", "FLINT"),
     ptLeague("ELITE FOUR LUCIAN", "LUCIAN"),
     gen4Boss(PLATINUM_WORLD, "CHAMPION CYNTHIA", "POKéMON LEAGUE", "CYNTHIA", PT_FLAG_GAME_COMPLETED),
+    ptRematch("ELITE FOUR AARON", "AARON"),
+    ptRematch("ELITE FOUR BERTHA", "BERTHA"),
+    ptRematch("ELITE FOUR FLINT", "FLINT"),
+    ptRematch("ELITE FOUR LUCIAN", "LUCIAN"),
+    ptRematch("CHAMPION CYNTHIA", "CYNTHIA"),
 )
 
 private fun hm(n: Int, move: String, answer: String, hint: String, areas: List<String>) =

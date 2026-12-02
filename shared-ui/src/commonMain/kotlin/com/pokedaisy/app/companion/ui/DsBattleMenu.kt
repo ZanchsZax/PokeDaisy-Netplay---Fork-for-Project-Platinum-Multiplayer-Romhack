@@ -85,6 +85,9 @@ class DsBattleMenuState {
     /** FIGHT 0, BAG 1, POKéMON 2, RUN 3 (2 x 2: FIGHT BAG / POKéMON RUN). */
     var actionCursor by mutableIntStateOf(0)
     var moveCursor by mutableIntStateOf(0)
+    /** Whose move [moveCursor] is (species and personality of the battler out), null outside a battle: the moves open on
+     * the one last picked while the same Pokemon stays out, as the game's own cursor does (it forgets on a send out). */
+    var moveFor: Any? = null
     /** Pokemon X / Y's actions: FIGHT over BAG, RUN, POKéMON in a row ([XyBattleCorner]). */
     internal var xy = false
 
@@ -133,6 +136,13 @@ class DsBattleMenuState {
     /** The move whose target is being picked ([pickMove] latches it): the target cards show its per-foe
      * multipliers (the owner's ask, 2026-11-16 — who's actually weak to the pending attack). */
     var pickedMove by mutableStateOf<MoveView?>(null)   // set from the app's activity too (the fork's target pad)
+
+    /** The moves open for [lead] (null: outside a battle) with [count] moves: on the one last picked if the same Pokemon
+     * is still out and that move is still there, else on the first (upstream's fix, the move list re-opening). */
+    fun openMoves(lead: Any?, count: Int) {
+        if (lead == null || moveFor != lead || moveCursor >= count) moveCursor = 0
+        moveFor = lead
+    }
 
     /** A button while the menu is up: true = it's the menu's (kept from the game). The target pick (mode 3)
      * is the strip's too when [targetOwned] — the D-pad moves the strip's cursor (skipping dimmed cards,
@@ -346,16 +356,19 @@ fun DsBattleMenu(
     // A move that picked a target: the game comes right back with the "who to attack" prompt — the target cards
     // show at once (the pick went through, nothing is coming that needs the strip away).
     androidx.compose.runtime.LaunchedEffect(mode) { if (mode == 3) leaving = false }
+    val lead = snapshot.battlePlayer.getOrNull(0)
+    val leadKey = if (!snapshot.inBattle || lead == null) null else lead.species to lead.personality
     SideEffect {
+        if (leadKey == null) state.moveFor = null
         if (state.mode != mode) {
-            // The moves open on the first; the actions open on FIGHT — the game's own cursor does (every
-            // action select starts on FIGHT), and the stale place (e.g. RUN from a previous turn or a
-            // battle the strip never showed for) put the bracket on RUN at the battle's start, where
-            // A-spamming while the battle came in ran by accident. The target pick seeds its own cursor
-            // from the game's placement prediction (the same square the game's arrow takes on the first
-            // press) once the mask reads.
+            // The moves open on the one last picked while the same Pokemon is out (upstream's fix), else on the first;
+            // the actions open on FIGHT — the game's own cursor does (every action select starts on FIGHT), and the
+            // stale place (e.g. RUN from a previous turn or a battle the strip never showed for) put the bracket on
+            // RUN at the battle's start, where A-spamming while the battle came in ran by accident. The target pick
+            // seeds its own cursor from the game's placement prediction (the same square the game's arrow takes on
+            // the first press) once the mask reads.
             if (mode == 1) state.actionCursor = 0
-            if (mode == 2) state.moveCursor = 0
+            if (mode == 2) state.openMoves(leadKey, moves.size)
             if (mode == 3) state.targetSeedPending = true
             if (mode == 1) state.pickedMove = null
             state.mode = mode
@@ -416,10 +429,13 @@ fun DsBattleMenu(
     if (look == DsLook.XY) {
         // Pokemon X / Y: the game's own buttons in the picture's bottom-right corner, nothing behind them - gone while the
         // bag or the party floats in (the corner is drawn over that window).
-        if (holding || !active) return
+        if (holding || !active) { SideEffect { reportArea(null) }; return }
         // (Its cursor breathes smoothly: the pulse eased, 0 .. 1.)
         val breath = (0.5f - 0.5f * kotlin.math.cos(kotlin.math.PI.toFloat() * pulse / (PULSE_PX + 0.99f)))
-        XyBattleCorner(state, picture, shownMode, idle, moves, snapshot.battlePlayer.getOrNull(0)?.iconAsset, breath, power = hints)
+        // Its box to the touch controls, as the DS strip's: their buttons under it step aside (on a phone FIGHT / BAG / RUN /
+        // POKEMON sat over A, B, X, Y and START: a player's report, 1.7.0 beta 1).
+        XyBattleCorner(state, picture, shownMode, idle, moves, snapshot.battlePlayer.getOrNull(0)?.iconAsset, breath, power = hints,
+            modifier = if (tapping) Modifier.onGloballyPositioned { reportArea(it.boundsInWindow()) } else Modifier)
         return
     }
     BoxWithConstraints(Modifier.fillMaxSize()) {

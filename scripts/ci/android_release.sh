@@ -38,7 +38,7 @@ done
 # 3DS games (Azahar, arm64 only) ship since 1.7.0 as a download beside the APK (NativePacks.kt): never in the APK, and
 # the release without its pack is a mistake (players couldn't start a 3DS game).
 grep -qx "lib/arm64-v8a/libpk_n3ds.so" <<< "$files" && { echo "the APK carries libpk_n3ds.so: it should be a download"; exit 1; }
-unzip -Z1 "$apk" | grep -qx "assets/native-packs/n3ds.properties" || { echo "the APK has no assets/native-packs/n3ds.properties"; exit 1; }
+grep -qx "assets/native-packs/n3ds.properties" <<< "$files" || { echo "the APK has no assets/native-packs/n3ds.properties"; exit 1; }
 packs=(app/build/outputs/native-packs/libpk_n3ds-arm64-*.so.gz)
 [ -f "${packs[0]}" ] || { echo "no 3DS core pack in app/build/outputs/native-packs"; exit 1; }
 apksigner="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner"

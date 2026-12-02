@@ -24,7 +24,7 @@ function filesOf(tag) {
 let raw;
 
 /** A file's media type by its extension, as GitHub's assets carry it. */
-const TYPES = { apk: 'application/vnd.android.package-archive', zip: 'application/zip', gz: 'application/gzip', png: 'image/png' };
+const TYPES = { apk: 'application/vnd.android.package-archive', zip: 'application/zip', gz: 'application/gzip', json: 'application/json', png: 'image/png' };
 const typeOf = (name) => TYPES[name.split('.').pop().toLowerCase()] ?? 'application/octet-stream';
 /** A stable number for an id field (GitHub clients expect one): from the text, never changing. */
 const idOf = (text) => [...text].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) >>> 0, 7);

@@ -90,7 +90,7 @@ In `GEN 5`, `FIGHT!` grows the band into a dark field with your four moves on it
 Tap `INFO` for the battle at a glance. It's split down the middle, you on the left and the foe on the right, each part in its own ruled box (yours in the menus' colour, the foe's in rose):
 
 - **Top**: a card for each Pokémon in battle with its icon, name, level, status, types and HP. Your card also warns you when the foe's type hits you hard (for example `ROCK 2x`), or says `RESISTS` when you shrug off its types.
-- **Bottom left**: your moves, each with its type tag and name, then its verdict against the foe, power and PP.
+- **Bottom left**: your moves, each with its type tag and name, then its verdict against the foe, power and PP. Against a single foe, a damaging move also shows how much of the foe's HP it takes, as a range for the game's random roll (`40-47%`). `KO` means even the lowest roll finishes the foe off. It's worked out from both Pokémon's stats and stat changes, the move's power and type, and the same-type bonus. Critical hits, abilities, held items, weather and burns aren't counted, so treat it as a close guide rather than the exact number. It shows while `BATTLE HINTS` is on.
 - **Bottom right**: what the foe is `WEAK TO`, what it `RESISTS` and what it's `IMMUNE TO`, strongest weakness first.
 
 ![The INFO page: EMBERPUP's card and moves on the left, CRAGMAW's card and its weaknesses on the right, the foe team along the bottom](shots/companion-battle-info.png "INFO in a trainer battle")

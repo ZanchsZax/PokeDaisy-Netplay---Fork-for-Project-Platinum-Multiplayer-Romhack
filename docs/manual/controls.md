@@ -27,6 +27,8 @@ The button settings live in the `CONTROLS` group, on both screens: the top scree
 
 `X` and `Y` are the DS games' own X and Y. The GBA and Game Boy games have no X or Y, so the same buttons get rows of their own there: `START 2` and `SELECT 2` are a second START and SELECT, so X opens the menu and Y uses your registered item, like in the DS games. On a handheld with two screens, `TO COMPANION` does one more thing on the field: see [X takes your buttons to the companion](#x-takes-your-buttons-to-the-companion). Each GBA button also has a keyboard key (Z, X, A, S, Enter and so on) for when you play with one.
 
+Some DS moments ask you to blow into the DS's microphone, like the fire traps in the Underground. Hold `GBA L` and `GBA R` together and the game hears you blow. PokeDaisy never turns on your device's own microphone for it.
+
 Since a DS game and a GBA game never run at the same time, a button can be in both groups at once: X is the DS games' `X` and the other games' `START 2`. Change one and the other stays as it was. So you can keep X for the companion in the GBA games and put `START 2` on another button, or clear `TO COMPANION` to have X be only a second START.
 
 In a game, the companion's `GAME BUTTONS` shows the group for the game you're playing under `ALL GAMES`. The top screen's Settings shows all three.
@@ -153,6 +155,7 @@ The quick menu puts the things you'd otherwise dig through menus for under one b
 | `TURBO A` | Makes your A button a turbo button: hold it and A is pressed over and over, like [`TURBO A`](#turbo-a-and-b) without binding a button. Tap it again to switch it off; it's off each time you open a game. |
 | `TOUCH SCREEN` | In a DS game on one screen: brings its touch screen up over the game, or closes it, like L2. Handy on a phone, which has no L2. |
 | `COMPANION` | Opens the companion (on a device with one screen). |
+| `SOFT RESET` | Restarts the game the way pressing A, B, START and SELECT together does, after asking first (`NO` is picked to begin with). Anything you haven't saved in the game is lost. It's there in GBA and Game Boy games. |
 
 Press L3 and the menu stays open: move with the D-pad or the left stick (on the ring, point the stick at an action), press `A` to use it, and `B` (or L3 again) closes it. You can also tap an action on the screen. While the menu is open your buttons work it, not the game, and the game keeps running underneath.
 
@@ -285,6 +288,12 @@ The change is in your running game until you save, so save in the game to keep i
 
 Once you've used it, achievements pause until you open another game.
 
+## OTHER VERSION
+
+HeartGold and SoulSilver each have wild Pokémon the other doesn't, in the same places. `OTHER VERSION` (in the companion's `GAMEPLAY` > `QUALITY OF LIFE`, only in those two games) brings the other version's into yours: wherever the two differ, a wild Pokémon is the one from either version, about as often as each other, at that place's own levels and rates. It's off unless you turn it on.
+
+It covers grass and caves (morning, day and night), surfing, rock smash and the three rods. Legendary Pokémon, gifts and trades stay with their own version. Both versions' wild Pokémon are already in every HeartGold and SoulSilver cartridge, so nothing is added to your game. It works in the US releases on the `MELONDS` DS core. While it's on, [achievements](achievements.md) are paused.
+
 ## SHINY ODDS
 
 `SHINY ODDS` sets how often a wild Pokémon is shiny. It's in the companion's `GAMEPLAY` > `QUALITY OF LIFE` and opens a list:
@@ -292,9 +301,9 @@ Once you've used it, achievements pause until you open another game.
 - **`NORMAL`** (the default) leaves the game's own odds, 1 in 8192 in the original games.
 - **`1 IN 4096`**, **`1 IN 1024`**, **`1 IN 512`** and **`1 IN 128`** make shinies more and more common.
 
-It counts for every wild Pokémon you meet, in grass, caves, water and from a rod, and for the special ones the story puts in your path. Trainers' Pokémon, gifts, eggs and trades stay as they are. The change applies to the next Pokémon you meet, no restart needed.
+It counts for every wild Pokémon you meet, in grass, caves, water and from a rod, and for the special ones the story puts in your path. In the original FireRed, LeafGreen, Ruby, Sapphire and Emerald it counts for the Pokémon you're given too: your starter, a fossil brought back to life, a gift egg or a Pokémon someone hands you, and an egg from the Day Care. Trainers' Pokémon and trades stay as they are, and so does a gift sent straight to your PC because your party is full, so make room in your party first. The change applies to the next Pokémon you meet or get, no restart needed.
 
-A shiny one you catch stays shiny when you set the odds back to `NORMAL`, and the Pokémon you caught before are never touched. A shiny made this way keeps its nature, gender, ability, IVs and moves. The one thing that gives it away is a link between its hidden values that the game's own shinies have and save checkers look for, so a checker may flag it if you move it on to a newer game.
+A shiny one you catch or get stays shiny when you set the odds back to `NORMAL`, and the Pokémon you had before are never touched, even when you take one back from the Day Care or your PC. A shiny made this way keeps its nature, gender, ability, IVs and moves. The one thing that gives it away is a link between its hidden values that the game's own shinies have and save checkers look for, so a checker may flag it if you move it on to a newer game.
 
 While the odds are raised, [achievements](achievements.md) are paused, since some sets reward catching a shiny.
 

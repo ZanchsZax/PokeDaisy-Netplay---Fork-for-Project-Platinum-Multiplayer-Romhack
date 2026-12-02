@@ -13,12 +13,15 @@ import org.junit.Test
  */
 class Gen5BlackDataTest {
     /** A save with [badges] (the case's first n) and [month] (1-12) as Gen5World reads them. */
-    private fun progress(badges: Int = 0, month: Int = 0, flags: List<Int> = emptyList()): SaveProgress {
+    private fun progress(badges: Int = 0, month: Int = 0, flags: List<Int> = emptyList(), ended: Boolean = false): SaveProgress {
         val bytes = ByteArray(0x200)
         for (f in flags) bytes[f / 8] = (bytes[f / 8].toInt() or (1 shl (f % 8))).toByte()
         return SaveProgress(
             bytes, ByteArray(0),
-            flagBanks = listOf(SaveBank(GEN4_BADGE_FLAG, 0, 16) to byteArrayOf(((1 shl badges) - 1).toByte(), 0)),
+            flagBanks = listOf(
+                SaveBank(GEN4_BADGE_FLAG, 0, 16) to byteArrayOf(((1 shl badges) - 1).toByte(), 0),
+                SaveBank(GEN5_NATIONAL_DEX_FLAG, 0, 8) to byteArrayOf(if (ended) 1 else 0),
+            ),
             varBanks = listOf(SaveBank(GEN5_VAR_MONTH, 0, 1) to byteArrayOf(month.toByte(), 0)),
         )
     }
@@ -110,6 +113,12 @@ class Gen5BlackDataTest {
         assertEquals("LEADER LENORA", bosses.first { !it.isDone(progress(badges = 1)) }.title)
         assertEquals("ELITE FOUR SHAUNTAL", bosses.first { !it.isDone(progress(badges = 8)) }.title)
         assertEquals("ELITE FOUR MARSHAL", bosses.first { !it.isDone(progress(badges = 8, flags = listOf(BW_FLAG_E4, BW_FLAG_E4 + 1))) }.title)
+        // After the ending the Elite Four bring their rematch teams (trainers 563-566), stronger than the first ones.
+        val shauntal = bosses.first { it.title == "ELITE FOUR SHAUNTAL" }
+        assertEquals(BLACK_WORLD.trainer("SHAUNTAL"), shauntal.trainer(progress(badges = 8)))
+        assertEquals(563, shauntal.trainer(progress(badges = 8, ended = true)))
+        assertTrue(BLACK_WORLD.party(563, null).minOf { it.level } >
+            BLACK_WORLD.party(shauntal.trainer(progress(badges = 8)), null).maxOf { it.level })
         val n = bosses.first { it.title == "N" }
         assertEquals(listOf(644, 565, 584, 567, 571, 601), BLACK_WORLD.party(n.trainer(progress()), null).map { it.species })   // ZEKROM first
         for (b in bosses) for (t in b.trainers(progress())) {

@@ -13,7 +13,8 @@ package com.pokedaisy.app.companion.data
  *
  * Done flags: the gym leaders count by badge ([GEN4_BADGE_FLAG] + the badge's place in the case: the reader reads
  * Black's badges the Gen 4 way). The Elite Four: each room's script sets its flag just before the battle ([BW_FLAG_E4]
- * + 0 SHAUNTAL, 1 GRIMSLEY, 2 MARSHAL, 3 CAITLIN: 0x969-0x96C; the League's entrance script clears them again). N and
+ * + 0 SHAUNTAL, 1 GRIMSLEY, 2 MARSHAL, 3 CAITLIN: 0x969-0x96C; the League's entrance script clears them again; after the
+ * ending their rematch teams, `<KEY>_2`). N and
  * GHETSIS have no done flag of their own found (the flag N's room sets after the battle, 0x294, reads clear in a save
  * past the ending): they count as done once the National Dex is (Juniper hands it over after the ending,
  * [GEN5_NATIONAL_DEX_FLAG]).
@@ -41,8 +42,12 @@ private fun bwBosses(world: Gen5World, leader8: String): List<Boss> {
     /** A gym leader: done with the badge (the case's order, TRIO 0 .. LEGEND 7). */
     fun gym(title: String, where: String, key: String, badge: Int) =
         gen5Boss(world, title, where, key, GEN4_BADGE_FLAG + badge)
+    /** An Elite Four member: after the ending ([GEN5_NATIONAL_DEX_FLAG]) the League brings the second round's
+     *  stronger teams (trainers 563-566, `<KEY>_2`), so NEXT BOSS shows those then, as Black 2's does. */
     fun elite(title: String, key: String, room: Int) =
-        gen5Boss(world, title, "POKéMON LEAGUE", key, BW_FLAG_E4 + room)
+        Boss(title, "POKéMON LEAGUE", BW_FLAG_E4 + room) { p ->
+            world.trainer(if (p.flag(GEN5_NATIONAL_DEX_FLAG)) "${key}_2" else key)
+        }
     return listOf(
         // You face the one whose type beats your first POKéMON's.
         Boss(

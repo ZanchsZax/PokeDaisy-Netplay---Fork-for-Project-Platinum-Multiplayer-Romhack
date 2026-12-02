@@ -95,8 +95,8 @@ class SidePanel(
     fun openPanel() = state.show()
 
     /** The COMPANION hotkey and the QUICK MENU wheel's tile: opens it, or closes what's open (the research,
-     * 2026-11-16: hotkey toggle). In book mode (FOLD LAYOUT's always-on page) this leaves things alone — hide()
-     * refuses there anyway (the shared state's own rule, [com.pokedaisy.app.companion.ui.SidePanelState.hide]). */
+     * 2026-11-16: hotkey toggle; upstream's Galaxy S22 pad-out note is the same toggle, ours keeps book mode
+     * out — hide() refuses there anyway ([com.pokedaisy.app.companion.ui.SidePanelState.hide])). */
     fun toggle() {
         if (state.side.open && state.side.book == null) state.hide()
         else state.show()

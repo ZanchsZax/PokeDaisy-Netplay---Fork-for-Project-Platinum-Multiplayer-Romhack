@@ -166,7 +166,7 @@ fun BattleInfoScreen(
                 Separator(m, Modifier.fillMaxWidth().padding(vertical = m.u * 2))
                 // 2 + 3. What to do about it.
                 Row(Modifier.fillMaxWidth().weight(1f)) {
-                    MovesColumn(player, opponent.size, showHints, m, small, Modifier.weight(1f).fillMaxHeight().padding(end = gap))
+                    MovesColumn(player, opponent, showHints, m, small, Modifier.weight(1f).fillMaxHeight().padding(end = gap))
                     if (showHints || onToggleFoeDetails != null) {
                         Separator(m, Modifier.fillMaxHeight(), vertical = true)
                         FoeDetailsColumn(foes, player.size, showHints, matchups = showHints, dexTables, m, small,
@@ -215,7 +215,7 @@ private fun StyledInfoBody(
             // Your moves under "<NAME>'S MOVES" where the pane has room (the foe's column has its own headings).
             val title = if (player.size == 1) tr("{0}'S MOVES", player[0].name) else tr("MOVES")
             HeadedBlock(title, small, Modifier.weight(1f).fillMaxHeight(), minBody = u * INFO_MOVES_BODY_MIN, c = mine) { headed ->
-                MovesColumn(player, opponent.size, showHints, m, small, Modifier.fillMaxWidth().weight(1f), striped = true, headed = headed)
+                MovesColumn(player, opponent, showHints, m, small, Modifier.fillMaxWidth().weight(1f), striped = true, headed = headed)
             }
             if (showHints || toggle) {
                 FoeDetailsColumn(foes, player.size, showHints, matchups = showHints, dexTables, m, small,
@@ -531,13 +531,17 @@ private fun SideLabel(side: String, height: androidx.compose.ui.unit.Dp, small: 
 /** YOUR MOVES: the summary's move rows, one per move, sharing out the height. */
 @Composable
 private fun MovesColumn(
-    player: List<MonView>, foeCount: Int, showHints: Boolean, m: GbaTextMetrics, small: GbaTextMetrics, modifier: Modifier,
+    player: List<MonView>, opponent: List<MonView>, showHints: Boolean, m: GbaTextMetrics, small: GbaTextMetrics, modifier: Modifier,
     /** A menu style's panel: every other move on the stripe. */
     striped: Boolean = false,
     /** A heading cell sits over the first move ([HeadedBlock]). */
     headed: Boolean = false,
 ) {
     val single = player.size <= 1
+    val foeCount = opponent.size
+    // Against one foe, with BATTLE HINTS on: each move's damage as a share of its HP (DamageRange).
+    fun damage(mon: MonView, mv: MoveView?) =
+        if (showHints && foeCount == 1 && mv != null) com.pokedaisy.app.companion.data.damageRange(mon, opponent[0], mv) else null
     Column(if (single) modifier else modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(if (single) 0.dp else m.u * 2)) {
         if (player.isEmpty()) GbaText("-", OptionColors.muted, OptionColors.mutedShadow, small)
         player.forEach { mon ->
@@ -556,8 +560,11 @@ private fun MovesColumn(
                         mon.moves.getOrNull(i), m, small,
                         rowMod.cell(if (i % 2 == 0) cells.a else cells.b, cells.line, m.u, top = i == 0 && !headed, bottom = i == count - 1),
                         oneLine = short,
-                    ) { mv -> if (showHints && foeCount >= 1) MoveVerdict(mv, foeCount, short = foeCount > 1 || short) else MoveKindIcon(mv, m) }
-                } else BattleMoveRow(mon.moves.getOrNull(i), showHints, foeCount, m, small, rowMod)
+                    ) { mv ->
+                        if (showHints && foeCount >= 1) MoveVerdict(mv, foeCount, short = foeCount > 1 || short) else MoveKindIcon(mv, m)
+                        damage(mon, mv)?.let { DamageLabel(it, small) }
+                    }
+                } else BattleMoveRow(mon.moves.getOrNull(i), showHints, foeCount, m, small, rowMod, damage = damage(mon, mon.moves.getOrNull(i)))
             }
         }
     }
@@ -571,6 +578,8 @@ internal fun BattleMoveRow(
     threat: Boolean = false,
     /** Just the multiplier beside the name (FOE DETAILS' half-width grid). */
     shortVerdict: Boolean = false,
+    /** Its damage as a share of the foe's HP, before PWR (INFO against one foe). */
+    damage: com.pokedaisy.app.companion.data.DamageRange? = null,
 ) {
     val u = m.u
     val edge = mv?.let { AppColors.typeColors[it.type] } ?: OptionColors.muted
@@ -601,6 +610,7 @@ internal fun BattleMoveRow(
                     Spacer(Modifier.width(u * 4))
                     MoveVerdict(mv, foeCount, short = true, threat = threat)
                 }
+                damage?.let { DamageLabel(it, small) }
                 Spacer(Modifier.weight(1f))
                 Stat(tr("PWR"), powerLabel(mv.power), small)
                 Spacer(Modifier.width(u * 6))
@@ -661,6 +671,14 @@ internal fun MoveCell(
             Stat(tr("PP"), if (max > 0 && !LocalShortCompanion.current) "${mv.pp}/$max" else "${mv.pp}", small)
         }
     }
+}
+
+/** A move's damage range ("40-47%"; "KO" in the value colour when even the lowest roll finishes the foe), beside its verdict. */
+@Composable
+internal fun DamageLabel(d: com.pokedaisy.app.companion.data.DamageRange, small: GbaTextMetrics) {
+    Spacer(Modifier.width(small.u * 4))
+    GbaText(d.label, if (d.knocksOut) OptionColors.value else OptionColors.muted,
+        if (d.knocksOut) OptionColors.valueShadow else OptionColors.mutedShadow, small, maxLines = 1)
 }
 
 /** How [mv] fares: one plain-words pill against a single foe, a "NAME 2x"

@@ -168,9 +168,31 @@ object ShinyOdds {
         val shinyBits: Int = -1,
         val shinyBitsMask: Int = 0,
         val shinyBitSet: Int = 0,
+        /** Starters and gifts ([GiftWatch]): gPlayerParty (0 = foes only), and what tells a new Pokémon from one the player
+         * already had - the daycare's two records ([daycareOff] into SaveBlock1 behind [saveBlock1Ptr], [daycareStride]
+         * apart; -1 = not known) and the PC's boxes ([storagePtr]: gPokemonStoragePtr, or the struct itself when
+         * [storageDirect]; [storageBoxes] boxes of 30 [storageRecord]-byte records; 0 = not read). */
+        val playerParty: Long = 0,
+        val saveBlock1Ptr: Long = 0,
+        val daycareOff: Int = -1,
+        val daycareStride: Int = 0,
+        val storagePtr: Long = 0,
+        val storageDirect: Boolean = false,
+        val storageBoxes: Int = 0,
+        val storageRecord: Int = 0,
     ) : FoeTarget {
         override fun roller(): FoeRoller = Roller(this)
+
+        /** Starters and gifts too: vanilla's encrypted 100-byte records, the personality deciding shininess. */
+        val gifts: Boolean get() = playerParty != 0L && !plaintext && shinyBits < 0 && stride == MON_STRUCT_SIZE
     }
+
+    /** Where SaveBlock1 keeps the daycare's two Pokémon in retail's three engines: (offset, stride). FireRed / LeafGreen
+     * and Emerald: struct DaycareMon (the BoxPokemon, its mail, the steps: 0x8C) at 0x2F80 / 0x3030; Ruby / Sapphire: two
+     * BoxPokemon side by side at 0x2F9C (pokeruby's struct DayCare). The Western carts' SaveBlock1, not the Japanese ones'. */
+    val DAYCARE_FIRERED = 0x2F80 to 0x8C
+    val DAYCARE_EMERALD = 0x3030 to 0x8C
+    val DAYCARE_RUBY = 0x2F9C to 0x50
 
     /** What the engine watches for SHINY ODDS: a GBA game's [Target] or a DS game's [DsTarget]. */
     sealed interface FoeTarget {
@@ -180,6 +202,8 @@ object ShinyOdds {
     /** One game's new foes, looked at after every frame (emu thread): returns how many it made shiny. */
     interface FoeRoller {
         fun tick(odds: Int, read: (Long, Int) -> ByteArray, write: (Long, ByteArray) -> Boolean): Int
+        /** What it knew of the game may be stale (a state was loaded, it was off for a while): look again before acting. */
+        fun reset() {}
     }
 
     /**
@@ -188,7 +212,12 @@ object ShinyOdds {
      * right before gPlayerParty ([fireRedFamily]; pokefirered's map, and every language's headless check). The caller
      * checks the ROM is retail, or a hack it knows ([plaintext]: one of [PLAINTEXT_SHA1S]).
      */
-    fun targetFor(cfg: NativeConfig?, fireRedFamily: Boolean = false, plaintext: Boolean = false, national: Boolean = false): Target? {
+    fun targetFor(
+        cfg: NativeConfig?, fireRedFamily: Boolean = false, plaintext: Boolean = false, national: Boolean = false,
+        daycare: Pair<Int, Int>? = null,
+        /** Starters and gifts too ([GiftWatch]): the retail carts, where it was checked (scripts/verify_shiny_gifts.py). */
+        gifts: Boolean = false,
+    ): Target? {
         cfg ?: return null
         val l = cfg.partyMonLayout
         if (l.size != cfg.monStride) return null
@@ -207,6 +236,11 @@ object ShinyOdds {
             eggIvWord = if (l.eggInIvWord) l.plainBox + 0x28 else -1, shinyModifier = l.shinyModifier,
             // The lower of the bits: bit 26 of +0x14 in Elite Redux.
             shinyBits = l.shinyBits, shinyBitsMask = l.shinyBitsMask, shinyBitSet = l.shinyBitsMask and -l.shinyBitsMask,
+            playerParty = if (gifts) cfg.playerParty else 0L, saveBlock1Ptr = cfg.saveBlock1Ptr,
+            daycareOff = daycare?.first ?: -1, daycareStride = daycare?.second ?: 0,
+            // Vanilla's struct PokemonStorage only (CFRU spreads its boxes over EWRAM: not read here).
+            storagePtr = cfg.pokemonStoragePtr.takeIf { cfg.pcStorage.cfru == null } ?: 0L,
+            storageDirect = cfg.pcStorage.direct, storageBoxes = cfg.pcStorage.boxes, storageRecord = cfg.pcStorage.recordSize,
         )
     }
 
@@ -313,7 +347,16 @@ object ShinyOdds {
     private fun inRam(addr: Long) = addr in 0x02000000L until 0x02040000L || addr in 0x03000000L until 0x03008000L
 
     /** One game's foes, watched frame by frame (emu thread). */
-    class Roller(private val target: Target, private val random: Random = Random.Default) : FoeRoller {
+    class Roller(
+        private val target: Target,
+        private val random: Random = Random.Default,
+        /** The player's field is up (the field's own callback2: [FfMenuWatch.onField]): where a gift script runs. */
+        private val onField: () -> Boolean = { FfMenuWatch.onField },
+    ) : FoeRoller {
+        private val gifts = if (target.gifts) GiftWatch(target, random, onField) else null
+
+        override fun reset() { gifts?.reset() }
+
         // The personality + OT ID last decided on in each slot: a foe is looked at once, when it first shows up.
         private val seen = LongArray(SLOTS) { -1L }
         // A new foe's record as the last frame left it: the game can be halfway through making it when a frame ends
@@ -380,12 +423,160 @@ object ShinyOdds {
                     changed++
                 }
             }
+            gifts?.let { changed += it.tick(odds, read, write) }
             return changed
         }
 
         private companion object {
             // A wild battle's foe is slot 0; a double's second foe slot 1.
             const val SLOTS = 2
+        }
+    }
+
+    /**
+     * SHINY ODDS for starters and gifts (a fossil, an egg, the Emerald / FireRed starter): the Pokémon a script or the starter
+     * screen makes for the player goes straight into gPlayerParty (ScriptGiveMon: CreateMon with the player's OT ID, then
+     * GiveMonToPlayer), never through gEnemyParty, so the party is watched too and a new one rolled like a wild foe.
+     *
+     * "New" has to mean made just now, never a Pokémon the player already had coming back into the party. So a record counts
+     * only when its personality + OT ID were never seen this session in the party, the foe slots, the daycare or the PC
+     * ([known]; the last two read again every few seconds), and only:
+     *  - on the field ([onField], from the frame it turned up: a gift's script runs there; the PC's, the party menu's, the
+     *    starter screen's and a loading save's don't), or
+     *    while the party was empty on the field just before (the starter: Emerald gives it from its own screen);
+     *  - out of a battle (a caught Pokémon arrives there, and its key was a foe's anyway);
+     *  - alone (a whole party turning up at once is a save or a state being loaded);
+     *  - with the player's OT ID (an in-game trade's is the trader's) and looking untouched: no EVs, met at the level it is
+     *    (an egg: met at 0), as CreateMon leaves it - a Pokémon taken back from a daycare it went into before this session
+     *    has usually grown.
+     * The new personality keeps nature, gender, ability and the rest ([shinyPersonality]); a gift sent to the PC because the
+     * party is full isn't seen (the PC's records are only read to know what's old). An egg from the daycare is new too: it
+     * hatches shiny at the same odds.
+     */
+    internal class GiftWatch(private val target: Target, private val random: Random, private val onField: () -> Boolean) {
+        private val known = HashSet<Long>()
+        private var seeded = false
+        private var frames = 0
+        private var emptyOnField = false
+        private val settling = arrayOfNulls<ByteArray>(PARTY_SIZE)
+        // Whether the field was up when a new record first turned up: a save's party is loaded off the field.
+        private val cameOnField = BooleanArray(PARTY_SIZE)
+
+        fun reset() {
+            seeded = false
+        }
+
+        private fun key(b: ByteArray, off: Int = 0) = u32(b, off) or (u32(b, off + 4) shl 32)
+
+        private fun party(at: Long, read: (Long, Int) -> ByteArray): ByteArray = read(at, PARTY_SIZE * target.stride)
+
+        private fun noteFoes(read: (Long, Int) -> ByteArray) {
+            val foes = party(target.enemyParty, read)
+            for (slot in 0 until PARTY_SIZE) key(foes, slot * target.stride).takeIf { it != 0L }?.let(known::add)
+        }
+
+        private fun saveBlock(ptr: Long, read: (Long, Int) -> ByteArray): Long? =
+            (if (target.saveBlock2Static) ptr else u32(read(ptr, 4), 0)).takeIf(::inRam)
+
+        /** Everything the player has now: party, foes, daycare, PC. */
+        private fun seed(read: (Long, Int) -> ByteArray) {
+            known.clear()
+            val mine = party(target.playerParty, read)
+            for (slot in 0 until PARTY_SIZE) key(mine, slot * target.stride).takeIf { it != 0L }?.let(known::add)
+            noteFoes(read)
+            noteStored(read)
+            settling.fill(null)
+            emptyOnField = false
+            seeded = true
+        }
+
+        /** The daycare's two and the PC's records: read at the start and every few seconds, since the first look can come
+         * before the save is loaded (the title screen) and the boxes change at a PC. */
+        private fun noteStored(read: (Long, Int) -> ByteArray) {
+            if (target.daycareOff >= 0) saveBlock(target.saveBlock1Ptr, read)?.let { sb1 ->
+                for (i in 0 until 2) key(read(sb1 + target.daycareOff + i * target.daycareStride, 8)).takeIf { it != 0L }?.let(known::add)
+            }
+            if (target.storagePtr == 0L || target.storageRecord <= 0) return
+            val at = (if (target.storageDirect) target.storagePtr else u32(read(target.storagePtr, 4), 0))
+            val records = target.storageBoxes * PC_SLOTS
+            val end = at + 4 + records.toLong() * target.storageRecord
+            if (!inRam(at) || !inRam(end - 1)) return
+            val bytes = ByteArray(records * target.storageRecord)
+            var o = 0
+            while (o < bytes.size) {
+                val n = minOf(4096, bytes.size - o)
+                read(at + 4 + o, n).copyInto(bytes, o)
+                o += n
+            }
+            for (i in 0 until records) key(bytes, i * target.storageRecord).takeIf { it != 0L }?.let(known::add)
+        }
+
+        fun tick(odds: Int, read: (Long, Int) -> ByteArray, write: (Long, ByteArray) -> Boolean): Int {
+            if (!seeded) { seed(read); return 0 }
+            noteFoes(read)
+            if (++frames % STORED_EVERY == 0) noteStored(read)
+            val field = onField()
+            val fresh = ArrayList<Int>(1)
+            var empty = true
+            val mine = party(target.playerParty, read)
+            for (slot in 0 until PARTY_SIZE) {
+                val k = key(mine, slot * target.stride)
+                if (k == 0L) { settling[slot] = null; continue }
+                empty = false
+                if (k in known) settling[slot] = null else fresh += slot
+            }
+            if (empty) {
+                if (field) emptyOnField = true
+                return 0
+            }
+            if (fresh.isEmpty()) { emptyOnField = false; return 0 }
+            if (fresh.size > 1) {
+                // A save or a state coming in: all of them are the player's already.
+                for (slot in fresh) known += key(mine, slot * target.stride)
+                settling.fill(null)
+                emptyOnField = false
+                return 0
+            }
+            val slot = fresh[0]
+            val at = target.playerParty + slot * target.stride
+            val record = mine.copyOfRange(slot * target.stride, (slot + 1) * target.stride)
+            // Wait for the same bytes two frames running: the game may be halfway through writing it.
+            if (!record.contentEquals(settling[slot])) {
+                if (settling[slot] == null) cameOnField[slot] = field
+                settling[slot] = record
+                return 0
+            }
+            settling[slot] = null
+            val personality = u32(record, 0)
+            val otId = u32(record, 4)
+            known += key(record)
+            val starter = emptyOnField
+            emptyOnField = false
+            val chance = rerollChance(odds, target.shinyBelow)
+            if (chance <= 0.0 || personality == 0L || !(field && cameOnField[slot] || starter)) return 0
+            if (read(target.inBattle, 1)[0].toInt() and 2 != 0) return 0
+            val save2 = saveBlock(target.saveBlock2Ptr, read) ?: return 0
+            if (otId != u32(read(save2 + target.trainerIdOff, 4), 0)) return 0
+            val mon = Gen3BoxMon.read(record, 0)
+            if (!mon.checksumOk || mon.isBadEgg || mon.species == 0) return 0
+            if (mon.evs.any { it != 0 }) return 0
+            val level = record[PARTY_LEVEL].toInt() and 0xFF
+            if (mon.metLevel != (if (mon.isEgg) 0 else level)) return 0
+            if (shinyValue(personality, otId) < target.shinyBelow) return 0
+            if (random.nextDouble() >= chance) return 0
+            val shiny = shinyPersonality(personality, otId, mon.species and target.speciesMask, random, target.national) ?: return 0
+            if (!write(at, mon.withPersonality(shiny))) return 0
+            known += shiny or (otId shl 32)
+            return 1
+        }
+
+        private companion object {
+            const val PC_SLOTS = 30
+            // The daycare and the PC read again every 5 s: one put in the PC on the field (a gift with a full party) is then
+            // known before the companion's WITHDRAW could bring it out, and a save's daycare once the save is loaded.
+            const val STORED_EVERY = 300
+            // struct Pokemon's level, after the 80-byte BoxPokemon and the status word.
+            const val PARTY_LEVEL = 0x54
         }
     }
 

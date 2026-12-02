@@ -69,7 +69,9 @@ private fun rawAreas(guide: GuideId): List<String> = when (guide) {
     GuideId.CLOVER -> emptyList()
     GuideId.ELYSIUM -> emptyList()
     GuideId.DREAMSTONE -> emptyList()
+    // Monomyth v1.2's from its ROM (scripts/gen_guide_areas_monomyth.py). v1.0 and v1.1: none (only v1.2's ROM was read).
     GuideId.MONOMYTH -> emptyList()
+    GuideId.MONOMYTH_V1_2 -> GUIDE_AREAS_MONOMYTH_V1_2_RAW
     GuideId.EPSILON_EMERALD -> emptyList()
     // The DS games: item balls and hidden items (scripts/gen_gen4_guide.py), keyed by place - see [areaSection].
     GuideId.PLATINUM -> PT_AREAS_RAW
@@ -113,6 +115,16 @@ private val GEN1_GUIDES = setOf(GuideId.YELLOW, GuideId.RED, GuideId.BLUE, Guide
 
 /** Whether [guide] has area data at all (then HERE shows even without the ROM tables). */
 fun hasAreaGuide(guide: GuideId?): Boolean = guide != null
+
+/** BAG's FOUND IN: the areas of [guide]'s game where item [itemId] lies (an item ball, a hidden item) or is handed out, in
+ *  the areas' order, each once. Empty where the game has no area data. */
+fun itemPlaces(guide: GuideId?, itemId: Int): List<Int> =
+    if (guide == null || itemId <= 0) emptyList()
+    else allAreaThings(guide).entries.filter { (_, things) ->
+        things.any { it.id == itemId && it.kind in ITEM_KINDS }
+    }.map { it.key }.sorted()
+
+private val ITEM_KINDS = setOf(AreaKind.ITEM, AreaKind.HIDDEN, AreaKind.GIFT, AreaKind.KEY)
 
 /** Everything known to be in area [mapsec] (a region map section id) of [guide]'s game. */
 fun areaThings(guide: GuideId?, mapsec: Int): List<AreaThing> =

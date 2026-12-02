@@ -51,6 +51,8 @@ void library_pointer(int x, int y, bool click, int wheel);
  * Game Mode), gives it what's typed, and its Backspace / Enter (done, the list stays filtered) / Escape (cleared). */
 bool library_searching(void);
 void library_text(const char *utf8);
+/* This program's own path, for ADD TO DESKTOP's shortcuts (a Linux desktop only). */
+void library_set_exe(const char *path);
 enum { LIB_SEARCH_BACKSPACE, LIB_SEARCH_DONE, LIB_SEARCH_CANCEL };
 void library_search_key(int key);
 /* A right click at (x, y): the game under it is picked and its menu opens (the app's long press). */

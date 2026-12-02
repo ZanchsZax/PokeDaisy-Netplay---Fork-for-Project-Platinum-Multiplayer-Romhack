@@ -8,7 +8,11 @@ import com.pokedaisy.app.companion.data.InProcessReader
 import com.pokedaisy.app.companion.data.MemoryReader
 import com.pokedaisy.app.companion.data.SnapshotView
 import com.pokedaisy.app.companion.data.gen4ConfigFor
+import com.pokedaisy.app.companion.data.Gen5Battle
 import com.pokedaisy.app.companion.data.gen4SwitchSlot
+import com.pokedaisy.app.companion.data.gen5ConfigFor
+import com.pokedaisy.app.companion.data.gen5SwitchSlot
+import com.pokedaisy.app.companion.data.isBw2
 import com.pokedaisy.app.companion.data.isHgss
 import com.pokedaisy.app.companion.data.originHeartGold
 
@@ -16,6 +20,12 @@ import com.pokedaisy.app.companion.data.originHeartGold
 internal fun iosDsSwitchBattle(game: GameKind?): Gen4Battle? {
     if (!game.isHgss) return null
     return gen4ConfigFor(game)?.battle?.takeIf { it.offBattleInput != 0 && !originHeartGold }
+}
+
+/** Black 2 / White 2's and their hacks' (matching Android's PokeDaisyActivity.dsSwitchBattle5). */
+internal fun iosDsSwitchBattle5(game: GameKind?): Gen5Battle? {
+    if (!game.isBw2) return null
+    return gen5ConfigFor(game)?.battle?.takeIf { it.offView != 0 }
 }
 
 /**
@@ -32,7 +42,8 @@ internal fun createIosDsBattleInput(
     override val menuCursor: Int get() = -1
     override val busy: Boolean get() = taps.busy
     override val gameSilent: Boolean get() = audioSilent()
-    override val canSwitch: Boolean get() = taps.layout.partySlots != null && iosDsSwitchBattle(snapshot().game) != null
+    override val canSwitch: Boolean get() = taps.layout.partySlots != null &&
+        snapshot().game.let { iosDsSwitchBattle(it) != null || iosDsSwitchBattle5(it) != null }
 
     override fun selectAction(actionIndex: Int) {
         if (actionIndex != 0) closeCompanionWindow()
@@ -50,8 +61,11 @@ internal fun createIosDsBattleInput(
 
     override fun switchTo(personality: Long) {
         closeCompanionWindow()
-        val battle = iosDsSwitchBattle(snapshot().game) ?: return
-        val place = runCatching { gen4SwitchSlot(reader, battle, personality) }.getOrNull() ?: return
+        val game = snapshot().game
+        val place = runCatching {
+            iosDsSwitchBattle(game)?.let { gen4SwitchSlot(reader, it, personality) }
+                ?: iosDsSwitchBattle5(game)?.let { gen5SwitchSlot(reader, it, personality) }
+        }.getOrNull() ?: return
         taps.switchTo(place)
     }
 }
